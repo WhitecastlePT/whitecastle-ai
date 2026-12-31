@@ -46,7 +46,10 @@ export function migrate(args,{home,state,vaults,inside,safe,pick,vault,language}
    !(args.length===2||preview&&args.length===4&&flag==='--apply'&&/^[a-f0-9]{16}$/.test(token))))throw Error(usage);
  const root=path.resolve(input||home);
  const excluded=p=>inside(state,p)||inside(vaults,p);
- if(excluded(root)||!safe(root)||root.split(path.sep).some(x=>skip.test(x)))throw Error('Choose an accessible source outside excluded folders.');
+ // The profile is the scan boundary. On Windows a disposable profile may
+ // itself live under AppData/Local/Temp. Still reject AppData inside it.
+ const checkedPath=inside(home,root)?path.relative(home,root):root;
+ if(excluded(root)||!safe(root)||checkedPath.split(path.sep).some(x=>skip.test(x)))throw Error('Choose an accessible source outside excluded folders.');
  const project=preview?pick():null;
  const rows=[];
  let visited=0,bytes=0,skipped=0,limited=false;

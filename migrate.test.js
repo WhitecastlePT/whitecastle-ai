@@ -6,8 +6,9 @@ import os from 'node:os';
 import {spawnSync} from 'node:child_process';
 
 test('migration in a disposable home',async t=>{
- const home=fs.mkdtempSync(path.join(os.tmpdir(),'migration-'));
- t.after(()=>fs.rmSync(home,{recursive:true,force:true}));
+ const temp=fs.mkdtempSync(path.join(os.tmpdir(),'migration-'));
+ const home=path.join(temp,'AppData','Local','Temp','profile');
+ t.after(()=>fs.rmSync(temp,{recursive:true,force:true}));
  const app=path.join(home,'app'), source=path.join(home,'Jarvis Notes');
  const vault=path.join(home,'WhitecastleWorkspaces','demo');
  for(const dir of [app,source,path.join(source,'.obsidian'),path.join(source,'.claude','skills')])fs.mkdirSync(dir,{recursive:true});
@@ -32,6 +33,17 @@ test('migration in a disposable home',async t=>{
    assert.match(r.out,/Fullstack Agent installer excluded/);
    for(const name of ['CLAUDE.md','codex.MD','SKILL.md'])assert.ok(r.out.includes(name));
    assert.ok(!fs.existsSync(path.join(home,'.whitecastle-ai')));
+ });
+ await t.test('reject excluded folders within the profile',()=>{
+   const blocked=path.join(home,'AppData','Local','example');
+   fs.mkdirSync(blocked,{recursive:true});
+   fs.writeFileSync(path.join(blocked,'CLAUDE.md'),'Excluded');
+   assert.doesNotMatch(run('migrate').out,/example/);
+   for(const option of ['--root','--source']){
+     const result=run('migrate',option,blocked);
+     assert.equal(result.code,1);
+     assert.match(result.out,/excluded folders/);
+   }
  });
  assert.equal(run('init','demo').code,0);
  const preview=()=>run('migrate','--source',source);
