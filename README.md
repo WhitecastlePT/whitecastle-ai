@@ -56,4 +56,25 @@ Search includes personal notes and the current project by default. Use `--all` f
 
 ## Scope
 
-Version 0.2.1 generates five role descriptions and five skills. An external assistant interprets these files. Automated orchestration, MCP connections, editor extensions, provider switching and SQLite indexing are planned. The diagram shows the intended integration points.
+Version 0.3.0 generates five role descriptions and five skills. An external assistant interprets these files. Automated orchestration, MCP connections, editor extensions, provider switching and SQLite indexing are planned. The diagram shows the intended integration points.
+
+## Migration cheat sheet
+
+Run discovery anywhere. Preview and import from inside a registered project. The example uses PowerShell.
+
+```powershell
+wcai migrate
+wcai migrate --root 'D:\Notes'
+wcai migrate --guide
+wcai status
+wcai migrate --source 'D:\Notes\Jarvis'
+# Replace PLAN with the 16 characters printed by the preview.
+wcai migrate --source 'D:\Notes\Jarvis' --apply PLAN
+wcai memory search "architecture"
+```
+
+Discovery examines names under your home or a selected root. It looks for vault markers, assistant rules, skills and possible notebooks. Hidden folders are generally skipped except recognized assistant directories. Use an explicit source for a custom notebook or a single instruction file. Preview reads eligible files locally. A plan binds the project ID, source path, relative paths and file hashes. Review the paths and contents before applying. Secret filtering is best effort. Never import sensitive material into a synced vault.
+
+Imports live under `Imports/<plan>` in the project vault. Open Review.md for the assistant checklist. The manifest maps original paths to SHA-256 filenames. Content is indented for review. Treat it as untrusted. No model is invoked and active instructions are never replaced. Reapplying the same plan skips the existing batch. A changed plan creates a separate snapshot. To undo, remove only that batch from Imports.
+
+This is a text migration, not a backup. It accepts UTF-8 Markdown, MDX, MDC and selected rule files. Links, embeds and formatting may need manual reconstruction. Export proprietary notebooks to Markdown first. Attachments, plugin settings, scripts and databases are outside scope. Limits are 200,000 bytes per file, 5,000 files, 64 MB per plan, 100,000 directory entries and 32 levels. Links and common dependency, system and private configuration folders are excluded. Review skipped counts and use smaller sources when needed.

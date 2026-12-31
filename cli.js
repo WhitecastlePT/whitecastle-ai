@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {migrate} from './migrate.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -12,7 +13,7 @@ const state=path.join(home,'.whitecastle-ai');
 const vaults=path.join(home,'WhitecastleWorkspaces');
 const packageDir=path.dirname(fileURLToPath(import.meta.url));
 const [command='status', ...args]=process.argv.slice(2);
-const help=`Whitecastle AI 0.2.1
+const help=`Whitecastle AI 0.3.0
 wcai setup "Name"                   Set your local display name
 wcai language <en|pt-PT|...>        Set the assistant response language
 wcai init [short-name]              Register this folder and create a vault
@@ -24,6 +25,7 @@ wcai memory add "text"              Save a project note
 wcai memory global "text"           Save a personal note
 wcai memory search "text" [--all]   Search local notes
 wcai agents | skills | stack        Inspect catalogs or detect technologies
+wcai migrate [--help]                Discover and review local AI workspaces
 wcai legacy plan demo               Preview vault files`;
 function fail(msg){throw Error(msg)}
 function inside(dir,file){
@@ -98,7 +100,7 @@ function notes(folder){
 }
 function main(){
  if(['-h','--help','help'].includes(command))return console.log(help);
- if(['--version','-v'].includes(command))return console.log('0.2.1');
+ if(['--version','-v'].includes(command))return console.log('0.3.0');
  if(command==='legacy')return console.log(legacy(...args));
  safe(state);safe(vaults);
  const profile=path.join(state,'profile.json');
@@ -116,6 +118,7 @@ function main(){
  }
  const folder=(root,name,old)=>path.join(root,safe(path.join(root,old))?old:name);
  const sessions=p=>folder(vault(p.id),'Sessions','Sessoes');
+ if(command==='migrate')return migrate(args,{home,state,vaults,inside,safe,pick,vault,language:person.language});
  if(command==='language'){
    if(args.length!==1||!/^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i.test(args[0]))fail('Use a language tag such as en or pt-PT.');
    const language=Intl.getCanonicalLocales(args[0])[0];
@@ -178,6 +181,12 @@ function main(){
      const sources=[['global',notes(personal)]];
      for(const p of all?projects:current?[current]:[]){
        const root=vault(pick(p.id).id);
+       const imports=path.join(root,'Imports');
+       if(safe(imports)?.isDirectory()){
+         for(const batch of fs.readdirSync(imports).filter(n=>/^[a-f0-9]{16}$/.test(n))){
+           sources.push([p.id+'/Imports/'+batch,notes(path.join(imports,batch)).filter(n=>path.basename(n)!=='Review.md')]);
+         }
+       }
        sources.push([p.id,[...notes(sessions(p)),...notes(folder(root,'Notes','Notas')),...notes(root)]]);
      }
      let count=0;
