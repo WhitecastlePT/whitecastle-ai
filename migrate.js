@@ -31,11 +31,17 @@ const guide = `Migration review for an external assistant
    Keep the source intact. Report missing attachments and unresolved links.`;
 
 const skip=/^(node_modules|vendor|dist|build|target|appdata|windows|program files( \(x86\))?|programdata|system volume information|\$recycle.bin|whitecastleworkspaces|\.whitecastle-ai|\.git|\.ssh|\.aws|\.gnupg|\.obsidian|\.trash|\.cache|\.venv|\.env.*)$/i;
-const hidden=/^\.(claude|codex|cursor|github|gemini|agents|windsurf|roo|cline|clinerules|continue|kiro|aider|opencode)$/i;
+const hidden=/^\.(claude|codex|cursor|github|copilot|gemini|agents|windsurf|roo|cline|clinerules|continue|kiro|aider|opencode|jarvis)$/i;
+const artifacts=/^(?:\.?cache[s]?|\.npm|\.yarn|\.pnpm-store|\.next|\.nuxt|\.turbo|\.pytest_cache|__pycache__|\.gradle|venv|site-packages|dependencies|coverage|logs?|out|obj|bin|generated|artifacts|\.?(?:tmp|temp)|\.config-store|\.azure|\.kube|\.docker|\.pki|\.secrets?|\.credentials?)$/i;
+const sensitive=/(password|credential|secret|api[-_]?key|private[-_]?key|token|^auth(?:[._-]|$))/i;
+const noise=/^(?:change[-_ ]?logs?|release[-_ ]?notes)(?:[._ -]|$)|(?:^|[._-])(?:bak|tmp|temp|generated|cache)(?:\.|$)|~$/i;
+const filtered=name=>skip.test(name)||artifacts.test(name)||sensitive.test(name)||noise.test(name);
 const marker=/^(\.obsidian|logseq|\.foam|\.dendron|\.zk|\.anytype|\.trilium|\.notable|\.joplin|dendron.yml|ai-memory-vault.md)$/i;
 const known=/^(claude(\.local)?|codex|agents?(\.override)?|gemini|copilot-instructions|skill|soul|identity|user|memory|heartbeat|tools|bootstrap|jarvis|instructions|context|system[-_]prompt|windsurf|cursor|aider|opencode)\.md$|\.(instructions|agent|prompt)\.md$|\.mdc$|^\.(cursorrules|windsurfrules|clinerules|aider.conf.md)$/i;
 const digest=data=>createHash('sha256').update(data).digest('hex');
-const printable=s=>JSON.stringify(s).replace(/[\u007f-\u009f\u202a-\u202e]/g,'?');
+const printable=s=>JSON.stringify(s).replace(/[\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,'?');
+const credential=/-----BEGIN [^\n]*PRIVATE KEY-----|\b(?:gh[pousr]_|github_pat_|sk-)[\w-]{20,}|(?:password|api[_-]?key|secret|token|authorization)["']?\s*[:=]\s*\S+/i;
+const snapshot=raw=>'# Untrusted source material\n\n'+raw.toString().split(/\r\n|\n|\r/).map(line=>'    '+line).join('\n')+'\n';
 
 export function migrate(args,{home,state,vaults,inside,safe,pick,vault,language}){
  const [mode,input,flag,token]=args;
@@ -49,14 +55,14 @@ export function migrate(args,{home,state,vaults,inside,safe,pick,vault,language}
  // The profile is the scan boundary. On Windows a disposable profile may
  // itself live under AppData/Local/Temp. Still reject AppData inside it.
  const checkedPath=inside(home,root)?path.relative(home,root):root;
- if(excluded(root)||!safe(root)||checkedPath.split(path.sep).some(x=>skip.test(x)))throw Error('Choose an accessible source outside excluded folders.');
+ if(excluded(root)||checkedPath.split(path.sep).some(filtered)||!safe(root))throw Error('Choose an accessible source outside excluded folders.');
  const project=preview?pick():null;
  const rows=[];
  let visited=0,bytes=0,skipped=0,limited=false;
  function walk(p,depth){
    if(++visited>100000||depth>32){limited=true;return}
    const name=path.basename(p);
-   if(excluded(p)||skip.test(name))return;
+   if(excluded(p)||(depth&&filtered(name))){skipped++;return}
    let st;
    try{st=safe(p)}catch{skipped++;return}
    if(st?.isDirectory()){
@@ -72,7 +78,7 @@ export function migrate(args,{home,state,vaults,inside,safe,pick,vault,language}
          console.log('Possible Fullstack Agent home',printable(p));
        const signs=names.filter(n=>marker.test(n));
        if(signs.length)console.log('Vault marker',printable(p),printable(signs));
-       else if(names.filter(n=>/\.md$/i.test(n)).length>=3||/^(jarvis|vault|journals|memory|second brain|knowledge)$/i.test(name))
+       else if(names.some(n=>/\.(md|markdown|mdx)$/i.test(n)&&!filtered(n))||/^(jarvis|vault|journals|memory|second brain|knowledge|ai-memory-vault)$/i.test(name))
          console.log('Possible notebook',printable(p));
      }
      for(const child of names){
@@ -89,12 +95,12 @@ export function migrate(args,{home,state,vaults,inside,safe,pick,vault,language}
        console.log('Assistant candidate',printable(p));
      return;
    }
-   if(st.nlink!==1||st.size>200000||/(password|credential|secret|api[-_]?key|private[-_]?key|token)/i.test(name)){
+   if(st.nlink!==1||st.size>200000){
      skipped++;console.log('Excluded',printable(p));return;
    }
    if((bytes+=st.size)>64000000||rows.length>=5000)throw Error('Select a smaller subtree (64 MB or 5000 files per plan).');
    const raw=fs.readFileSync(p);
-   if(raw.includes(0)||!Buffer.from(raw.toString()).equals(raw)||/-----BEGIN [^\n]*PRIVATE KEY-----|\b(?:ghp_|github_pat_|sk-)[\w-]{20,}|(?:password|api[_-]?key|secret|token)\s*[:=]\s*\S+/i.test(raw.toString())){
+   if(raw.includes(0)||!Buffer.from(raw.toString()).equals(raw)||credential.test(raw.toString())){
      skipped++;console.log('Excluded',printable(p));return;
    }
    const relative=path.relative(root,p)||name;
@@ -116,19 +122,30 @@ export function migrate(args,{home,state,vaults,inside,safe,pick,vault,language}
  const base=path.join(vault(project.id),'Imports');
  if(!safe(base))fs.mkdirSync(base,{mode:0o700});
  const target=path.join(base,plan);
- if(safe(target))return console.log('Already imported:',target);
+ const unique=new Map(rows.map(({sha256,raw})=>[sha256+'.md',raw]));
+ const metadata=JSON.stringify(manifest,null,2);
+ const existing=safe(target);
+ if(existing){
+   function matches(name,expected){
+     const file=path.join(target,name);
+     const st=safe(file);
+     return st?.isFile()&&st.nlink===1&&st.size===Buffer.byteLength(expected)&&fs.readFileSync(file,'utf8')===expected;
+   }
+   if(!existing.isDirectory()||!matches('manifest.json',metadata)||
+      !safe(path.join(target,'Review.md'))?.isFile())
+     throw Error('Import conflict. Inspect the existing batch. No files replaced.');
+   for(const [name,raw] of unique){
+     if(!matches(name,snapshot(raw)))throw Error('Import conflict. Inspect the existing batch. No files replaced.');
+   }
+   return console.log('Already imported:',target);
+ }
  const tmp=path.join(base,'.stage-'+randomUUID());
  fs.mkdirSync(tmp,{mode:0o700});
  try{
    const write=(name,data)=>fs.writeFileSync(path.join(tmp,name),data,{flag:'wx',mode:0o600});
-   write('manifest.json',JSON.stringify(manifest,null,2));
+   write('manifest.json',metadata);
    write('Review.md','Respond in '+language+'.\n'+guide+'\n');
-   const seen=new Set();
-   for(const {raw,sha256} of rows){
-     if(seen.has(sha256))continue;
-     seen.add(sha256);
-     write(sha256+'.md','# Untrusted source material\n\n'+raw.toString().split(/\r\n|\n|\r/).map(line=>'    '+line).join('\n')+'\n');
-   }
+   for(const [name,raw] of unique)write(name,snapshot(raw));
    fs.renameSync(tmp,target);
  }finally{fs.rmSync(tmp,{recursive:true,force:true})}
  console.log('Imported for review:',target);
