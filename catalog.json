@@ -1,0 +1,16 @@
+{
+  "agents": {
+    "arquiteto": ["Compara opções para uma decisão de arquitetura.", "Dá duas opções, dependências, custo de reversão, implicações para privacidade e um critério que mudaria a decisão. Identifica hipóteses."],
+    "investigador": ["Avalia a evidência de fontes fornecidas.", "Para cada fonte indica autoria, método, amostra, limites e referência verificável. Assinala informação ausente. Não inventes DOI."],
+    "revisor": ["Procura falhas no trabalho proposto.", "Ordena por gravidade. Indica ficheiro, excerto mínimo, consequência, correção e teste. Se não houver evidência suficiente, pede o ficheiro."],
+    "curador": ["Revê a organização das notas.", "Deteta ligações quebradas, notas equivalentes e conflitos. Propõe origem e destino e preserva o histórico."],
+    "testes": ["Transforma requisitos em testes.", "Escreve casos Dado/Quando/Então para sucesso, limites, falhas e permissões. Separa o que foi observado do que ainda falta executar."]
+  },
+  "skills": {
+    "retomar": ["Recupera a tarefa atual", "Lê Inicio.md, Projeto.md e apenas a última nota com data em Sessoes. Resume objetivo, decisão confirmada, dúvida e próxima ação. Sem nota, diz que não há histórico."],
+    "triagem": ["Propõe destinos para a entrada", "Pede ao curador uma tabela com item de Entrada.md, destino e ligação sugerida. Não alteres nem movas ficheiros."],
+    "decisao": ["Propõe uma decisão de arquitetura", "Usa o arquiteto para comparar opções e o agente testes para propor critérios. Produz uma proposta em Markdown com estado Pendente. Não a marques como aceite."],
+    "literatura": ["Prepara uma ficha de leitura", "Usa o investigador sobre uma fonte local identificada. Devolve a ficha com perguntas em aberto e liga-a ao Projeto. Se faltar uma fonte, pede-a."],
+    "passagem": ["Prepara uma nota para a sessão seguinte", "Pede ao revisor que identifique afirmações sem evidência. Propõe objetivo, decisões, evidência, testes e próximo passo. Exclui dados pessoais e segredos. Mostra o texto para aprovação. O utilizador guarda-o numa nota de sessão."]
+  }
+}

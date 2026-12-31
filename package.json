@@ -1,0 +1,11 @@
+{
+  "name": "whitecastle-ai",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Memória local por projeto e passagem de contexto em Markdown",
+  "bin": {"wcai":"cli.js","whitecastle-ai":"cli.js"},
+  "files":["cli.js","vault.js","catalog.json","stack.json"],
+  "engines":{"node":">=22"},
+  "scripts":{"test":"node --test","start":"node cli.js"}
+}

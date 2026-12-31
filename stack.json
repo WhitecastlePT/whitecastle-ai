@@ -1,0 +1,4 @@
+{
+ "pom.xml":"Java/Maven","build.gradle":"Gradle","build.gradle.kts":"Gradle/Kotlin","package.json":"Node.js","tsconfig.json":"TypeScript","pyproject.toml":"Python","requirements.txt":"Python","pubspec.yaml":"Dart","cargo.toml":"Rust","go.mod":"Go","dockerfile":"Docker","compose.yaml":"Docker Compose","docker-compose.yml":"Docker Compose","composer.json":"PHP","gemfile":"Ruby","cmakelists.txt":"CMake","makefile":"Make","liferay-plugin-package.properties":"Liferay",
+ ".java":"Java",".jsp":"JSP",".asp":"ASP Classic",".pbl":"PowerBuilder",".sln":"Visual Studio",".csproj":".NET",".kt":"Kotlin",".tsx":"TSX",".ts":"TypeScript",".py":"Python",".go":"Go",".rs":"Rust",".rb":"Ruby",".sql":"SQL",".js":"JavaScript",".ps1":"PowerShell",".tf":"Terraform",".sh":"Shell",".c":"C",".cpp":"C++",".swift":"Swift",".vue":"Vue",".dart":"Dart",".sol":"Solidity",".cs":"C#",".cob":"COBOL",".php":"PHP",".r":"R",".jl":"Julia",".lua":"Lua",".zig":"Zig"
+}
