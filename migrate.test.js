@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import {spawnSync} from 'node:child_process';
+import {stripVTControlCharacters} from 'node:util';
 
 test('migration in a disposable home',async t=>{
  const temp=fs.mkdtempSync(path.join(os.tmpdir(),'migration-'));
@@ -14,7 +15,7 @@ test('migration in a disposable home',async t=>{
  for(const dir of [app,source,path.join(source,'.obsidian'),path.join(source,'.claude','skills')])fs.mkdirSync(dir,{recursive:true});
  function run(...args){
    const r=spawnSync(process.execPath,[path.resolve('cli.js'),...args],{cwd:app,encoding:'utf8',env:{...process.env,HOME:home,USERPROFILE:home}});
-   return {code:r.status,out:r.stdout+r.stderr};
+   return {code:r.status,out:stripVTControlCharacters(r.stdout+r.stderr)};
  }
  const write=(file,data)=>fs.writeFileSync(path.join(source,file),data);
  fs.mkdirSync(path.join(source,'fullstack-agent'));
