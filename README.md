@@ -4,7 +4,7 @@ Keep a local project notebook across terminal sessions. Run `wcai` inside a regi
 
 ![Whitecastle AI architecture with local components in teal and planned integrations in gold](architecture.png)
 
-## Install on Linux and Windows
+## Install on Windows 11, Linux and WSL2
 
 See the [command cheat sheet](https://github.com/WhitecastlePT/whitecastle-ai/blob/main/CHEATSHEET.md) for Bash and PowerShell examples.
 
@@ -13,15 +13,43 @@ Use Node.js 22 or newer. From a checkout of this repository, run these commands 
 ```powershell
 npm test
 npm install --global .
-wcai setup "Your name"
+wcai setup
 wcai language pt-PT
 ```
+
+In an interactive terminal, running `wcai` without a profile starts setup.
+Later runs show status. Use `wcai configure` to change preferences or
+`wcai setup "Your name"` to update just the name. Use `wcai status` to
+skip setup. Without a terminal or with CI set, bare `wcai` only shows status.
+
+### Profiles and providers
+
+Profiles suggest optional tools. Setup saves preferences locally and installs
+nothing. Choose Minimal for no defaults, Developer for npm, Git, GitHub CLI,
+Codex and Docker, Researcher for Obsidian, Python and Ollama, Full for every
+listed tool or Custom for your own list. Override any list with comma-separated
+IDs or `none`. For automation, use explicit flags.
+
+```sh
+wcai setup --non-interactive --profile developer --integrations git,codex --language en
+wcai doctor
+wcai providers
+wcai provider detect
+wcai provider use codex
+wcai provider status
+```
+
+Doctor reports platform, free memory, Node.js and available command files,
+then checks registered vaults. CLI detection cannot confirm login or runtime
+health. Provider selection stores a preference only. See [providers](docs/PROVIDERS.md).
 
 English is the default. Choose a language tag before creating a vault. For example, `pt-PT` asks assistants to respond in European Portuguese. Commands, terminal messages and shared templates stay in English. Your notes retain their original wording. Changing language affects newly generated instructions only. To change an existing vault, edit the response preference in its AGENTS.md, CLAUDE.md and agent files.
 
 ## Start a project
 
-Open a terminal in your own project folder outside this checkout.
+Open a terminal in your project folder. To develop WCAI itself, run
+`node cli.js init whitecastle-ai` at the checkout root instead of registering
+the example below. Use `node cli.js` in place of `wcai` without a global install.
 
 ```powershell
 wcai init demo
@@ -58,7 +86,11 @@ Search includes personal notes and the current project by default. Use `--all` f
 
 ## Scope
 
-Version 0.3.1 generates five role descriptions and five skills. An external assistant interprets these files. Automated orchestration, MCP connections, editor extensions, provider switching and SQLite indexing are planned. The diagram shows the intended integration points.
+Version 0.4.0 generates five role descriptions and five skills. An external assistant interprets these files. Automated orchestration, MCP connections, editor extensions, model execution and SQLite indexing are planned. The diagram shows the intended integration points.
+
+See [architecture](docs/ARCHITECTURE.md), [memory](docs/MEMORY.md),
+[security](docs/SECURITY.md), [development](docs/DEVELOPMENT.md),
+[contributing](CONTRIBUTING.md), [roadmap](ROADMAP.md) and [changes](CHANGELOG.md).
 
 ## Migration cheat sheet
 
@@ -83,6 +115,6 @@ For offline consolidation, copy only selected Markdown sources to separate priva
 
 Discovery examines names under your home or a selected root. It looks for vault markers, assistant rules, skills and possible notebooks. Hidden folders are generally skipped except recognized assistant directories. Use an explicit source for a custom notebook or a single instruction file. Preview reads eligible files locally. A plan binds the project ID, source path, relative paths and file hashes. Review the paths and contents before applying. Secret filtering is best effort. Never import sensitive material into a synced vault.
 
-Imports live under `Imports/<plan>` in the project vault. Open Review.md for the assistant checklist. The manifest maps original paths to SHA-256 filenames. Content is indented for review. Treat it as untrusted. No model is invoked and active instructions are never replaced. Reapplying the same plan skips the existing batch. A changed plan creates a separate snapshot. To undo, remove only that batch from Imports.
+Imports live under `Imports/<plan>` in the project vault. Open Review.md for the assistant checklist. The manifest maps original paths to SHA-256 filenames. Content is indented for review. Treat it as untrusted. No model is invoked and active instructions are never replaced. Reapplying the same plan checks the manifest, snapshots and presence of Review.md. A conflict stops the import and preserves existing files. A changed plan creates a separate snapshot. To undo, move the reviewed batch to a private location outside the vault.
 
 This is a text migration, not a backup. It accepts UTF-8 Markdown, MDX, MDC and selected rule files. Links, embeds and formatting may need manual reconstruction. Export proprietary notebooks to Markdown first. Attachments, plugin settings, scripts and databases are outside scope. Limits are 200,000 bytes per file, 5,000 files, 64 MB per plan, 100,000 directory entries and 32 levels. Links and common dependency, system and private configuration folders are excluded. Review skipped counts and use smaller sources when needed.

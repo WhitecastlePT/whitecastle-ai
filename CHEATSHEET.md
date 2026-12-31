@@ -1,6 +1,6 @@
 # wcai cheat sheet
 
-Quick reference for Whitecastle AI 0.3.0 · Linux (Bash) and Windows (PowerShell) · Node.js 22+
+Quick reference for Whitecastle AI 0.4.0 · Linux and WSL2 (Bash) and Windows (PowerShell) · Node.js 22+
 
 Use either `wcai` or `whitecastle-ai`. Run the first two commands in the cloned repository. Then switch to your own project directory.
 
@@ -34,11 +34,33 @@ wcai status
 
 Replace the example path with an existing folder. Register it once. Use a short ID starting with a lowercase letter, followed by lowercase letters, digits or hyphens (40 characters maximum). Set the response language before creating a vault. Use `wcai language en` to restore the default for future vaults.
 
+## Setup and provider preferences
+
+Run `wcai setup` or `wcai configure` in a terminal. Profiles are minimal,
+developer, researcher, full and custom. No software is installed by setup.
+For unattended use, supply flags as shown below. Use `none` to clear integrations.
+
+~~~sh
+wcai configure --non-interactive --name "Demo" --language en --profile custom --integrations git,gh,ollama
+wcai providers
+wcai provider list
+wcai provider detect
+wcai provider use ollama
+wcai provider status
+~~~
+
+Provider selection only saves a preference. See [provider IDs](docs/PROVIDERS.md).
+Use `--name` when combining a display name with setup flags. If another
+writer changes the profile during setup, retry with the updated defaults.
+To manage WCAI itself, run `node cli.js init whitecastle-ai` once from the
+repository root. The same session, resume and memory commands apply.
+
 ## Quick reference
 
 | Command | Where | Result |
 | --- | --- | --- |
-| `wcai` or `wcai status` | Anywhere | Show profile and current context |
+| `wcai` | Anywhere | First interactive setup, otherwise status |
+| `wcai status` | Anywhere | Show profile and current context |
 | `wcai projects` | Anywhere | List registered IDs and paths |
 | `wcai vault demo` | Anywhere | Print the folder to open in Obsidian |
 | `wcai stack` | Project | Detect languages and tools |
@@ -51,7 +73,7 @@ Replace the example path with an existing folder. Register it once. Use a short 
 | `wcai session "Export done. Test accents next."` | Project | Save a handoff |
 | `wcai resume` | Project | Read the latest handoff |
 | `wcai resume demo` | Anywhere | Resume by ID |
-| `wcai doctor` | Anywhere | Check local paths and vault structure |
+| `wcai doctor` | Anywhere | Inspect environment, tools, paths and vault structure |
 | `wcai legacy plan demo` | Anywhere | Preview vault files without writing |
 | `wcai --help` or `wcai --version` | Anywhere | Show help or version |
 
@@ -60,6 +82,7 @@ Project means the registered folder, its subdirectories or its vault. Omit the I
 ## Migration · both shells
 
 Run the preview from your registered project. Replace the sample folder and PLAN with the actual path and printed plan ID. Review sensitive material before applying.
+If an existing batch conflicts, inspect its manifest and edited notes before retrying.
 
 ~~~sh
 wcai migrate

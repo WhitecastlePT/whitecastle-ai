@@ -5,6 +5,8 @@ node_modules/
 .codex/
 *.log
 WhitecastleWorkspaces/
+.whitecastle-ai/
+/typescript
 Sessoes/
 .mcp.json
 Sessions/

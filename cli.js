@@ -1,5 +1,9 @@
 #!/usr/bin/env node
 import {migrate} from './migrate.js';
+import {inside, checkProject} from './projects.js';
+import {configure, interactive, languageTag, validateProfile} from './setup.js';
+import {report} from './diagnostics.js';
+import {providerCommand} from './providers.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -12,8 +16,15 @@ const cwd=fs.realpathSync('.');
 const state=path.join(home,'.whitecastle-ai');
 const vaults=path.join(home,'WhitecastleWorkspaces');
 const packageDir=path.dirname(fileURLToPath(import.meta.url));
-const [command='status', ...args]=process.argv.slice(2);
-const help=`Whitecastle AI 0.3.1
+const [requested, ...args]=process.argv.slice(2);
+const version=JSON.parse(fs.readFileSync(path.join(packageDir,'package.json'),'utf8')).version;
+const help=`Whitecastle AI ${version}
+wcai setup | configure              Choose preferences (supports --non-interactive)
+  --profile minimal|developer|researcher|full|custom
+  --name NAME --language TAG --integrations ID,ID|none
+wcai providers | provider list      List provider IDs
+wcai provider detect | status       Check CLI presence or preference
+wcai provider use <id>              Save a local preference
 wcai setup "Name"                   Set your local display name
 wcai language <en|pt-PT|...>        Set the assistant response language
 wcai init [short-name]              Register this folder and create a vault
@@ -28,10 +39,6 @@ wcai agents | skills | stack        Inspect catalogs or detect technologies
 wcai migrate [--help]                Discover and review local AI workspaces
 wcai legacy plan demo               Preview vault files`;
 function fail(msg){throw Error(msg)}
-function inside(dir,file){
- const rel=path.relative(dir,file);
- return !rel||(!path.isAbsolute(rel)&&rel!=='..'&&!rel.startsWith('..'+path.sep));
-}
 function safe(p){
  let st;
  try{st=fs.lstatSync(p)}catch(e){if(e.code==='ENOENT')return null;throw e}
@@ -47,16 +54,25 @@ function read(p){
  if(!st?.isFile()||st.size>1024*1024)fail('Missing or oversized file: '+p);
  return fs.readFileSync(p,'utf8');
 }
-function json(p,fallback){return safe(p)?JSON.parse(read(p)):fallback}
+function json(p,fallback){
+ if(!safe(p))return fallback;
+ const data=read(p);
+ try{return JSON.parse(data)}catch{fail('Invalid JSON in '+path.basename(p)+'. Check the file before retrying.')}
+}
 function save(p,value){
  safe(p);
+ const data=JSON.stringify(value,null,2)+'\n';
+ if(Buffer.byteLength(data)>1024*1024)fail('Configuration exceeds the 1 MiB read limit.');
  const tmp=p+'.'+randomUUID();
- fs.writeFileSync(tmp,JSON.stringify(value,null,2)+'\n',{flag:'wx',mode:0o600});
- fs.renameSync(tmp,p);
+ const fd=fs.openSync(tmp,'wx',0o600);
+ try{
+   try{fs.writeFileSync(fd,data)}finally{fs.closeSync(fd)}
+   fs.renameSync(tmp,p);
+ }catch(error){fs.rmSync(tmp,{force:true});throw error}
 }
 function text(parts){
  const value=parts.join(' ').trim();
- if(!value||value.length>8000||/[\x00-\x1f]/.test(value))fail('Enter a single line of up to 8000 characters.');
+ if(!value||value.length>8000||/[\x00-\x1f\x7f-\x9f]/.test(value))fail('Enter a single line of up to 8000 characters.');
  return value;
 }
 function valid(id){
@@ -98,13 +114,38 @@ function notes(folder){
  if(!safe(folder)?.isDirectory())return [];
  return fs.readdirSync(folder).filter(n=>n.endsWith('.md')).sort().reverse().map(n=>path.join(folder,n));
 }
-function main(){
- if(['-h','--help','help'].includes(command))return console.log(help);
- if(['--version','-v'].includes(command))return console.log('0.3.1');
- if(command==='legacy')return console.log(legacy(...args));
+async function main(){
+ if(['-h','--help','help'].includes(requested))return console.log(help);
+ if(['--version','-v'].includes(requested))return console.log(version);
+ if(inside(packageDir,home))fail('Keep the private home outside this repository.');
+ if(requested==='legacy')return console.log(legacy(...args));
  safe(state);safe(vaults);
  const profile=path.join(state,'profile.json');
- const person=json(profile,{name:os.userInfo().username,language:'en'});
+ const command=requested??(interactive()&&!safe(profile)?'setup':'status');
+ const original=json(profile,undefined);
+ const person=validateProfile(original===undefined?{name:os.userInfo().username,language:'en'}:
+   {language:'en',...original});
+ function persist(value){
+   dir(state);
+   const lock=path.join(state,'profile.lock');
+   if(safe(lock))fail('Profile locked. Check for an active writer before retrying.');
+   fs.mkdirSync(lock,{mode:0o700});
+   try{
+     if(JSON.stringify(json(profile,undefined))!==JSON.stringify(original))
+       fail('Profile changed during setup. Retry with the latest settings.');
+     save(profile,validateProfile(value));
+   }finally{fs.rmdirSync(lock)}
+ }
+ if(command==='provider'||command==='providers')return providerCommand(args,person,persist);
+ if(command==='configure'||command==='setup'){
+   if(command==='setup'&&args.length&&!args[0].startsWith('--')){
+     if(args.some(arg=>arg.startsWith('--')))fail('Use --name when combining a display name with setup options.');
+     const name=text(args);persist({...person,name});return console.log('Local profile: '+name);
+   }
+   const next=await configure(args,person,text);
+   persist(next);
+   return console.log('Saved profile:',next.profile,'| Language:',next.language,'| Integrations:',next.integrations.join(', ')||'none');
+ }
  const registry=path.join(state,'projects.json');
  const projects=json(registry,[]);
  const personal=path.join(state,'Knowledge');
@@ -120,18 +161,16 @@ function main(){
  const sessions=p=>folder(vault(p.id),'Sessions','Sessoes');
  if(command==='migrate')return migrate(args,{home,state,vaults,inside,safe,pick,vault,language:person.language});
  if(command==='language'){
-   if(args.length!==1||!/^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i.test(args[0]))fail('Use a language tag such as en or pt-PT.');
-   const language=Intl.getCanonicalLocales(args[0])[0];
-   dir(state);save(profile,{...person,language});
+   if(args.length!==1)fail('Expected one language tag.');
+   const language=languageTag(args[0]);
+   persist({...person,language});
    return console.log('Response language for new vaults: '+language);
  }
  const last=p=>notes(sessions(p))[0];
- if(command==='setup'){
-   const name=text(args);dir(state);save(profile,{...person,name});return console.log('Local profile: '+name);
- }
  if(command==='init'){
    const id=valid(args[0]??path.basename(cwd).toLowerCase());
-   if(args.length>1||cwd===home||cwd===path.parse(cwd).root||[state,vaults,packageDir].some(d=>inside(d,cwd)||inside(cwd,d)))fail('Choose a separate project directory.');
+   if(args.length>1)fail('Expected one project name.');
+   checkProject(cwd,{home,state,vaults,packageDir});
    dir(state);
    const lock=path.join(state,'init.lock');
    fs.mkdirSync(lock);
@@ -160,6 +199,8 @@ function main(){
  if(command==='vault')return console.log(vault(pick(args[0]).id));
  if(command==='stack')return console.log(stack(pick().root));
  if(command==='doctor'){
+   report();
+   console.log('Selected integrations:',person.integrations?.join(', ')||'none');
    for(const p of projects){
      if(!safe(p.root)?.isDirectory())fail('Missing directory: '+p.root);
      pick(p.id);console.log(p.id+' · '+legacy('doctor',p.id));
@@ -194,7 +235,8 @@ function main(){
        const lines=read(f).split(/\r?\n/);
        for(const [i,line] of lines.entries()){
          const hit=line.toLowerCase().indexOf(term);if(hit<0)continue;
-         console.log('['+label+'] '+path.basename(f)+':'+(i+1)+' '+line.slice(Math.max(0,hit-60),hit+120).replace(/[\x00-\x1f]/g,' '));
+         const snippet=path.basename(f)+':'+(i+1)+' '+line.slice(Math.max(0,hit-60),hit+120);
+         console.log('['+label+'] '+snippet.replace(/[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/g,' '));
          if(++count===25)return console.log('Showing the first 25 matches.');
        }
      }
@@ -204,4 +246,4 @@ function main(){
  }
  fail(help);
 }
-try{main()}catch(e){console.error(e.message);process.exitCode=1}
+try{await main()}catch(e){console.error(e.message);process.exitCode=1}

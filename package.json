@@ -1,6 +1,6 @@
 {
   "name": "whitecastle-ai",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "description": "Local project memory and Markdown session handoffs",
@@ -10,10 +10,25 @@
   },
   "files": [
     "cli.js",
+    "projects.js",
+    "setup.js",
+    "providers.js",
+    "diagnostics.js",
     "migrate.js",
     "vault.js",
     "catalog.json",
     "stack.json",
+    "docs/ARCHITECTURE.md",
+    "docs/DEVELOPMENT.md",
+    "docs/MEMORY.md",
+    "docs/PROVIDERS.md",
+    "docs/SECURITY.md",
+    "CHEATSHEET.md",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "CONTRIBUTING.md",
+    "ROADMAP.md",
+    "CHANGELOG.md",
     "architecture.png"
   ],
   "engines": {
