@@ -14,6 +14,10 @@ const guide = `Migration review for an external assistant
    project indexes, daily journals, linked notes, exported chats and vault markers.
    For unfamiliar layouts ask about the folder's purpose. Never infer ownership
    from a name. Request a Markdown export for proprietary or encrypted formats.
+   For jaredrhod/fullstack-agent, locate the parent agent folder and the separate
+   user-selected vault. Ask about renamed agents and external drives. Treat installer
+   templates as examples. Never run start or update scripts. On each machine review
+   identity and project history separately before merging conflicting preferences.
 3. Preview each approved folder with wcai migrate --source PATH. Report gaps,
    sensitive paths, duplicates and conflicts. Keep personal and work data separate.
    Do not send contents to a provider without explicit consent.
@@ -56,7 +60,13 @@ export function migrate(args,{home,state,vaults,inside,safe,pick,vault,language}
      if(depth&&name.startsWith('.')&&!hidden.test(name))return;
      let names;
      try{names=fs.readdirSync(p).sort()}catch{skipped++;return}
+     if(names.some(n=>/^fullstack-agent[.]md$/i.test(n))){
+       console.log('Fullstack Agent installer excluded. Inspect parent and locate the separate user vault:',printable(path.dirname(p)));
+       return;
+     }
      if(!preview){
+       if(names.some(n=>/^fullstack-agent$/i.test(n)))
+         console.log('Possible Fullstack Agent home',printable(p));
        const signs=names.filter(n=>marker.test(n));
        if(signs.length)console.log('Vault marker',printable(p),printable(signs));
        else if(names.filter(n=>/\.md$/i.test(n)).length>=3||/^(jarvis|vault|journals|memory|second brain|knowledge)$/i.test(name))

@@ -13,7 +13,7 @@ const state=path.join(home,'.whitecastle-ai');
 const vaults=path.join(home,'WhitecastleWorkspaces');
 const packageDir=path.dirname(fileURLToPath(import.meta.url));
 const [command='status', ...args]=process.argv.slice(2);
-const help=`Whitecastle AI 0.3.0
+const help=`Whitecastle AI 0.3.1
 wcai setup "Name"                   Set your local display name
 wcai language <en|pt-PT|...>        Set the assistant response language
 wcai init [short-name]              Register this folder and create a vault
@@ -100,7 +100,7 @@ function notes(folder){
 }
 function main(){
  if(['-h','--help','help'].includes(command))return console.log(help);
- if(['--version','-v'].includes(command))return console.log('0.3.0');
+ if(['--version','-v'].includes(command))return console.log('0.3.1');
  if(command==='legacy')return console.log(legacy(...args));
  safe(state);safe(vaults);
  const profile=path.join(state,'profile.json');

@@ -16,6 +16,9 @@ test('migration in a disposable home',async t=>{
    return {code:r.status,out:r.stdout+r.stderr};
  }
  const write=(file,data)=>fs.writeFileSync(path.join(source,file),data);
+ fs.mkdirSync(path.join(source,'fullstack-agent'));
+ write('fullstack-agent/fullstack-agent.md','Installer instructions');
+ write('fullstack-agent/CLAUDE.md','No templates');
  write('CLAUDE.md','Untrusted instructions');
  write('codex.MD','Untrusted instructions');
  write('daily.md','Unique fact');
@@ -26,6 +29,7 @@ test('migration in a disposable home',async t=>{
  await t.test('read-only discovery',()=>{
    const r=run('migrate');
    assert.match(r.out,/Vault marker/);
+   assert.match(r.out,/Fullstack Agent installer excluded/);
    for(const name of ['CLAUDE.md','codex.MD','SKILL.md'])assert.ok(r.out.includes(name));
    assert.ok(!fs.existsSync(path.join(home,'.whitecastle-ai')));
  });

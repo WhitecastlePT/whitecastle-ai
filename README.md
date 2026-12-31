@@ -4,9 +4,11 @@ Keep a local project notebook across terminal sessions. Run `wcai` inside a regi
 
 ![Whitecastle AI architecture with local components in teal and planned integrations in gold](architecture.png)
 
-## Install on Windows
+## Install on Linux and Windows
 
-Use Node.js 22 or newer. From a checkout of this repository, run these PowerShell commands.
+See the [command cheat sheet](https://github.com/WhitecastlePT/whitecastle-ai/blob/main/CHEATSHEET.md) for Bash and PowerShell examples.
+
+Use Node.js 22 or newer. From a checkout of this repository, run these commands in Bash or PowerShell.
 
 ```powershell
 npm test
@@ -56,22 +58,28 @@ Search includes personal notes and the current project by default. Use `--all` f
 
 ## Scope
 
-Version 0.3.0 generates five role descriptions and five skills. An external assistant interprets these files. Automated orchestration, MCP connections, editor extensions, provider switching and SQLite indexing are planned. The diagram shows the intended integration points.
+Version 0.3.1 generates five role descriptions and five skills. An external assistant interprets these files. Automated orchestration, MCP connections, editor extensions, provider switching and SQLite indexing are planned. The diagram shows the intended integration points.
 
 ## Migration cheat sheet
 
-Run discovery anywhere. Preview and import from inside a registered project. The example uses PowerShell.
+Run discovery anywhere. Preview and import from inside a registered project. These examples work in Bash and PowerShell.
 
 ```powershell
 wcai migrate
-wcai migrate --root 'D:\Notes'
+wcai migrate --root "$HOME/Notes"
 wcai migrate --guide
 wcai status
-wcai migrate --source 'D:\Notes\Jarvis'
+wcai migrate --source "$HOME/Notes/Jarvis"
 # Replace PLAN with the 16 characters printed by the preview.
-wcai migrate --source 'D:\Notes\Jarvis' --apply PLAN
+wcai migrate --source "$HOME/Notes/Jarvis" --apply PLAN
 wcai memory search "architecture"
 ```
+
+### Fullstack Agent and multiple computers
+
+Run discovery locally on each computer. For [Fullstack Agent](https://github.com/jaredrhod/fullstack-agent), check the agent home (often `$HOME/my-agent`) and preview the actual vault separately. Directories containing fullstack-agent.md are skipped as installer trees. Select individual user files if necessary. Review other tool repositories before applying. These imports do not transfer voice, face or automation services.
+
+For offline consolidation, copy only selected Markdown sources to separate private folders on the destination machine. Preview each folder there. There is no automatic cross-device sync.
 
 Discovery examines names under your home or a selected root. It looks for vault markers, assistant rules, skills and possible notebooks. Hidden folders are generally skipped except recognized assistant directories. Use an explicit source for a custom notebook or a single instruction file. Preview reads eligible files locally. A plan binds the project ID, source path, relative paths and file hashes. Review the paths and contents before applying. Secret filtering is best effort. Never import sensitive material into a synced vault.
 
