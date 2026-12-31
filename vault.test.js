@@ -11,13 +11,13 @@ function run(...args){
  assert.equal(r.error,undefined);
  return r.status;
 }
-test('isolamento e ciclo de vida',async t=>{
+test('isolation and lifecycle',async t=>{
  t.after(()=>fs.rmSync(home,{recursive:true,force:true}));
- await t.test('simulação sem escrita',()=>{assert.equal(run('plan','demo'),0);assert.ok(!fs.existsSync(vault))});
- await t.test('nomes inválidos',()=>{for(const n of ['../foo','con','abc/def','X','nul','lpt1'])assert.equal(run('init',n),1)});
- await t.test('inicialização',()=>{assert.equal(run('init','demo'),0);assert.equal(run('doctor','demo'),0);assert.equal(fs.readdirSync(path.join(vault,'.claude','agents')).length,5);assert.equal(fs.readdirSync(path.join(vault,'.claude','skills')).length,5)});
- await t.test('preserva notas',()=>{const p=path.join(vault,'Projeto.md');fs.writeFileSync(p,'ação');assert.equal(run('init','demo'),1);assert.equal(fs.readFileSync(p,'utf8'),'ação')});
- await t.test('duas sessões',()=>{for(let i=0;i<2;i++)assert.equal(run('session','demo'),0);assert.equal(fs.readdirSync(path.join(vault,'Sessoes')).length,2)});
- await t.test('recusa ligação',()=>{fs.symlinkSync(vault,path.join(home,'WhitecastleWorkspaces','alias'),'junction');assert.equal(run('doctor','alias'),1)});
- await t.test('deteta ficheiro em falta',()=>{fs.unlinkSync(path.join(vault,'Inicio.md'));assert.equal(run('doctor','demo'),1)});
+ await t.test('dry run',()=>{assert.equal(run('plan','demo'),0);assert.ok(!fs.existsSync(vault))});
+ await t.test('invalid names',()=>{for(const n of ['../foo','con','abc/def','X','nul','lpt1'])assert.equal(run('init',n),1)});
+ await t.test('initialization',()=>{assert.equal(run('init','demo'),0);assert.equal(run('doctor','demo'),0);assert.equal(fs.readdirSync(path.join(vault,'.claude','agents')).length,5);assert.equal(fs.readdirSync(path.join(vault,'.claude','skills')).length,5)});
+ await t.test('preserve notes',()=>{const p=path.join(vault,'Project.md');fs.writeFileSync(p,'café');assert.equal(run('init','demo'),1);assert.equal(fs.readFileSync(p,'utf8'),'café')});
+ await t.test('two sessions',()=>{for(let i=0;i<2;i++)assert.equal(run('session','demo'),0);assert.equal(fs.readdirSync(path.join(vault,'Sessions')).length,2)});
+ await t.test('reject links',()=>{fs.symlinkSync(vault,path.join(home,'WhitecastleWorkspaces','alias'),'junction');assert.equal(run('doctor','alias'),1)});
+ await t.test('detect missing file',()=>{fs.unlinkSync(path.join(vault,'Start.md'));assert.equal(run('doctor','demo'),1)});
 });

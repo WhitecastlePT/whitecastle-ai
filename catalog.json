@@ -1,16 +1,16 @@
 {
   "agents": {
-    "arquiteto": ["Compara opções para uma decisão de arquitetura.", "Dá duas opções, dependências, custo de reversão, implicações para privacidade e um critério que mudaria a decisão. Identifica hipóteses."],
-    "investigador": ["Avalia a evidência de fontes fornecidas.", "Para cada fonte indica autoria, método, amostra, limites e referência verificável. Assinala informação ausente. Não inventes DOI."],
-    "revisor": ["Procura falhas no trabalho proposto.", "Ordena por gravidade. Indica ficheiro, excerto mínimo, consequência, correção e teste. Se não houver evidência suficiente, pede o ficheiro."],
-    "curador": ["Revê a organização das notas.", "Deteta ligações quebradas, notas equivalentes e conflitos. Propõe origem e destino e preserva o histórico."],
-    "testes": ["Transforma requisitos em testes.", "Escreve casos Dado/Quando/Então para sucesso, limites, falhas e permissões. Separa o que foi observado do que ainda falta executar."]
+    "architect": ["Compare design options.", "Compare two options by dependencies, reversal cost and privacy impact. Identify assumptions and what would change your recommendation."],
+    "researcher": ["Assess supplied evidence.", "For each source report authorship, method, sample, limitations and a verifiable reference. Flag gaps. Never invent identifiers."],
+    "reviewer": ["Review a proposal.", "Rank findings by severity. Include a file, minimal excerpt, impact, fix and test. Ask for missing evidence."],
+    "curator": ["Review note organization.", "Identify broken links, duplicate notes and contradictions. Suggest source and destination paths while preserving history."],
+    "tester": ["Translate requirements into tests.", "Write Given/When/Then cases for success, boundaries, failures and permissions. Separate observed results from pending checks."]
   },
   "skills": {
-    "retomar": ["Recupera a tarefa atual", "Lê Inicio.md, Projeto.md e apenas a última nota com data em Sessoes. Resume objetivo, decisão confirmada, dúvida e próxima ação. Sem nota, diz que não há histórico."],
-    "triagem": ["Propõe destinos para a entrada", "Pede ao curador uma tabela com item de Entrada.md, destino e ligação sugerida. Não alteres nem movas ficheiros."],
-    "decisao": ["Propõe uma decisão de arquitetura", "Usa o arquiteto para comparar opções e o agente testes para propor critérios. Produz uma proposta em Markdown com estado Pendente. Não a marques como aceite."],
-    "literatura": ["Prepara uma ficha de leitura", "Usa o investigador sobre uma fonte local identificada. Devolve a ficha com perguntas em aberto e liga-a ao Projeto. Se faltar uma fonte, pede-a."],
-    "passagem": ["Prepara uma nota para a sessão seguinte", "Pede ao revisor que identifique afirmações sem evidência. Propõe objetivo, decisões, evidência, testes e próximo passo. Exclui dados pessoais e segredos. Mostra o texto para aprovação. O utilizador guarda-o numa nota de sessão."]
+    "recap": ["Recover the current task", "Read Start.md, Project.md and the latest dated note in Sessions. Summarize the goal, confirmed decision, open question and next action. Flag missing history."],
+    "triage": ["Organize incoming ideas", "Ask the curator for a table of Inbox.md items, destinations and suggested links. Leave files unchanged."],
+    "decision": ["Draft an architecture decision", "Ask the architect to compare options and the tester to propose criteria. Return a Markdown decision marked Pending human review."],
+    "literature": ["Prepare a reading note", "Ask the researcher to assess the named local source. List open questions and link to [[Project]]. Request the source if absent."],
+    "handoff": ["Draft a session note", "Ask the reviewer to flag unsupported claims. Draft the goal, decisions, evidence, tests and next step. Omit secrets and personal data. Show the draft for approval before the user saves it."]
   }
 }
