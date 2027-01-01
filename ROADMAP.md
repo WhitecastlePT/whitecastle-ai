@@ -1,9 +1,153 @@
 # Roadmap
 
-See the [vision and traceability matrix](docs/VISION.md) for component
-status and goals without a scheduled release, including editor extensions.
+**Whitecastle AI 0.5.0** supports a local Markdown notebook, Codex and
+Claude Code, reviewed handoffs and assisted installation. The next goal is
+to set up a new computer from a profile and keep it working over time.
 
-## 0.5.0 · Provider execution and session continuity
+| Version | What a user can demonstrate | Status |
+| --- | --- | --- |
+| 0.5.0 | Start an assistant, review context and resume work with another provider | Released |
+| 0.6.0 | Set up a new computer and install only the tools selected for it | Next target |
+| 0.7.0 | Update WCAI and supported tools, recover from failure and reuse preferences on a second computer | Planned |
+| 0.8.0 | Retrieve relevant sources and use a local model or another provider | Planned |
+| 0.9.0 | Run a workflow with scoped permissions and inspect each action | Planned |
+| 1.0.0 | Reproduce and recover the environment across supported platforms | Planned |
+
+Future versions are planning targets without delivery dates. The
+[architecture matrix](docs/VISION.md) records the current evidence and
+remaining work for all 27 goals. The [installation guide](docs/INSTALL.md)
+describes the commands available today.
+
+## Where setup stops today
+
+A new computer needs Node.js 22+ and the WCAI source. The first interactive
+run of `node cli.js` saves preferences. `wcai install --dry-run` considers
+all nine tools even when the profile selects none. A targeted plan such as
+`wcai install git --dry-run` checks one tool. Detection skips existing tools
+without checking their versions. There is no upgrade service.
+
+## 0.6.0 · Set up a new computer
+
+Start by building a read-only installation plan from the saved integration
+list. A profile supplies defaults that the user can edit. Respect an empty
+selection and keep the existing single-tool and all-tools commands available.
+
+| Example on the same empty machine | Expected plan after the runtime is ready |
+| --- | --- |
+| Minimal with no integrations | No optional installs. The notebook works offline. |
+| Developer defaults | Check npm and plan missing Git, GitHub CLI, Codex and Docker. |
+| Researcher defaults | Plan missing Obsidian, Python and Ollama. |
+| Full with Docker deselected | Check the remaining integrations. Exclude Docker from the plan. |
+| Custom with Git only | Plan Git alone. If Git is compatible, make no changes. |
+
+These examples assume supported package sources. Installing Ollama prepares
+the tool. Local model execution belongs to 0.8.0.
+
+### Acceptance on a clean machine
+
+- [ ] Let a new user download WCAI and start guided setup with one documented
+  command per platform. Cover Windows 11, Linux and WSL2. If Node.js or npm
+  is missing or incompatible, provide a recovery path that works before the
+  CLI can start. Keep a working path without a global install.
+- [ ] Save the user's language, profile and edited selections. Show the plan
+  during first-run setup and demonstrate all five cases above.
+- [ ] Show required prerequisites separately from optional tools. Report
+  versions, compatibility, missing managers and unavailable sources. An
+  unknown version stays unknown. Flag incompatible tools for manual action.
+- [ ] Preview the exact packages, sources and manager paths. Declining or
+  cancelling starts no installation. Apply only the approved plan, recheck
+  the result and retry safely after a partial failure.
+- [ ] Distinguish file presence, a supported launcher, a working runtime,
+  authentication and model readiness. Keep passive discovery available.
+  Ask before active probes, leave sign-in to the provider and report any
+  unchecked state. A real model request needs separate approval.
+- [ ] Register a project, save a note and resume a handoff. Run setup again
+  with the same choices and verify that no completed action repeats.
+
+### Engineering work behind setup
+
+- [ ] Make launcher metadata data-driven and validate it without evaluating
+  arbitrary scripts. Describe provider capabilities and return structured
+  status, exit code, transport and byte counts.
+- [ ] Standardize cancellation with AbortSignal and document interactive
+  terminal and child-process behavior.
+- [ ] Share safe paths, atomic writes, locks and recovery between the CLI and
+  legacy vault entry point. Separate routing and presentation and document
+  a JSON schema for inspection commands.
+- [ ] Check permissions by action and resource across providers. Test denial
+  and cancellation before allowing changes or data transfer.
+
+## 0.7.0 · Maintain and reproduce the environment
+
+- [ ] Compare installed and available versions of WCAI and supported tools.
+  Show what is compatible, what needs an update and what requires manual
+  intervention. Leave unrelated tools untouched.
+- [ ] Preview sources, versions, impact and recovery options. Require approval
+  and verify downloads before applying changes. Refuse an invalid artifact.
+- [ ] Upgrade WCAI and a selected tool from older supported versions. Verify
+  the new versions and open an existing project. Declining either upgrade
+  must leave that installation unchanged.
+- [ ] Interrupt an update and demonstrate recovery of WCAI with the profile,
+  registry and older vaults intact. Explain manual recovery when a third-party
+  manager cannot roll back. Verify the repaired environment before reporting
+  success.
+- [ ] Export selected preferences and import them on a second computer.
+  Exclude credentials, transcripts, vault contents and machine-specific
+  paths. Resolve local prerequisites again and preview the new plan.
+- [ ] Repeat the update check on a current machine and show no pending work.
+
+## 0.8.0 · Knowledge and local models
+
+- [ ] Rebuild a project-scoped SQLite full-text index from Markdown. Preserve
+  stable source IDs, provenance, filtering, cross-snapshot deduplication
+  and Markdown export. Evaluate semantic retrieval, embeddings and graphs.
+- [ ] Retrieve passages from references and manage per-request attachments.
+  Demonstrate preview, removal, byte and token limits, revoked or changed
+  sources and per-invocation consent.
+- [ ] Add adapters for Gemini, Ollama, OpenAI-compatible endpoints and local
+  models. Demonstrate an approved model download and offline inference.
+  Report quotas only through supported interfaces and leave login stores private.
+
+## 0.9.0 · Automation under user control
+
+- [ ] Validate an ordered workflow and its required permissions. Deny an
+  unapproved step before execution and keep an offline path.
+- [ ] Coordinate agents using explicit handoffs. Demonstrate cancellation
+  and show which agent performed each action.
+- [ ] Add scoped MCP access and plugin loading with manifest compatibility
+  checks. Test denied access for each capability and extract shared core
+  services as consumers appear.
+
+## 1.0.0 · Reproducible personal environment
+
+- [ ] Demonstrate setup, approved updates and recovery on Windows 11, Linux
+  and WSL2 using documented, stable interfaces and a fresh user account.
+- [ ] Restore backed-up Markdown and preferences on a second computer,
+  register local paths and resume a reviewed project with another provider.
+  Verify offline access and separation of personal and project memory.
+- [ ] Publish installation, upgrade, compatibility and recovery instructions
+  that cover earlier vaults and interrupted operations.
+
+## Work without a release target
+
+- Improve project selection by ID, GUI discovery and macOS support.
+- Extend migration with structured evidence, conflict handling across batches,
+  integrity checks and previewable rollback that preserves user edits. Test
+  concurrent writers and interruptions.
+- Evaluate VS Code and IntelliJ IDEA extensions and opt-in encrypted sync
+  with conflict resolution. Manual portability remains the 1.0.0 goal.
+
+## How to verify progress
+
+For each milestone, demonstrate the user outcome, record platform coverage
+and outstanding limitations, then update the matrix and architecture diagram
+against the working code. Follow the [development guide](docs/DEVELOPMENT.md)
+and [security boundaries](docs/SECURITY.md). Use isolated synthetic tools in
+automated tests. Real installations and provider requests need explicit approval.
+
+## Release history
+
+### 0.5.0 · Provider execution and session continuity
 
 See the [acceptance checks](docs/DEVELOPMENT.md) and
 [release notes](CHANGELOG.md) for this milestone.
@@ -22,7 +166,7 @@ See the [acceptance checks](docs/DEVELOPMENT.md) and
 - [x] Verify tests and package dry runs on hosted Windows and Ubuntu runners
   with Node.js 22, 24 and 26.
 
-### Deferred acceptance checks
+#### Deferred acceptance checks
 
 These checks remain open after 0.5.0. Revisit them if a regression is reported
 or the relevant integration changes.
@@ -37,30 +181,7 @@ or the relevant integration changes.
   a mounted drive, including rejection of Windows system directories.
   The previous automated WSL2 run does not establish these manual checks.
 
-## 0.6.0 · Planned architecture
-
-- [ ] Describe provider capabilities and return structured results with
-  status, exit code, transport and byte counts.
-- [ ] Standardize cancellation across adapters with AbortSignal and
-  documented behavior for interactive sessions and child processes.
-- [ ] Make executable resolution data-driven. Validate launcher metadata
-  and preserve the restriction on interpreting scripts.
-- [ ] Share a storage abstraction for safe paths, atomic writes, locks
-  and recovery across the CLI and the legacy vault entry point.
-- [ ] Separate command routing from presentation. Add machine-readable
-  JSON output to inspection commands with a documented schema.
-- [ ] Enforce provider-independent permissions for actions and resources
-  before introducing automation or plugins.
-- [ ] Prepare semantic memory with stable source IDs, project scope,
-  provenance, filtering and rebuildable indexes.
-- [ ] Monitor provider quotas only through supported interfaces. Report
-  unavailable data explicitly and keep login stores private.
-- [ ] Persist document references and retrieve selected passages on demand.
-  Handle missing, changed and revoked sources.
-- [ ] Manage context attachments per request with size limits, preview,
-  removal and explicit consent before transmission.
-
-## 0.4.0 · Local setup and discovery
+### 0.4.0 · Local setup and discovery
 
 - [x] Audit the 0.3.1 CLI and document ownership and privacy boundaries.
 - [x] Register the source checkout while keeping private vaults external.
@@ -74,26 +195,3 @@ or the relevant integration changes.
   persistent identity and language, self-registration, duplicate protection,
   vault creation, stack and provider discovery, memory and session recovery.
 - [x] Release 0.4.0 after successful GitHub Actions validation.
-
-## Next · Safe migration and diagnostics
-
-Add optional runtime health checks with consent. Distinguish CLI availability,
-authentication and model readiness. Improve GUI discovery and macOS support.
-Add structured candidate classification with evidence, conflicts across batches,
-post-import integrity verification and a previewable rollback that preserves
-user edits. Test recovery from interruptions and concurrent writers.
-
-## Later · Provider execution and knowledge
-
-Add execution adapters for Gemini, Ollama, OpenAI-compatible endpoints and
-local models following [providers](docs/PROVIDERS.md). Add rebuildable SQLite
-full-text indexes, duplicate detection across vault snapshots and token budgets.
-Evaluate embeddings, semantic search, knowledge graphs and opt-in encrypted
-cross-device synchronization with conflict resolution. Preserve Markdown export.
-
-## Later · Automation
-
-Extract core services as consumers appear. Implement permission checks before
-workflow execution, agent handoffs, orchestration, MCP and plugin loading.
-Add verified updates with explicit approval and recovery. Each capability needs
-negative permission tests and an offline path before release.
