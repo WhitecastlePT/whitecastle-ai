@@ -1,5 +1,25 @@
 # Assisted installation
 
+## Preview a saved profile
+
+The 0.6.0 development build shows a read-only plan after interactive setup
+or configuration. To repeat the preview without saving preferences, run
+`wcai install --profile --dry-run`. From the checkout, use
+`node cli.js install --profile --dry-run`.
+
+The preview uses the saved integration list, including any edits to the
+profile defaults. An empty list produces no proposed installations. With
+no list, including older name-only profiles, run `wcai setup` to choose
+integrations. Unknown IDs are skipped. npm and Windows WSL are detection-only
+entries. A selected tool may also need a manager such as npm.
+
+The preview reports detected files and proposed commands for missing tools.
+It does not check versions or launch anything. Manager paths can include
+your home directory. Keep the output private. The `--profile` option requires
+`--dry-run` and cannot be combined with a tool name or `missing`.
+
+## All tools or one named tool
+
 `wcai install --dry-run` reports local evidence, fixed commands and manager
 availability. `wcai install` and `wcai install missing` consider all nine tools.
 Choose one with `wcai install codex` or preview it with

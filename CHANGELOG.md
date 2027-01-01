@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0 · Unreleased
+
+- Preview saved integrations with `wcai install --profile --dry-run` or
+  during interactive setup. The preview respects overrides and empty lists.
+  Existing single-tool and all-tools installation commands are unchanged.
+
 ## 0.5.0 · 2027-01-01
 
 - Documented the [architectural vision](docs/VISION.md), component maturity

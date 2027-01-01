@@ -1,6 +1,6 @@
 # Whitecastle AI
 
-Whitecastle AI 0.5.0 keeps your identity, project notes and reviewed handoffs on your computer. Start Codex or Claude Code from the current directory and choose what background to share. All notebook commands work offline without a provider or Obsidian.
+Whitecastle AI keeps your identity, project notes and reviewed handoffs on your computer. Start Codex or Claude Code from the current directory and choose what background to share. All notebook commands work offline without a provider or Obsidian.
 
 See the [architecture diagram in the repository](https://github.com/WhitecastlePT/whitecastle-ai/blob/main/architecture.png) or open `architecture.png` in your checkout for the matching revision.
 
@@ -38,8 +38,14 @@ Codex and Docker, Researcher for Obsidian, Python and Ollama, Full for every
 listed tool or Custom for your own list. Override any list with comma-separated
 IDs or `none`. For automation, use explicit flags.
 
+In the 0.6.0 development build, interactive setup shows a read-only plan
+for the integrations you chose. Repeat it with `wcai install --profile --dry-run`.
+An empty selection stays empty. The standalone `wcai install --dry-run`
+still checks all nine tools. Neither preview runs a package manager.
+
 ```sh
 wcai setup --non-interactive --profile developer --integrations git,codex --language en
+wcai install --profile --dry-run
 wcai doctor
 wcai providers
 wcai provider detect

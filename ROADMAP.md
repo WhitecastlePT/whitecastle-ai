@@ -7,7 +7,7 @@ to set up a new computer from a profile and keep it working over time.
 | Version | What a user can demonstrate | Status |
 | --- | --- | --- |
 | 0.5.0 | Start an assistant, review context and resume work with another provider | Released |
-| 0.6.0 | Set up a new computer and install only the tools selected for it | Next target |
+| 0.6.0 | Set up a new computer and install only the tools selected for it | In development |
 | 0.7.0 | Update WCAI and supported tools, recover from failure and reuse preferences on a second computer | Planned |
 | 0.8.0 | Retrieve relevant sources and use a local model or another provider | Planned |
 | 0.9.0 | Run a workflow with scoped permissions and inspect each action | Planned |
@@ -18,7 +18,7 @@ Future versions are planning targets without delivery dates. The
 remaining work for all 27 goals. The [installation guide](docs/INSTALL.md)
 describes the commands available today.
 
-## Where setup stops today
+## Where setup stops in 0.5.0
 
 A new computer needs Node.js 22+ and the WCAI source. The first interactive
 run of `node cli.js` saves preferences. `wcai install --dry-run` considers
@@ -28,9 +28,10 @@ without checking their versions. There is no upgrade service.
 
 ## 0.6.0 · Set up a new computer
 
-Start by building a read-only installation plan from the saved integration
-list. A profile supplies defaults that the user can edit. Respect an empty
-selection and keep the existing single-tool and all-tools commands available.
+The development build previews the saved selection during interactive
+setup and with `wcai install --profile --dry-run`. The examples below
+describe the target behavior. Version checks and applying a profile plan
+still need implementation.
 
 | Example on the same empty machine | Expected plan after the runtime is ready |
 | --- | --- |
@@ -49,8 +50,9 @@ the tool. Local model execution belongs to 0.8.0.
   command per platform. Cover Windows 11, Linux and WSL2. If Node.js or npm
   is missing or incompatible, provide a recovery path that works before the
   CLI can start. Keep a working path without a global install.
-- [ ] Save the user's language, profile and edited selections. Show the plan
-  during first-run setup and demonstrate all five cases above.
+- [x] Save the user's language, profile and edited selections. Preview the
+  selected integrations during first-run setup and on demand. Cover all
+  five profiles, including overrides and empty selections, in isolated tests.
 - [ ] Show required prerequisites separately from optional tools. Report
   versions, compatibility, missing managers and unavailable sources. An
   unknown version stays unknown. Flag incompatible tools for manual action.

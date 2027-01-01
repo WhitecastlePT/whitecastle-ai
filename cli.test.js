@@ -19,7 +19,7 @@ test('persistent memory',async t=>{
  await t.test('global profile',()=>{run(a,'setup','Sample User');assert.match(run(b),/Sample User/)});
  await t.test('help describes each command in the same column',()=>{
    const commands=run(base,'--help').split(/\r?\n/).filter(line=>line.startsWith('wcai '));
-   assert.ok(commands.some(line=>line.startsWith('wcai install ')));
+   assert.ok(commands.some(line=>line.startsWith('wcai install --profile --dry-run ')));
    assert.ok(commands.some(line=>line.startsWith('wcai context ')));
    for(const line of commands)assert.match(line,/^.{39}  \S/,line);
  });

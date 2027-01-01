@@ -1,4 +1,4 @@
-# Architecture · 0.5.0
+# Architecture · 0.6.0 development
 
 The [vision and traceability matrix](VISION.md) maps the original
 architecture to current modules, technical debt and planned milestones.
@@ -23,7 +23,7 @@ and dashed gold for planned work.
 | providers.js | Provider registry, adapter preparation, preference and per-call authorization |
 | execution.js | Terminal dialogue, command lookup and shell-free process I/O |
 | diagnostics.js | Passive PATH, PATHEXT, alias and npm entry checks, terminal color policy and platform information |
-| install.js | Fixed installation recipes, plan display, approval and post-install detection |
+| install.js | Shared plan display, read-only profile preview, fixed installation recipes, approval and post-install detection |
 | migrate.js | Discover, preview and stage reviewed snapshots with manifests and content checks |
 
 ## Request flow
@@ -51,6 +51,11 @@ retry by deleting a vault.
 Each synchronous discovery batch prepares the search path once and probes
 each distinct tool once. Results live only in that batch. The pre-install
 check and post-install verification each start a new lookup.
+
+Interactive setup passes the saved selections to the same preview used by
+`install --profile --dry-run`. Only known integrations enter discovery.
+The profile preview returns before confirmation or execution. Single-tool
+and all-tools installations keep their separate approval step.
 
 `vault open` resolves a registered WCAI folder and checks `Project.md`.
 Windows uses the vault name only when Obsidian's local list confirms a

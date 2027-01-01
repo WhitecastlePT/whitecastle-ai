@@ -1,5 +1,5 @@
 import os from 'node:os';
-import { inspectTools, locate } from './diagnostics.js';
+import { inspectTools, locate, tools as knownTools } from './diagnostics.js';
 import { confirm, run } from './execution.js';
 
 const packages = {
@@ -17,8 +17,8 @@ const packages = {
 export const dependencies = Object.keys(packages);
 
 export function recipe(id, platform) {
+  if (!Object.hasOwn(packages, id) || !['win32','linux'].includes(platform)) return;
   const pkg = packages[id];
-  if (!['win32','linux'].includes(platform)) return;
   if (pkg.npm) return ['npm','install','--global','--ignore-scripts','--registry=https://registry.npmjs.org/',pkg.npm];
   if (platform === 'win32') return ['winget','install','--id',pkg.winget,'--exact','--source','winget','--no-upgrade'];
   if (pkg.apt) return ['apt-get','install','--no-remove','--no-upgrade',pkg.apt];
@@ -26,20 +26,18 @@ export function recipe(id, platform) {
   if (pkg.brew) return ['brew','install',pkg.brew];
 }
 
-export async function install(args) {
-  const dry = args.includes('--dry-run');
-  const choices = args.filter(arg => arg !== '--dry-run');
-  const target = choices[0] ?? 'missing';
-  if (choices.length > 1 || (target !== 'missing' && !Object.hasOwn(packages, target))) {
-    throw Error('Use wcai install [missing|' + Object.keys(packages).join('|') + '] [--dry-run]');
-  }
+function showPlan(targets) {
   const plan = [];
   let unavailable = false;
-  const targets = target === 'missing' ? dependencies : [target];
   const recipes = targets.map(id => recipe(id, process.platform));
   const tools = inspectTools([...targets, ...recipes.filter(Boolean).map(command => command[0])]);
   for (const [index, id] of targets.entries()) {
     const tool = tools.get(id);
+    if (!Object.hasOwn(packages, id)) {
+      const state = tool.command ? 'available' : tool.detected ? 'unsupported launcher' : 'not detected';
+      console.log(id, '· check only (' + state + ')');
+      continue;
+    }
     if (tool.detected) {
       console.log(id, 'already detected', tool.command ? '(available)' : '(unsupported launcher)');
       continue;
@@ -53,6 +51,34 @@ export async function install(args) {
     if (!prefix) { unavailable = true; continue; }
     plan.push({id, argv:[...prefix,...params]});
   }
+  return {plan, unavailable};
+}
+
+export function previewProfile({profile, integrations}) {
+  if (!integrations) throw Error('No saved integration list. Run wcai setup to choose tools.');
+  console.log('Profile plan (' + (profile ?? 'saved selections') + ')');
+  if (!integrations.length) console.log('No integrations selected.');
+  const targets = [];
+  for (const id of new Set(integrations)) {
+    if (Object.hasOwn(knownTools, id)) targets.push(id);
+    else console.log(id, '· unsupported integration, skipped');
+  }
+  if (targets.length) showPlan(targets);
+  console.log('Preview only. No software installed. Versions and runtime health unchecked.');
+}
+
+export async function install(args, person) {
+  const dry = args.includes('--dry-run');
+  if (args.includes('--profile')) {
+    if (!dry || args.length !== 2) throw Error('Use wcai install --profile --dry-run');
+    return previewProfile(person);
+  }
+  const choices = args.filter(arg => arg !== '--dry-run');
+  const target = choices[0] ?? 'missing';
+  if (choices.length > 1 || (target !== 'missing' && !Object.hasOwn(packages, target))) {
+    throw Error('Use wcai install [missing|' + dependencies.join('|') + '] [--dry-run] or wcai install --profile --dry-run');
+  }
+  const {plan, unavailable} = showPlan(target === 'missing' ? dependencies : [target]);
   if (dry) return console.log('Dry run. No changes made. Runtime health unchecked.');
   if (unavailable) process.exitCode = 1;
   if (!plan.length) return;

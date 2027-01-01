@@ -282,7 +282,7 @@ test('dashboard fits narrow terminals, reports scoped counts and tolerates a mis
   run('session','Second');
   fs.writeFileSync(path.join(project,'app.js'),'');
   const screen = run('dashboard');
-  for (const term of ['WCAI 0.5.0','Demo User','Language: pt-PT','demo','Preferred provider: codex',
+  for (const term of ['WCAI ' + run('--version'),'Demo User','Language: pt-PT','demo','Preferred provider: codex',
     'JavaScript','1 project note','1 global note','Available','Missing','git','unchecked']) {
     assert.ok(screen.includes(term),term);
   }
@@ -337,6 +337,89 @@ test('both locks survive contention and report recovery steps', t => {
   }
   invoke(['init','demo'],{code:1});
   assert.ok(!fs.existsSync(path.join(home,'.whitecastle-ai','init.lock')));
+});
+
+test('profile dry runs use the saved choices for all five profiles', t => {
+  const {run,home} = fixture(t);
+  const file = path.join(home,'.whitecastle-ai','profile.json');
+  const preview = () => run('install','--profile','--dry-run');
+  function plan(profile, ...options) {
+    run('configure','--non-interactive','--profile',profile,...options);
+    const saved = fs.readFileSync(file,'utf8');
+    const output = preview();
+    assert.equal(fs.readFileSync(file,'utf8'),saved);
+    assert.match(output,/Profile plan/);
+    assert.doesNotMatch(output,/Demo User/);
+    return output;
+  }
+  const minimal = plan('minimal');
+  assert.match(minimal,/No integrations selected/);
+  assert.doesNotMatch(minimal,/install |manager unavailable/);
+  const developer = plan('developer');
+  for (const id of ['npm','git','gh','codex','docker']) assert.match(developer,new RegExp('^'+id+' ','m'));
+  assert.match(developer,/^npm .*check only/m);
+  assert.doesNotMatch(developer,/^(claude|gemini|python|obsidian|ollama) /m);
+  const researcher = plan('researcher');
+  for (const id of ['obsidian','python','ollama']) assert.match(researcher,new RegExp('^'+id+' ','m'));
+  assert.doesNotMatch(researcher,/^(git|gh|docker|claude|codex|gemini|npm) /m);
+  run('configure','--non-interactive','--profile','full');
+  const withoutDocker = JSON.parse(fs.readFileSync(file)).integrations.filter(id=>id!=='docker');
+  const full = plan('full','--integrations',withoutDocker.join(','));
+  for (const id of withoutDocker) assert.match(full,new RegExp('^'+id+' ','m'));
+  assert.doesNotMatch(full,/^docker /m);
+  if (windows) assert.match(full,/^wsl .*check only/m);
+  const custom = plan('custom','--integrations','git,git');
+  assert.equal(custom.match(/^git /gm).length,1);
+  assert.doesNotMatch(custom,/^(gh|docker|codex|python) /m);
+  assert.match(plan('developer','--integrations','none'),/No integrations selected/);
+  assert.match(run('install','--dry-run'),/^docker /m);
+  assert.match(run('install','git','--dry-run'),/^git /m);
+});
+
+test('profile mode never starts a manager, even with terminal approval', t => {
+  const {run,invoke,home,mock,bin} = fixture(t);
+  const marker = path.join(home,'started');
+  mock('npm','require("fs").writeFileSync('+JSON.stringify(marker)+',"ran");');
+  fs.writeFileSync(path.join(bin,windows?'git.exe':'git'),'fixture',{mode:0o700});
+  run('configure','--integrations','git,codex');
+  const options = {tty:true,input:'yes\n'};
+  const result = invoke(['install','--dry-run','--profile'],options);
+  assert.match(result.stdout,/git already detected/);
+  assert.doesNotMatch(result.stdout,/git · /);
+  assert.match(result.stdout,/codex · npm install /);
+  assert.equal(result.stderr,'');
+  for (const args of [['--profile'],['--profile','git','--dry-run'],['missing','--profile']]) {
+    assert.match(invoke(['install',...args],{...options,code:1}).stderr,/--profile --dry-run/);
+  }
+  assert.equal(fs.existsSync(marker),false);
+});
+
+test('profile preview distinguishes absent, legacy and unknown selections', t => {
+  const {run,invoke,home} = fixture(t);
+  const file = path.join(home,'.whitecastle-ai','profile.json');
+  const args = ['install','--profile','--dry-run'];
+  fs.unlinkSync(file);
+  assert.match(invoke(args,{code:1}).stderr,/wcai setup/);
+  assert.ok(!fs.existsSync(file));
+  run('setup','Legacy');
+  assert.match(invoke(args,{code:1}).stderr,/wcai setup/);
+  const data = JSON.stringify({name:'Legacy',integrations:['unknown-tool','git','git']});
+  fs.writeFileSync(file,data);
+  const plan = run(...args);
+  assert.match(plan,/unknown-tool .*unsupported integration/);
+  assert.equal(plan.match(/^git /gm).length,1);
+  assert.doesNotMatch(plan,/^docker /m);
+  assert.equal(fs.readFileSync(file,'utf8'),data);
+});
+
+test('first interactive setup shows the same plan as a later profile dry run', t => {
+  const {run,invoke,home} = fixture(t);
+  fs.unlinkSync(path.join(home,'.whitecastle-ai','profile.json'));
+  const wizard = invoke([],{tty:true,input:'Demo\npt-PT\ncustom\ngit\n'});
+  const preview = run('install','--profile','--dry-run');
+  assert.ok(wizard.stdout.includes(preview));
+  assert.doesNotMatch(invoke([],{tty:true}).stdout,/Profile plan/);
+  assert.doesNotMatch(run('configure','--non-interactive'),/Profile plan/);
 });
 
 test('allowlisted installers plan, decline, verify and skip duplicates with a mock manager', t => {

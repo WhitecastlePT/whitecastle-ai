@@ -37,9 +37,10 @@ A minimal installation must keep working without an AI account.
 | What needs updating? | Detected tools are skipped. There is no update service. | 0.7.0 plans approved upgrades, verifies downloads and supports recovery. |
 | What moves to a second computer? | Markdown can be copied manually. Project paths are local. | 0.7.0 transfers selected preferences. 1.0.0 demonstrates recovery of a backed-up project and handoff. |
 
-The first engineering task connects the profile to a read-only plan. For
-example, a user who selects only Git should see no proposed software changes
-when a compatible Git and the required runtime are already present. An
+**0.6.0 development progress.** Interactive setup and
+`wcai install --profile --dry-run` now preview only saved integrations.
+The preview in `install.js` checks for local files and supported launchers.
+Checking compatibility and applying the selected plan remain open. An
 installation decision never authorizes a model request or sharing context.
 
 ## Architecture traceability matrix

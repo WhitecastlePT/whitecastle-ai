@@ -1,6 +1,6 @@
 # wcai cheat sheet
 
-Quick reference for Whitecastle AI 0.5.0 · Linux and WSL2 (Bash) and Windows (PowerShell) · Node.js 22+
+Quick reference for Whitecastle AI 0.6.0 development · Linux and WSL2 (Bash) and Windows (PowerShell) · Node.js 22+
 
 Use either `wcai` or `whitecastle-ai`. Run the first two commands in the cloned repository. Then switch to your own project directory.
 
@@ -97,6 +97,10 @@ Claude print mode skips workspace trust prompts. Review [security](docs/SECURITY
 
 ## Local tools
 
+Use `wcai install --profile --dry-run` to preview only the saved selection.
+This option requires `--dry-run` and cannot install anything. The dashboard
+and the first two commands below cover the entire installation catalog.
+
 ~~~sh
 wcai install --dry-run
 wcai install missing --dry-run
@@ -106,7 +110,8 @@ wcai vault status
 wcai vault open
 ~~~
 
-Omit `--dry-run` to request installation with terminal approval.
+For all tools or one named tool, omit `--dry-run` to request installation
+with terminal approval.
 See [installation](docs/INSTALL.md). Register the folder once in Obsidian.
 On Windows, exit code 0 confirms URI dispatch. Check the vault window
 yourself. If it does not appear, open the folder printed by

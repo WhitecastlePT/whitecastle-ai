@@ -83,6 +83,14 @@ line interactively with `node cli.js session save` and verify it with
 a summary never save a WCAI session. Saving grants no permission to share.
 See [memory](MEMORY.md) for selection rules and legacy storage.
 
+## 0.6.0 development checks
+
+In a disposable home with synthetic tools, compare interactive setup with
+`node cli.js install --profile --dry-run`. Exercise the five profile cases
+in the [roadmap](../ROADMAP.md). Check that an absent selection prompts
+for setup, an explicit empty list stays empty and neither preview launches
+a manager. Check that the standalone preview leaves the profile unchanged.
+
 ## 0.5.0 acceptance
 
 Use an isolated home, a disposable Git project and a trusted PATH. Run

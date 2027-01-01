@@ -6,7 +6,7 @@ import {report,disableColor} from './diagnostics.js';
 import {providerCommand, execute} from './providers.js';
 import {buildContext} from './context.js';
 import {dashboard, sessionCommand, vaultCommand} from './workspace.js';
-import {install} from './install.js';
+import {install, previewProfile} from './install.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -41,6 +41,7 @@ wcai ask [--provider ID] [--] question   Send one question
 wcai context [preview|explain] [query]   Preview background or explain ranking
 wcai dashboard [--no-color] [--ascii]    Show local project and provider status
 wcai install [missing|tool] [--dry-run]  Plan or approve installation
+wcai install --profile --dry-run         Preview saved integrations only
 wcai setup "Name"                        Set your local display name
 wcai language <en|pt-PT|...>             Set the assistant response language
 wcai init [short-name]                   Register this folder and create a vault
@@ -167,7 +168,7 @@ async function main(){
  }
  if(command==='provider'||command==='providers')return providerCommand(args,person,persist);
  if(command==='switch')return providerCommand(['use',...args],person,persist);
- if(command==='install')return install(args);
+ if(command==='install')return install(args,person);
  if(command==='configure'||command==='setup'){
    if(command==='setup'&&args.length&&!args[0].startsWith('--')){
      if(args.some(arg=>arg.startsWith('--')))fail('Use --name when combining a display name with setup options.');
@@ -176,6 +177,7 @@ async function main(){
    const next=await configure(args,person,text);
    persist(next);
    console.log('Saved profile:',next.profile,'| Language:',next.language,'| Integrations:',next.integrations.join(', ')||'none');
+   if(interactive()&&!args.includes('--non-interactive'))previewProfile(next);
    if(requested)return;
    person=next;
  }
