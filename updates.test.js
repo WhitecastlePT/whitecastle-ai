@@ -65,6 +65,7 @@ test('npm and Homebrew require consistent installed records and candidates', () 
     assert.equal(packageVersions(npm,[local,latest]),undefined);
   }
   assert.equal(packageVersions(npm,[installed(),latest.replace(name,'other')]),undefined);
+  assert.equal(packageVersions(npm,[installed({version:'1.1.0'}),latest]).status,'current');
   const brew = updateRecipe('ollama','linux');
   const formula = {name:'ollama',installed:[{version:'1.0.0'}],versions:{stable:'1.1.0'},outdated:true};
   const check = overrides => packageVersions(brew,[JSON.stringify({formulae:[{...formula,...overrides}]})]);

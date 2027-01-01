@@ -61,7 +61,9 @@ resume against a matching directory.
 The 0.7.0 branch adds approved checks for the latest stable WCAI release
 and for package updates to selected tools. Previews show potential impact
 and manual recovery guidance. The matrix below describes the 0.6.0
-release. Applying upgrades and automated recovery remain planned.
+release. The development branch supports verified archives for global
+npm installations of WCAI and Codex, explicit WCAI recovery and selected
+preference transfer. Other package managers still require manual upgrades.
 
 The original diagram and README at `dafa12a` separate the local notebook
 from planned extensions. The 0.4.0 architecture at `bc35447` adds service

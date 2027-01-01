@@ -9,6 +9,10 @@
   results for manual review. No upgrades are applied.
 - Preview the source, versions, potential impact and manual recovery
   options with `wcai update --preview [tool|--profile]`.
+- Verify local archives and require separate approval to upgrade unlinked
+  global npm installations of WCAI or Codex. Record interrupted WCAI
+  upgrades for explicit recovery from an independent checkout.
+- Transfer selected language and integration preferences with local review.
 
 ## 0.6.0 · 2027-01-01
 

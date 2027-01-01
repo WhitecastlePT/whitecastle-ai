@@ -103,6 +103,20 @@ profile data, refusal and partial failures. Check guidance for each supported
 package and ensure current, newer and unknown installations have no proposed
 upgrade. Flatpak revision differences require manual review.
 
+The portable preferences test uses two independent disposable homes.
+The upgrade test simulates global npm metadata, installation and an
+interruption after the old manifest disappears. It exercises separate
+prompts, invalid hashes, version probes, prior-version recovery and
+reopening a registered project. The installed fixture reuses the checkout
+runtime with synthetic manifest versions. No published release, actual
+installer or live provider runs in that test.
+
+For final manual acceptance, use separate approved global npm installations
+and independently trusted archives. Follow [installation](INSTALL.md).
+Verify decline, successful replacement, interrupted recovery, project
+access and a repeat check on a current machine. Test preference transfer
+between machines. Record real results separately from fixture evidence.
+
 ## 0.6.0 acceptance
 
 On Windows 11 the Full profile installed missing tools, then a repeat

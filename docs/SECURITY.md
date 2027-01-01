@@ -162,6 +162,31 @@ manager output stays private. No query accepts agreements or authorizes
 installation. A matching package name does not prove which executable
 is active on PATH.
 
+### Global npm updates and recovery
+
+Only supply a trusted stable archive and an independently trusted SHA-256
+digest. A matching digest alone cannot authenticate a publisher. WCAI
+stages a temporary copy, compares npm's offline package inspection with
+the expected name and SHA-512 integrity and checks SHA-256 again before
+replacement. It refuses linked package directories. npm lifecycle scripts
+are disabled. Verification runs the installed entry point as your user.
+Only WCAI installation is offline. Codex dependency resolution relies on
+npm configuration and registry integrity checks. Reject unexpected paths.
+
+WCAI serializes replacements with `~/.whitecastle-ai/upgrade.lock`.
+`wcai-recovery.json` in the same directory records the npm root and old
+and proposed versions before WCAI replacement. Recovery requires an
+independently verified previous archive and a separate working checkout.
+If interrupted, ensure no updater or npm process is active. Back up
+private state, inspect the lock and move a confirmed stale lock aside
+before recovery. Keep the recovery record. Incomplete temporary directories
+named `wcai-upgrade-*` may remain after forced termination. Inspect them
+before manual cleanup. See [recovery](INSTALL.md).
+
+Preference files contain only schema 1 and selected language or integration
+IDs. Export requires a new file. Treat imported JSON as untrusted data.
+Review the resolved selection before saving. Keep exports outside repositories.
+
 `install` can change the system after explicit terminal approval. Profile
 setup, version checks and previews never grant installation permission.
 `install --profile --apply` requests approval for the current plan. Inspect

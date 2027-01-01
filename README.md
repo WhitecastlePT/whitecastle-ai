@@ -8,6 +8,11 @@ for selected integrations. Replace `--check` with `--preview` to see the
 source, likely impact and recovery steps in the same lookup. Each check
 requires confirmation. Existing installations stay in place.
 
+The development CLI also supports [verified archive upgrades and portable
+preferences](docs/INSTALL.md). Upgrade support
+is limited to stable, unlinked global npm installations of WCAI and Codex.
+Use a separate trusted checkout for recovery.
+
 Whitecastle AI keeps your identity, project notes and reviewed handoffs on your computer. Start Codex or Claude Code from the current directory and choose what background to share. All notebook commands work offline without a provider or Obsidian.
 
 See the [architecture diagram in the repository](https://github.com/WhitecastlePT/whitecastle-ai/blob/main/architecture.png) or open `architecture.png` in your checkout for the matching revision.

@@ -29,6 +29,8 @@ and dashed gold for planned work.
 | diagnostics.js | Passive PATH, PATHEXT, alias and npm entry checks, terminal color policy and platform information |
 | versions.js | Node.js and tool requirements, one-time minimums, approved version checks and limits of CLI readiness evidence |
 | updates.js | Approved WCAI release metadata lookup and local comparison without loading private state |
+| upgrade.js | Verify a supplied archive, serialize global npm changes, record WCAI recovery state and verify the installed entry point |
+| preferences.js | Transfer allowlisted fields and preview destination integrations before profile persistence |
 | tool-updates.js | Scope package queries to detected integrations, request consent and compare manager records using the metadata reader in install.js |
 | install.js | Profile and catalog plans, separate metadata and installation recipes, terminal approval and post-install detection |
 | migrate.js | Discover, preview and stage reviewed snapshots with manifests and content checks |
@@ -93,7 +95,7 @@ observes only the launcher result.
 
 Further provider adapters will reuse the preparation and launch boundary.
 Rebuildable indexing, workflow execution, orchestration, MCP, plugins,
-editor extensions, migration rollback and verified updates remain planned.
+editor extensions, migration rollback and upgrades through other package managers remain planned.
 Each needs scoped permissions, denial tests and an offline path.
 
 See [security](SECURITY.md), [memory](MEMORY.md), [providers](PROVIDERS.md),

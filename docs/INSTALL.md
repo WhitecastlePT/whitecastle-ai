@@ -57,7 +57,55 @@ require manual review of the revision history.
 
 Impact guidance is specific to the tool. WCAI does not inspect active
 workloads or test recovery. A preview never downloads a release artifact,
-creates a backup or applies changes. Verified upgrades remain planned.
+creates a backup or applies changes.
+
+## Upgrade a global npm package
+
+Use the development CLI in a separate trusted checkout. This flow targets
+an existing stable global npm installation of `whitecastle-ai` or
+`@openai/codex`. A linked checkout, WinGet installation or standalone
+binary must be maintained separately. Check the global npm root and
+the active command path first. They can refer to different installations.
+
+1. Keep a working checkout, the previous trusted npm archive and its
+   independently verified SHA-256 digest. Back up your private profile,
+   project registry and vaults. Finish active sessions.
+2. Obtain the new stable npm archive and trusted checksum separately.
+   The command accepts a local `.tgz` up to 128 MiB. Do not use a checksum
+   calculated only from an untrusted download. Stop if evidence is missing.
+3. Run `node cli.js update --apply wcai FILE.tgz SHA256` or
+   `node cli.js update --apply codex FILE.tgz SHA256` with the actual
+   file path and 64 hexadecimal digits. Review the offline inspection
+   commands and confirm. Check the global directory, versions and exact
+   commands before confirming replacement. Press Enter to decline.
+4. WCAI checks the package manifest and runs its installed entry point
+   with `--version`. Confirm the active command resolves to that installation.
+   Run `wcai status` in an existing project and inspect its vault.
+
+WCAI installation uses offline npm. Codex may need registry downloads for
+platform dependencies. npm manages their integrity. If Codex fails, inspect
+the installation and restore the previous trusted package manually.
+
+### Restore an interrupted WCAI upgrade
+
+Wait for npm to exit. Check [stale locks](SECURITY.md) before retrying.
+From the separate checkout, run
+`node cli.js update --recover wcai OLD.tgz SHA256`. Supply the trusted
+archive and digest for the recorded previous version. Verify the destination
+and approve both prompts. The recovery record is cleared after successful
+version verification. Repeat the project and vault checks. If npm, the
+manifest or the journal is damaged, preserve backups and repair manually.
+
+## Transfer preferences
+
+From a private directory outside the package, state and vaults, run
+`wcai preferences export portable.json language,integrations`. Select one
+field by omitting the other. Copy the new file to the destination privately.
+Run `wcai preferences import portable.json` there and review the local plan.
+Press Enter to cancel or type `yes` to save. An imported selection replaces
+the current list with a custom profile. Linux skips the Windows-only WSL
+entry. The destination keeps its local identity and provider. No packages
+are installed. Export excludes credentials, projects, paths and notes.
 
 ## First launch from source
 

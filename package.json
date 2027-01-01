@@ -32,6 +32,8 @@
     "versions.js",
     "updates.js",
     "tool-updates.js",
+    "upgrade.js",
+    "preferences.js",
     "migrate.js",
     "vault.js",
     "catalog.json",

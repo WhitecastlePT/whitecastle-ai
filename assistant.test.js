@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { recipe, sourceRecipe, sourceEvidence } from './install.js';
 import { nodeCompatibility, parseVersion, toolCompatibility } from './versions.js';
@@ -703,6 +704,154 @@ test('source checks use the installation catalog and recognize package-specific 
   const brew = JSON.stringify({formulae:[{name:'ollama',versions:{stable:'1.0'}}]});
   assert.match(sourceEvidence('ollama','brew',brew),/formula found/);
   assert.equal(sourceEvidence('ollama','brew','{"formulae":[]}'),undefined);
+});
+
+test('portable preferences transfer only selected data and resolve the destination plan locally', t => {
+  const first = fixture(t), second = fixture(t);
+  first.run('configure','--integrations','git,codex');
+  first.run('switch','codex');
+  second.run('configure','--name','Local','--language','en','--integrations','gh');
+  const file = path.join(first.home,'portable.json');
+  const profile = path.join(second.home,'.whitecastle-ai','profile.json');
+  const before = fs.readFileSync(profile);
+  const args = ['preferences','import',file];
+  const tty = {tty:true,input:'yes\n'};
+  first.run('preferences','export',file,'language,integrations');
+  const data = JSON.parse(fs.readFileSync(file));
+  assert.deepEqual(data,{schema:1,language:'pt-PT',integrations:['git','codex']});
+  first.invoke(['preferences','export',file,'language'],{code:1});
+  first.invoke(['preferences','export',file+'.json','provider'],{code:1});
+  second.invoke(args,{input:'yes\n',code:1});
+  second.invoke(args,{tty:true,input:'n\n',code:1});
+  assert.deepEqual(fs.readFileSync(profile),before);
+  const result = second.invoke(args,tty);
+  assert.match(result.stdout,/manager unavailable/);
+  assert.match(result.stdout,/Preview only/);
+  assert.deepEqual(JSON.parse(fs.readFileSync(profile)),{...JSON.parse(before),language:'pt-PT',
+    profile:'custom',integrations:['git','codex']});
+  const saved = fs.readFileSync(profile);
+  for (const invalid of [{name:'other'},{schema:2},{integrations:['unknown']},{provider:'codex'},
+    {command:'execute'},{language:'../private'},{integrations:['git','git']}]) {
+    fs.writeFileSync(file,JSON.stringify({...data,...invalid}));
+    second.invoke(args,{...tty,code:1});
+    assert.deepEqual(fs.readFileSync(profile),saved);
+  }
+  fs.writeFileSync(file,JSON.stringify({schema:1,language:'fr'}));
+  second.invoke(args,tty);
+  assert.deepEqual(JSON.parse(fs.readFileSync(profile)),{...JSON.parse(saved),language:'fr'});
+});
+
+test('verified npm upgrades reject bad inputs, recover interrupted WCAI and preserve a project', t => {
+  const {home,project,vault,invoke,run,mock,env} = fixture(t);
+  // Respond only when each separate approval prompt is visible.
+  fs.appendFileSync(path.join(home,'tty.mjs'),[
+    'import {PassThrough} from "node:stream";',
+    'const stream=new PassThrough();stream.isTTY=true;',
+    'Object.defineProperty(process,"stdin",{value:stream});',
+    'const answers=process.env.ANSWERS.split(","),write=process.stderr.write.bind(process.stderr);',
+    'process.stderr.write=(text,...args)=>{',
+    ' if(String(text).endsWith("[y/N] "))setImmediate(()=>stream.write((answers.shift()||"no")+"\\n"));',
+    ' return write(text,...args);',
+    '};'
+  ].join('\n'));
+  const state = path.join(home,'.whitecastle-ai');
+  const root = path.join(home,'global','node_modules');
+  const app = path.join(root,'whitecastle-ai');
+  const tool = path.join(root,'@openai','codex');
+  const journal = path.join(state,'wcai-recovery.json');
+  const log = path.join(home,'commands');
+  fs.mkdirSync(app,{recursive:true});
+  fs.mkdirSync(path.join(tool,'bin'),{recursive:true});
+  const manifest = JSON.parse(fs.readFileSync('package.json'));
+  for (const file of manifest.files.filter(f=>/\.(js|json)$/.test(f))) {
+    fs.copyFileSync(file,path.join(app,file));
+  }
+  const previous = {...manifest,version:'0.6.0'};
+  fs.writeFileSync(path.join(app,'package.json'),JSON.stringify(previous));
+  fs.writeFileSync(path.join(tool,'package.json'),JSON.stringify({name:'@openai/codex',version:'0.9.9'}));
+  fs.writeFileSync(path.join(tool,'bin','codex.js'),'console.log("codex-cli "+require("../package.json").version)');
+  run('init','demo');
+  const note = path.join(vault,'legacy.md');
+  fs.writeFileSync(note,'Preserve this legacy note');
+  const snapshot = () => [note,path.join(state,'profile.json'),path.join(state,'projects.json')].map(p=>fs.readFileSync(p));
+  const before = snapshot();
+  function status() {
+    const r = spawnSync(process.execPath,[path.join(app,'cli.js'),'status'],{env,cwd:project,encoding:'utf8'});
+    assert.equal(r.status,0,r.stderr);
+    assert.ok(r.stdout.includes(vault));
+    assert.deepEqual(snapshot(),before);
+  }
+  status();
+  env.ROOT_DIR=root;
+  env.QUERY_LOG=log;
+  mock('npm',[
+    'const fs=require("fs"),path=require("path"),crypto=require("crypto"),args=process.argv.slice(2);',
+    'fs.appendFileSync(process.env.QUERY_LOG,JSON.stringify(args)+"\\n");',
+    'if(args[0]==="root"){console.log(process.env.ROOT_DIR);process.exit(0)}',
+    'const bytes=fs.readFileSync(args.at(-1)),pkg=JSON.parse(bytes);',
+    'if(args[0]==="pack"){console.log(JSON.stringify([{...pkg,integrity:process.env.BAD_INTEGRITY||',
+    ' "sha512-"+crypto.createHash("sha512").update(bytes).digest("base64")}]))}',
+    'else if(args[0]==="install"){',
+    ' const file=path.join(process.env.ROOT_DIR,pkg.name,"package.json");',
+    ' fs.writeFileSync(file,JSON.stringify(pkg));',
+    ' if(process.env.INTERRUPT){fs.unlinkSync(file);process.exit(130)}',
+    ' if(process.env.WRONG)fs.writeFileSync(file,JSON.stringify({...pkg,version:"0.1.0"}));',
+    '}else process.exit(44);'
+  ].join('\n'));
+  function archive(id,pkg,mode='--apply') {
+    const file = path.join(home,id+'-'+pkg.version+'.tgz');
+    const bytes = JSON.stringify(pkg);
+    fs.writeFileSync(file,bytes);
+    return ['update',mode,id,file,createHash('sha256').update(bytes).digest('hex')];
+  }
+  const next = archive('wcai',{...manifest,version:'0.7.0'});
+  const restore = archive('wcai',previous,'--recover');
+  const codex = archive('codex',{name:'@openai/codex',version:'0.10.0'});
+  const yes = {tty:true};
+  const fail = {...yes,code:1};
+  invoke(next,{input:'yes\nyes\n',code:1});
+  env.ANSWERS='no';
+  invoke(next,fail);
+  env.ANSWERS='yes,yes';
+  invoke([...next.slice(0,-1),'0'.repeat(64)],fail);
+  assert.ok(!fs.existsSync(log));
+  invoke(restore,fail);
+  invoke([...codex.slice(0,2),'wcai',...codex.slice(3)],fail);
+  env.BAD_INTEGRITY='bad';
+  invoke(next,fail);
+  delete env.BAD_INTEGRITY;
+  env.ANSWERS='yes,no';
+  for (const args of [next,codex]) assert.match(invoke(args,fail).stderr,/Cancelled/);
+  env.ANSWERS='yes,yes';
+  const installs = () => fs.readFileSync(log,'utf8').trim().split('\n').map(line=>JSON.parse(line)).filter(a=>a[0]==='install');
+  assert.equal(installs().length,0);
+  env.INTERRUPT='1';
+  assert.match(invoke(next,fail).stderr,/--recover/);
+  assert.ok(fs.existsSync(journal));
+  delete env.INTERRUPT;
+  invoke(next,fail);
+  invoke(['update','--recover',...next.slice(2)],fail);
+  assert.match(invoke(restore,yes).stdout,/Verified global package whitecastle-ai 0\.6\.0/);
+  assert.ok(!fs.existsSync(journal));
+  status();
+  assert.match(invoke(next,yes).stdout,/Verified global package whitecastle-ai 0\.7\.0/);
+  status();
+  const hook = path.join(home,'current.mjs');
+  fs.writeFileSync(hook,[
+    'for (const s of [process.stdin,process.stdout,process.stderr]) s.isTTY=true;',
+    'globalThis.fetch=async()=>Response.json({tag_name:"v0.7.0",draft:false,prerelease:false});'
+  ].join('\n'));
+  const check = spawnSync(process.execPath,['--import',pathToFileURL(hook).href,
+    path.join(app,'cli.js'),'update','--check'],{env:{...env,CI:''},cwd:project,input:'yes\n',encoding:'utf8'});
+  assert.equal(check.status,0,check.stderr);
+  assert.match(check.stdout,/\| current/);
+  assert.match(invoke(codex,yes).stdout,/Verified global package @openai\/codex 0\.10\.0/);
+  for (const args of [next,codex]) assert.match(invoke(args,yes).stdout,/Keep installed version .*current/);
+  assert.equal(installs().length,4);
+  for (const args of installs()) assert.ok(args.includes('--global') && args.includes('--ignore-scripts'));
+  env.WRONG='1';
+  assert.match(invoke(archive('codex',{name:'@openai/codex',version:'0.11.0'}),fail).stderr,/unverified/);
+  assert.deepEqual(snapshot(),before);
 });
 
 function mockUpdateQueries(mock,log) {

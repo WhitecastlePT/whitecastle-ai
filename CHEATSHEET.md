@@ -16,6 +16,19 @@ Choose either a check or a preview. Both request fresh metadata.
 Review the displayed commands before approving. Managers can contact their
 sources and update caches. If a result is unknown, check the original installer.
 
+### Maintenance in 0.7.0 development
+
+- `wcai preferences export portable.json language,integrations` writes a new file.
+- `wcai preferences import portable.json` previews and confirms local changes.
+- `wcai update --apply wcai FILE.tgz SHA256` upgrades a global npm package.
+  Use `codex` for the supported tool. Replace both placeholders with the
+  reviewed archive path and independently trusted digest.
+- `node cli.js update --recover wcai OLD.tgz SHA256` restores the recorded
+  prior stable version from an independent checkout.
+
+Read [the upgrade procedure](docs/INSTALL.md)
+before making changes. Keep backups and a working checkout.
+
 For first launch from the extracted source use `.\start.cmd` on Windows
 or `bash ./start.sh` on Linux and WSL2. Without a global install, use
 `node /path/to/whitecastle-ai/cli.js` in place of `wcai` from your project.

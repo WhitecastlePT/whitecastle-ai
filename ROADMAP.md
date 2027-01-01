@@ -97,8 +97,15 @@ the tool. Local model execution belongs to 0.8.0.
   and manual review cases. Skip missing tools and unrelated packages.
 - [x] Preview sources, versions, potential impact and manual recovery options
   with `wcai update --preview [tool|--profile]` in a single approved lookup.
-- [ ] Require separate approval and verify downloads before applying changes.
-  Refuse an invalid artifact.
+- [x] Require separate approval and verify supplied npm archives before
+  applying changes. Refuse an invalid artifact.
+- [x] Exercise WCAI and Codex upgrades, refusals, interrupted WCAI recovery,
+  project continuity and repeat checks with synthetic npm installations.
+- [x] Transfer selected preferences between isolated homes and preview the
+  destination plan. Keep local identity and provider selection.
+
+Remaining manual acceptance with real installations and separate machines
+
 - [ ] Upgrade WCAI and a selected tool from older supported versions. Verify
   the new versions and open an existing project. Declining either upgrade
   must leave that installation unchanged.
