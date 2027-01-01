@@ -1,6 +1,6 @@
 # wcai cheat sheet
 
-Quick reference for Whitecastle AI 0.7.0 development · Linux and WSL2 (Bash) and Windows (PowerShell) · Node.js 22+
+Quick reference for Whitecastle AI 0.7.0 · Linux and WSL2 (Bash) and Windows (PowerShell) · Node.js 22+
 
 Use `wcai update --check` to compare the running WCAI version with the
 latest stable GitHub release. Review the URL and confirm once. Enter
@@ -16,7 +16,7 @@ Choose either a check or a preview. Both request fresh metadata.
 Review the displayed commands before approving. Managers can contact their
 sources and update caches. If a result is unknown, check the original installer.
 
-### Maintenance in 0.7.0 development
+### Maintenance in 0.7.0
 
 - `wcai preferences export portable.json language,integrations` writes a new file.
 - `wcai preferences import portable.json` previews and confirms local changes.

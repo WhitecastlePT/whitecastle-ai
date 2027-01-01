@@ -122,7 +122,7 @@ transcripts are automatically attached. See [memory](MEMORY.md) for scope.
 
 ## Local integrations
 
-The 0.7.0 development command `update --check` displays a fixed public
+The 0.7.0 command `update --check` displays a fixed public
 GitHub API address. An affirmative terminal response permits one GET.
 CI, redirection or refusal prevent the request. GitHub receives the
 network address and a generic client identifier. WCAI supplies no token,

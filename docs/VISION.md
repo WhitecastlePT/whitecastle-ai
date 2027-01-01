@@ -30,12 +30,12 @@ A person should be able to choose a language and tools, review changes,
 start a project and later restore that environment on another computer.
 A minimal installation must keep working without an AI account.
 
-| User decision | What works in 0.6.0 | Planned outcome |
+| User decision | What works in 0.7.0 | Planned outcome |
 | --- | --- | --- |
-| What should I install? | Profile plans include missing selections and show required managers. | 0.7.0 adds approved updates. |
+| What should I install? | Profile plans include missing selections and show required managers. | Expand verification for additional managers. |
 | Can I start working? | Approved checks distinguish CLI response from unchecked service or login status. | Verify model readiness as adapters become available. |
-| What needs updating? | Detected tools are skipped. There is no update service. | 0.7.0 plans approved upgrades, verifies downloads and supports recovery. |
-| What moves to a second computer? | Markdown can be copied manually. Project paths are local. | 0.7.0 transfers selected preferences. 1.0.0 demonstrates recovery of a backed-up project and handoff. |
+| What needs updating? | Approved checks compare manager records. Verified local archives support WCAI and Codex upgrades. | Evaluate other managers separately. |
+| What moves to a second computer? | Language and integration choices are portable. Project paths remain local. | 1.0.0 demonstrates recovery of a backed-up project and handoff. |
 
 **0.6.0.** Source launchers check Node.js before
 loading the CLI and provide recovery instructions. The local notebook
@@ -58,10 +58,9 @@ resume against a matching directory.
 
 ## Architecture traceability matrix
 
-The 0.7.0 branch adds approved checks for the latest stable WCAI release
+Version 0.7.0 adds approved checks for the latest stable WCAI release
 and for package updates to selected tools. Previews show potential impact
-and manual recovery guidance. The matrix below describes the 0.6.0
-release. The development branch supports verified archives for global
+and manual recovery guidance. The CLI supports verified archives for global
 npm installations of WCAI and Codex, explicit WCAI recovery and selected
 preference transfer. Other package managers still require manual upgrades.
 
@@ -72,11 +71,11 @@ and a context engine. Its solid boxes describe available operations. For
 example, agents and skills are templates interpreted by an assistant.
 Omission from a diagram does not retire a goal.
 
-The matrix describes **version 0.6.0**. **Implemented** means
+The matrix describes **version 0.7.0**. **Implemented** means
 the stated operation exists, **Partial** means only part of the goal works
 and **Planned** means there is no executable implementation of that goal.
 These are capability assessments, independent of release acceptance.
-The 27 goals comprise 10 implemented, 7 partial and 10 planned components.
+The 27 goals comprise 10 implemented, 9 partial and 8 planned components.
 These counts describe capabilities of different sizes. They do not measure
 the fraction of engineering work completed.
 
@@ -85,14 +84,14 @@ Version numbers are planning targets. A1 to A4 refer to deferred checks
 under the 0.5.0 release history. Unscheduled goals remain in scope without
 a target release.
 
-| Component or goal | Evidence in 0.6.0 | Maturity | Debt or missing capability | Target or follow-up |
+| Component or goal | Evidence in 0.7.0 | Maturity | Debt or missing capability | Target or follow-up |
 | --- | --- | --- | --- | --- |
 | CLI, core and dashboard | `cli.js` routes both binaries, `workspace.js` renders status details | Implemented | JSON inspection covers providers only | Extend as consumers require |
-| Global identity and configuration | `setup.js` validates preferences, `cli.js` locks and saves the local profile | Implemented | Preferences are local to the OS user | 0.7.0 preference portability |
+| Global identity and configuration | `setup.js` validates preferences, `cli.js` locks and saves the local profile | Implemented | Only language and integrations are portable | 1.0.0 cross-device acceptance |
 | Project discovery from any directory | `projects.js` and `cli.js` resolve the deepest registered root or vault. `resume ID` works elsewhere | Partial | Outside a project automatic context is global. Explicit IDs apply only to selected commands | Ongoing scoped lookup, broader selection unscheduled |
 | Arbitrary programming languages | `cli.js` scans filenames using `stack.json` and local overrides. Notes work without a match | Implemented | Bounded scan and incomplete mappings | Ongoing compatibility |
 | Personal and project memory | `cli.js` stores separate Markdown notes and searches by line | Implemented | Linear search, limited results, plaintext storage | 0.8.0 indexing, 1.0.0 offline recovery |
-| Markdown vault and assistant instructions | `vault-core.js` creates editable files, AGENTS.md and CLAUDE.md. `cli.js` reads legacy folders | Implemented | Stale locks require review | 0.7.0 update recovery, 1.0.0 restore |
+| Markdown vault and assistant instructions | `vault-core.js` creates editable files, AGENTS.md and CLAUDE.md. `cli.js` reads legacy folders | Implemented | Stale locks require review | 1.0.0 restore |
 | Optional Obsidian integration | `workspace.js` dispatches a vault or note URI | Implemented | Handler success cannot verify the window or focus | Deferred checks A1 and A2 |
 | Provider-independent continuity | `workspace.js` saves and resumes reviewed summaries. `context.js` considers the latest | Partial | Explicit save required, no transcript transfer, handoff may be filtered | 0.9.0 orchestration, 1.0.0 cross-provider recovery |
 | Retrieval and context | `context.js` ranks by source and word overlap with a UTF-8 budget, preview and explanation | Implemented | Limited provenance, byte count cannot predict model token use | 0.8.0 provenance and token budgets |
@@ -101,17 +100,17 @@ a target release.
 | Modular agents and reusable skills | `catalog.json` and `vault-core.js` render five roles, five procedures and a manual | Partial | External assistants interpret files. Catalog IDs confer no execution rights | 0.9.0 workflow integration |
 | Provider manager and remote access | `providers.js` and `execution.js` launch native Codex and Claude Code chat and ask | Partial | Gemini discovery only, OpenAI-compatible preference only. Chat transport varies | 0.8.0 additional adapters |
 | Local inference | Ollama discovery and local model preference in `providers.js` | Planned | No Ollama or local model execution adapter | 0.8.0 model setup and offline inference |
-| Privacy and permissions | `projects.js`, `redaction.js`, `context.js` and `providers.js` guard paths, screen records and request consent | Partial | Heuristic filters, visible arguments on some transports, action policy limited to providers | 0.7.0 update approval, 0.9.0 scoped automation |
-| Diagnostics and quotas | `diagnostics.js` checks launchers and `versions.js` checks approved versions, `cli.js` checks vaults | Partial | Sign-in, services and usage unchecked by the CLI | 0.7.0 update checks, 0.8.0 quotas |
-| Assisted dependencies | `install.js` previews profile recipes, requests approval and rechecks detection | Implemented | Existing tools are skipped. Sources vary | 0.7.0 upgrades, deferred check A3 |
+| Privacy and permissions | `projects.js`, `redaction.js`, `context.js` and `providers.js` guard paths, screen records and request consent | Partial | Heuristic filters, visible arguments on some transports, action policy limited to providers | 0.9.0 scoped automation |
+| Diagnostics and quotas | `diagnostics.js` checks launchers and `versions.js` checks approved versions, `cli.js` checks vaults | Partial | Sign-in, services and usage unchecked by the CLI | 0.8.0 quotas |
+| Assisted dependencies | `install.js` previews profile recipes, requests approval and rechecks detection | Implemented | Existing tools are skipped. Sources vary | Deferred check A3 |
 | Migration from assistants and vaults | `migrate.js` discovers text, previews plans and stages isolated snapshots | Partial | No automatic conversion of proprietary stores, cross-batch conflict resolution or managed rollback | Unscheduled migration improvements |
 | Workflow engine | No workflow planner | Planned | Validate ordered steps and required grants before execution | 0.9.0 ordered execution |
 | Multi-agent orchestrator | Manual handoffs only | Planned | Route approved steps, cancel work and trace handoffs | 0.9.0 coordination and cancellation |
 | MCP gateway | No server or tool execution | Planned | Scope GitHub, Bitbucket, Docker, database and other external tool access | 0.9.0 scoped tool access |
 | Plugin architecture | Built-in modules and fixed registries only | Planned | Manifest compatibility, capability grants and loading | 0.9.0 manifests and permission checks |
 | Editor extensions | Markdown works in editors. No VS Code or IntelliJ IDEA extension | Planned | Need reusable core services and scoped access | Unscheduled |
-| Update manager | No update service | Planned | Compare versions of WCAI and supported tools, verify artifacts, require approval and support recovery | 0.7.0 verified updates and recovery |
-| Cross-device knowledge | Manual copying and local registration only | Planned | Portable preferences and tested project recovery. Evaluate opt-in encrypted sync and conflict resolution | 0.7.0 preferences, 1.0.0 manual restore, automatic sync unscheduled |
+| Update manager | `updates.js` and `tool-updates.js` compare versions. `upgrade.js` verifies supplied archives and supports WCAI recovery | Partial | Global npm upgrades only for WCAI and Codex. Manual tool recovery | 1.0.0 recovery validation |
+| Cross-device knowledge | `preferences.js` transfers language and integration choices | Partial | Manual copying and local registration. Independent hardware validation pending | 1.0.0 manual restore, automatic sync unscheduled |
 | Windows 11, Linux and WSL2 | Platform branches in `diagnostics.js`, `execution.js` and `workspace.js`, Windows and Ubuntu CI definitions | Implemented | Hosted runners do not cover WSL mounts or desktop behavior | 1.0.0 clean setup and recovery, deferred check A4 |
 | Self-development | `projects.js` allows source registration, `node cli.js` runs the checkout | Implemented | Private state stays external. Recovery depends on reviewed summaries and repository instructions | Ongoing, see [development](DEVELOPMENT.md) |
 

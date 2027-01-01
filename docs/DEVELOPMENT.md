@@ -84,7 +84,7 @@ line interactively with `node cli.js session save` and verify it with
 a summary never save a WCAI session. Saving grants no permission to share.
 See [memory](MEMORY.md) for selection rules and legacy storage.
 
-## 0.7.0 development checks
+## 0.7.0 acceptance
 
 Run `node --test updates.test.js` with synthetic HTTP responses. Verify
 that invalid arguments, refusal, EOF, CI and redirected streams make

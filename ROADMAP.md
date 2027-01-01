@@ -1,14 +1,14 @@
 # Roadmap
 
-**Whitecastle AI 0.6.0** adds profile-based installation, version checks
-and recovery of interrupted project registration. The next milestone
-covers maintenance, updates and preference portability.
+**Whitecastle AI 0.7.0** adds update checks, verified local npm archive
+upgrades for WCAI and Codex, WCAI recovery and portable preferences.
+The next milestone covers knowledge retrieval and local models.
 
 | Version | What a user can demonstrate | Status |
 | --- | --- | --- |
 | 0.5.0 | Start an assistant, review context and resume work with another provider | Released |
 | 0.6.0 | Set up a new computer and install only the tools selected for it | Released |
-| 0.7.0 | Update WCAI and supported tools, recover from failure and reuse preferences on a second computer | In development |
+| 0.7.0 | Update WCAI and supported tools, recover from failure and reuse preferences on a second computer | Released |
 | 0.8.0 | Retrieve relevant sources and use a local model or another provider | Planned |
 | 0.9.0 | Run a workflow with scoped permissions and inspect each action | Planned |
 | 1.0.0 | Reproduce and recover the environment across supported platforms | Planned |
@@ -113,7 +113,7 @@ Manual acceptance with real installations and separate machines
   version and compare the profile, project registry and vault contents.
   See [acceptance evidence and limits](docs/DEVELOPMENT.md).
 - [x] Transfer a Windows export to a separate Ubuntu WSL2 profile.
-- [ ] Export selected preferences and import them on a second computer.
+- [ ] Deferred acceptance. Repeat transfer on a second physical computer.
   Exclude credentials, transcripts, vault contents and machine-specific
   paths. Resolve local prerequisites again and preview the new plan.
 - [x] Repeat the update checks for the two tested packages and confirm no

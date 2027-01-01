@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.7.0 · Unreleased
+## 0.7.0 · 2027-01-01
 
 - Compare the running WCAI version with the latest stable GitHub release
   using `wcai update --check` after terminal confirmation.
@@ -13,6 +13,8 @@
   global npm installations of WCAI or Codex. Record interrupted WCAI
   upgrades for explicit recovery from an independent checkout.
 - Transfer selected language and integration preferences with local review.
+- Windows to Ubuntu WSL2 transfer passed. Testing on a second physical
+  computer remains open. Recovery after a missing manifest was simulated.
 
 ## 0.6.0 · 2027-01-01
 

@@ -1,4 +1,4 @@
-# Architecture · 0.7.0 development
+# Architecture · 0.7.0
 
 The [vision and traceability matrix](VISION.md) maps the original
 architecture to current modules, technical debt and planned milestones.
@@ -9,6 +9,31 @@ tool update checks bypass private state. Only the profile variant reads
 the saved selection. There is no daemon, hosted WCAI service or background index.
 [The repository diagram](https://github.com/WhitecastlePT/whitecastle-ai/blob/main/architecture.png) uses solid teal for implemented features
 and dashed gold for planned work.
+
+## Maintenance in 0.7.0
+
+The original overview is supplemented by these maintenance paths.
+
+```mermaid
+flowchart LR
+  CLI[wcai] --> Check[Approved metadata check]
+  Check --> Preview[Version comparison and preview]
+  CLI --> Archive[Local npm archive and trusted checksum]
+  Archive --> Inspect[Verify and review]
+  Inspect --> Consent[Replacement approval]
+  Consent -->|Codex| Install[Global npm replacement]
+  Consent -->|WCAI| Journal[WCAI recovery record]
+  Journal --> Install
+  Install --> Verify[Check manifest and CLI version]
+  Journal --> Restore[Approved restore from previous archive]
+  Restore --> Verify
+  CLI --> Import[Review preference file and local plan]
+  Import --> Save[Confirm and save local profile]
+  CLI --> Export[Export selected preferences]
+```
+
+WCAI writes the recovery record before replacing its own installation
+and clears it after successful verification. Codex recovery is manual.
 
 ## Implemented boundaries
 
