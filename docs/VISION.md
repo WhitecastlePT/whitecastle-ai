@@ -33,7 +33,7 @@ and a context engine. Its solid boxes describe available operations. For
 example, agents and skills are templates interpreted by an assistant.
 Omission from a diagram does not retire a goal.
 
-The matrix describes the **unreleased 0.5.0 tree**. **Implemented** means
+The matrix describes **version 0.5.0**. **Implemented** means
 the stated operation exists, **Partial** means only part of the goal works
 and **Planned** means there is no executable implementation of that goal.
 These are capability assessments, independent of release acceptance.

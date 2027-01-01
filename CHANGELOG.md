@@ -1,10 +1,9 @@
 # Changelog
 
-## 0.5.0 · Unreleased
+## 0.5.0 · 2027-01-01
 
 - Documented the [architectural vision](docs/VISION.md), component maturity
   and the shared development handoff procedure for Codex and Claude Code.
-
 - Preserved option-like text in questions and aligned terminal color handling.
 - Fixed `wcai vault open` opening Documents on Windows. The command now
   checks the protocol, uses PowerShell Start-Process and reports failed

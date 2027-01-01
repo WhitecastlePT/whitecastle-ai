@@ -3,10 +3,10 @@
 See the [vision and traceability matrix](docs/VISION.md) for component
 status and goals without a scheduled release, including editor extensions.
 
-## 0.5.0 · In development
+## 0.5.0 · Provider execution and session continuity
 
-The remaining scope is release validation and preparation. Keep new runtime
-work out of this milestone. Follow the [acceptance checks](docs/DEVELOPMENT.md).
+See the [acceptance checks](docs/DEVELOPMENT.md) and
+[release notes](CHANGELOG.md) for this milestone.
 
 - [x] Add Codex and Claude Code execution, switching and reviewed handoffs.
 - [x] Add scoped context ranking, preview, byte limits and consent.
@@ -19,12 +19,13 @@ work out of this milestone. Follow the [acceptance checks](docs/DEVELOPMENT.md).
   refusal, one-time provider selection, redirected output and saved preference.
 - [x] Check Ctrl+C in an active Claude chat and a Codex ask on Windows.
 - [x] Verify WinGet installation of GitHub CLI and Obsidian on Windows.
-- [ ] Verify hosted Windows and Ubuntu CI before release.
+- [x] Verify tests and package dry runs on hosted Windows and Ubuntu runners
+  with Node.js 22, 24 and 26.
 
 ### Deferred acceptance checks
 
-These are known limits of 0.5.0 validation. Reopen a check before release
-if evidence points to a release-critical regression.
+These checks remain open after 0.5.0. Revisit them if a regression is reported
+or the relevant integration changes.
 
 - [ ] A1. Check Obsidian cold startup and selection of the correct
   `Project.md` in two registered vaults with the same name on Windows.
