@@ -114,7 +114,7 @@ export function packageVersions({manager,name},[local,remote,ref]) {
     } else if (manager === 'flatpak' && local.trim() === 'flathub') {
       const ids = [remote.trim(),ref.trim()];
       if (ids.every(value=>/^[a-f0-9]{64}$/.test(value))) {
-        return {status:ids[0] === ids[1] ? 'current revision' : 'different revision, review manually'};
+        return {revisions:ids,status:ids[0] === ids[1] ? 'current revision' : 'different revision, review manually'};
       }
     }
   } catch { /* Never display untrusted manager output. */ }
@@ -133,9 +133,52 @@ async function lookup(item) {
   return packageVersions(item,outputs);
 }
 
-export async function checkToolUpdates([flag,target],integrations) {
-  if (flag !== '--check' || (target !== '--profile' && !dependencies.includes(target))) {
-    throw Error('Use wcai update --check <tool|--profile>');
+const sources = {
+  npm:'global npm package, requested registry https://registry.npmjs.org/',
+  winget:'WinGet, winget source',
+  'apt-cache':'local APT policy, check repository and cache freshness',
+  brew:'Homebrew formula, check the configured tap',
+  flatpak:'Flathub, user installation'
+};
+
+const impacts = {
+  git:'Review repository workflows, hooks and credential helpers.',
+  gh:'Check authentication and scripts that use GitHub CLI.',
+  codex:'Finish active Codex sessions and check adapter compatibility.',
+  claude:'Finish active Claude Code sessions and check adapter compatibility.',
+  gemini:'Finish active Gemini sessions and check CLI options.',
+  docker:'A restart may interrupt running containers. Back up persistent data.',
+  ollama:'A service restart may interrupt local model requests.',
+  obsidian:'Close Obsidian and back up vaults before checking plugin compatibility.',
+  python:'Review interpreter paths and projects using virtual environments.'
+};
+
+// Use only validated records from this lookup. Never turn metadata into commands.
+export function toolPreview({id,manager,name},result) {
+  const lines = ['  Source | '+sources[manager]+' | '+name];
+  if (!result) return [...lines,'  No change proposed. Verify the installed package and source.'];
+  const {status,installed,revisions} = result;
+  if (revisions) {
+    lines.push('  Installed revision | '+revisions[0],'  Remote revision | '+revisions[1]);
+    if (revisions[0] !== revisions[1]) {
+      lines.push('  Review revision history manually. Upgrade direction is unknown.');
+      return [...lines,'  Impact | '+impacts[id],
+        '  Recovery | Check whether the installed revision is still available before changing it.'];
+    }
+  }
+  if (status !== 'update available') return [...lines,'  Keep the installed version. No upgrade proposed.'];
+  lines.push('  Impact | '+impacts[id]);
+  if (manager === 'apt-cache' || manager === 'brew') {
+    lines.push('  Review dependencies and other package changes in the manager first.');
+  }
+  lines.push('  Recovery | Confirm you can restore '+name+' '+installed+
+    ' from the original installer or a backup. Rollback is manual.');
+  return lines;
+}
+
+export async function checkToolUpdates(mode,target,integrations) {
+  if (target !== '--profile' && !dependencies.includes(target)) {
+    throw Error('Use wcai update --check|--preview <tool|--profile>');
   }
   const selected = target === '--profile' ? integrations : [target];
   if (!selected) throw Error('No saved selection. Run wcai setup or name a tool.');
@@ -172,6 +215,8 @@ export async function checkToolUpdates([flag,target],integrations) {
     process.exitCode ||= 1;
     return;
   }
+  const preview = mode === '--preview';
+  if (preview) console.log('Preview only | No artifact downloaded or verified. Confirm package ownership before changes.');
   for (const item of pending) {
     const result = await lookup(item);
     const source = item.manager === 'apt-cache' ? 'local APT cache' : item.manager;
@@ -179,14 +224,15 @@ export async function checkToolUpdates([flag,target],integrations) {
     if (!result) {
       console.log(label,'· unknown, check the original installer manually');
       process.exitCode = 1;
-      continue;
+    } else {
+      const {installed,available,status} = result;
+      const fields = [label];
+      if (installed) fields.push('installed '+installed);
+      if (available) fields.push('candidate '+available);
+      fields.push(status);
+      if (installed && item.manager !== 'apt-cache') fields.push(toolCompatibility(item.id,installed));
+      console.log(fields.join(' | '));
     }
-    const {installed,available,status} = result;
-    const fields = [label];
-    if (installed) fields.push('installed '+installed);
-    if (available) fields.push('candidate '+available);
-    fields.push(status);
-    if (installed && item.manager !== 'apt-cache') fields.push(toolCompatibility(item.id,installed));
-    console.log(fields.join(' | '));
+    if (preview) console.log(toolPreview(item,result).join('\n'));
   }
 }

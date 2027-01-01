@@ -705,6 +705,19 @@ test('source checks use the installation catalog and recognize package-specific 
   assert.equal(sourceEvidence('ollama','brew','{"formulae":[]}'),undefined);
 });
 
+function mockUpdateQueries(mock,log) {
+  mock('npm',[
+    'const args=process.argv.slice(2), name=args.find(value=>value.startsWith("@"));',
+    'require("fs").appendFileSync('+JSON.stringify(log)+',JSON.stringify(args)+"\\n");',
+    'console.error("private-stderr");',
+    'if(name==="@google/gemini-cli") console.log("private-data");',
+    'else if(args[0]==="ls") console.log(JSON.stringify({dependencies:{[name]:{version:"0.9.9"}}}));',
+    'else if(process.env.FAIL_QUERY) process.exit(1);',
+    'else console.log(JSON.stringify({name,version:"0.10.0",url:"private-url"}));'
+  ].join('\n'));
+  return () => fs.readFileSync(log,'utf8').trim().split('\n').map(line=>JSON.parse(line));
+}
+
 test('tool update checks respect scope and approval and skip unmatched local packages', t => {
   const {run,invoke,mock,home,bin,env} = fixture(t);
   const args = ['update','--check','--profile'];
@@ -720,15 +733,7 @@ test('tool update checks respect scope and approval and skip unmatched local pac
   assert.match(invoke(named,{code:1}).stdout,/manager unavailable/);
   run('configure','--integrations','codex,gemini,git,npm');
   const before = fs.readFileSync(profile);
-  mock('npm',[
-    'const args=process.argv.slice(2), name=args.find(value=>value.startsWith("@"));',
-    'require("fs").appendFileSync('+JSON.stringify(log)+',JSON.stringify(args)+"\\n");',
-    'console.error("private-stderr");',
-    'if(name==="@google/gemini-cli") console.log("private-data");',
-    'else if(args[0]==="ls") console.log(JSON.stringify({dependencies:{[name]:{version:"0.9.9"}}}));',
-    'else if(process.env.FAIL_QUERY) process.exit(1);',
-    'else console.log(JSON.stringify({name,version:"0.10.0"}));'
-  ].join('\n'));
+  const calls = mockUpdateQueries(mock,log);
   for (const flags of [[...args,'--apply'],['update','--apply','codex'],[...named,'gemini']]) {
     invoke(flags,{...tty,code:1});
   }
@@ -737,7 +742,6 @@ test('tool update checks respect scope and approval and skip unmatched local pac
   }
   assert.ok(!fs.existsSync(log));
   const result = invoke(named,tty);
-  const calls = () => fs.readFileSync(log,'utf8').trim().split('\n').map(line=>JSON.parse(line));
   const expected = [
     ['ls','--global','--depth=0','--json','--ignore-scripts','@openai/codex'],
     ['view','--json','--ignore-scripts','--registry=https://registry.npmjs.org/','@openai/codex','name','version']
@@ -756,6 +760,42 @@ test('tool update checks respect scope and approval and skip unmatched local pac
   assert.deepEqual(calls().slice(2),[...expected,[...expected[0].slice(0,-1),'@google/gemini-cli']]);
   env.FAIL_QUERY='1';
   assert.match(invoke(named,{...tty,code:1}).stdout,/unknown/);
+  assert.deepEqual(fs.readFileSync(profile),before);
+});
+
+test('tool previews use the approved metadata calls once and preserve the saved profile', t => {
+  const {run,invoke,home,bin,mock} = fixture(t);
+  const profile = path.join(home,'.whitecastle-ai','profile.json');
+  const log = path.join(home,'queries');
+  const tty = {tty:true,input:'yes\n'};
+  const args = ['update','--preview','--profile'];
+  run('configure','--integrations','codex,gemini');
+  const before = fs.readFileSync(profile);
+  for (const id of ['codex','gemini']) {
+    fs.writeFileSync(path.join(bin,windows?id+'.exe':id),'fixture',{mode:0o700});
+  }
+  const queries = mockUpdateQueries(mock,log);
+  invoke([...args,'--apply'],{...tty,code:1});
+  invoke(args,{input:'yes\n',code:1});
+  invoke(args,{tty:true,input:'n\n',code:1});
+  assert.ok(!fs.existsSync(log));
+  const result = invoke(args,{...tty,code:1});
+  assert.match(result.stdout,/installed 0\.9\.9 .*candidate 0\.10\.0/);
+  assert.match(result.stdout,/Source .*registry\.npmjs\.org.*@openai\/codex/);
+  assert.match(result.stdout,/Impact .*Codex sessions/);
+  assert.match(result.stdout,/Recovery .*@openai\/codex 0\.9\.9/);
+  assert.match(result.stdout,/gemini .*unknown/);
+  assert.match(result.stdout,/No change proposed/);
+  assert.doesNotMatch(result.stdout+result.stderr,/private-|github\.com/);
+  const commands = [...result.stderr.matchAll(/^(?:codex|gemini) (\[.+\])$/gm)].map(m=>JSON.parse(m[1]));
+  assert.equal(queries().length,3);
+  for (const [i,query] of queries().entries()) {
+    assert.deepEqual(commands[i].slice(-query.length),query);
+  }
+  assert.deepEqual(queries().map(args=>args[0]),['ls','view','ls']);
+  const named = invoke(['update','--preview','codex'],tty);
+  assert.doesNotMatch(named.stdout+named.stderr,/gemini|private-/);
+  assert.deepEqual(queries().slice(3),queries().slice(0,2));
   assert.deepEqual(fs.readFileSync(profile),before);
 });
 

@@ -130,6 +130,12 @@ local version, project data or profile. Redirects are refused. The request
 has a ten-second timeout and a 256 KiB response limit. Only stable numeric
 tags are compared. Metadata never authorizes or verifies a download.
 
+`update --preview` uses the same approval and metadata limits as
+`update --check` for WCAI, one tool or the saved selection. It displays
+local guidance and validated version or revision identifiers. The release
+page uses a fixed repository and a validated tag. Remote descriptions,
+commands and supplied links are ignored. WCAI does not open the link.
+
 `vault open` sends an encoded vault name or absolute `Project.md` path to
 the registered [Obsidian URI](https://obsidian.md/help/uri) handler.
 Check the handler and vault plugins first. The handler can see the URI.

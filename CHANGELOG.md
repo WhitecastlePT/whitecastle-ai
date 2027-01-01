@@ -7,6 +7,8 @@
 - Check package versions or revisions for one detected tool or the saved
   selection. Display metadata commands for approval and flag uncertain
   results for manual review. No upgrades are applied.
+- Preview the source, versions, potential impact and manual recovery
+  options with `wcai update --preview [tool|--profile]`.
 
 ## 0.6.0 · 2027-01-01
 

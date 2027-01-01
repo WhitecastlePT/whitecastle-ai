@@ -95,8 +95,10 @@ the tool. Local model execution belongs to 0.8.0.
 - [x] Compare installed and candidate package versions or revisions for a
   named tool or saved integrations. Report known compatibility evidence
   and manual review cases. Skip missing tools and unrelated packages.
-- [ ] Preview sources, versions, impact and recovery options. Require approval
-  and verify downloads before applying changes. Refuse an invalid artifact.
+- [x] Preview sources, versions, potential impact and manual recovery options
+  with `wcai update --preview [tool|--profile]` in a single approved lookup.
+- [ ] Require separate approval and verify downloads before applying changes.
+  Refuse an invalid artifact.
 - [ ] Upgrade WCAI and a selected tool from older supported versions. Verify
   the new versions and open an existing project. Declining either upgrade
   must leave that installation unchanged.

@@ -39,8 +39,7 @@ async function latestRelease() {
   return JSON.parse(Buffer.concat(chunks).toString('utf8'));
 }
 
-export async function checkUpdate(args,current) {
-  if (args.length !== 1 || args[0] !== '--check') throw Error('Use wcai update --check');
+export async function checkUpdate(mode,current) {
   console.log('Running WCAI:',current);
   console.error('Public release metadata only. No packages will be installed.');
   console.error('GET',endpoint);
@@ -52,6 +51,14 @@ export async function checkUpdate(args,current) {
   try {
     const {latest,status} = compareRelease(current,await latestRelease());
     console.log('Latest stable WCAI:',latest,'|',status);
+    if (mode === '--preview') {
+      console.log('Source | https://github.com/WhitecastlePT/whitecastle-ai/releases/tag/v'+latest);
+      if (status !== 'update available') return console.log('Keep the running version. No upgrade proposed.');
+      console.log('Preview only | No artifact downloaded or verified.');
+      console.log('Impact | Switching the CLI affects all projects using this installation.');
+      console.log('Before updating | Keep the current checkout or installation and back up the profile, project registry and vaults.');
+      console.log('Recovery | Return to WCAI '+current+' and verify an existing project with wcai status.');
+    }
   } catch {
     throw Error('Stable release unknown. Check GitHub access or retry later.');
   }

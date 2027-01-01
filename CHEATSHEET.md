@@ -8,7 +8,11 @@ cancels. The check never installs an update.
 
 - `wcai update --check git` checks the Git package alone.
 - `wcai update --check --profile` checks detected tools in your saved selection.
+- `wcai update --preview` reviews a WCAI release and recovery options.
+- `wcai update --preview docker` reviews the Docker package and service impact.
+- `wcai update --preview --profile` reviews the saved selection in one batch.
 
+Choose either a check or a preview. Both request fresh metadata.
 Review the displayed commands before approving. Managers can contact their
 sources and update caches. If a result is unknown, check the original installer.
 

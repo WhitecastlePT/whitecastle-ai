@@ -7,7 +7,8 @@ import {pathToFileURL} from 'node:url';
 import {spawnSync} from 'node:child_process';
 import {testEnv} from './fixtures.js';
 import {compareRelease} from './updates.js';
-import {packageVersions,updateRecipe} from './tool-updates.js';
+import {packageVersions,updateRecipe,toolPreview} from './tool-updates.js';
+import {dependencies} from './install.js';
 
 const release = {tag_name:'v0.10.0',draft:false,prerelease:false};
 
@@ -80,6 +81,31 @@ test('Flatpak revisions have identity but no assumed upgrade order', () => {
   assert.match(packageVersions(recipe,['flathub',a,b]).status,/review manually/);
   assert.equal(packageVersions(recipe,['flathub',a,'private']),undefined);
   assert.equal(packageVersions(recipe,['other',a,b]),undefined);
+  const preview = toolPreview({...recipe,id:'obsidian'},packageVersions(recipe,['flathub',a,b])).join('\n');
+  assert.ok(preview.includes(a) && preview.includes(b));
+  assert.match(preview,/Flathub.*md\.obsidian\.Obsidian/);
+  assert.match(preview,/Upgrade direction is unknown/);
+  assert.match(preview,/back up vaults/);
+  assert.doesNotMatch(preview,/update available|undefined/);
+});
+
+test('tool previews cover every package and never recommend a downgrade or an unknown change', () => {
+  for (const platform of ['linux','win32']) for (const id of dependencies) {
+    const item = {...updateRecipe(id,platform),id};
+    const preview = result => toolPreview(item,result).join('\n');
+    assert.match(preview(undefined),/No change proposed/);
+    for (const status of ['current','installed newer','no update listed','current revision']) {
+      assert.match(preview({status}),/No upgrade proposed/);
+      assert.doesNotMatch(preview({status}),/Impact|Recovery/);
+    }
+    if (item.manager === 'flatpak') continue;
+    const details = preview({status:'update available',installed:'1.0.0',available:'2.0.0'});
+    assert.match(details,/Source .*Impact .*Recovery .*1\.0\.0/s);
+    assert.ok(details.includes(item.name));
+    assert.doesNotMatch(details,/undefined/);
+    if (id === 'docker') assert.match(details,/running containers/);
+    if (['brew','apt-cache'].includes(item.manager)) assert.match(details,/dependencies/);
+  }
 });
 
 test('WCAI update comparisons respect numeric ordering and development versions', () => {
@@ -118,12 +144,17 @@ test('update check uses one approved anonymous request and never reads the profi
     return result;
   }
   for(const flags of [[],['--apply'],['--check','--apply'],['--check','other']]) invoke('y\n',1,flags);
+  for(const flags of [['--preview','--apply'],['--preview','--check'],['--preview','git','--apply']]) {
+    invoke('y\n',1,flags);
+  }
+  assert.match(invoke('n\n',1,['--preview']).stderr,/No request sent/);
   for(const input of ['','\n','n\n','no\n']) assert.match(invoke(input).stderr,/No request sent/);
   env.CI='true';
   invoke('y\n');
   env.CI='';
   env.TTY='no';
   invoke('y\n');
+  invoke('y\n',1,['--preview']);
   assert.ok(!fs.existsSync(calls));
   env.TTY='yes';
   const ok=invoke('yes\n',0);
@@ -135,6 +166,25 @@ test('update check uses one approved anonymous request and never reads the profi
   assert.equal(request.credentials,'omit');
   assert.equal(request.body,undefined);
   assert.deepEqual(Object.keys(request.headers).sort(),['Accept','User-Agent']);
+  assert.doesNotMatch(ok.stdout,/Impact|Recovery/);
+  env.DATA=JSON.stringify({...release,html_url:'private-url',body:'private-body'});
+  const preview=invoke('y\n',0,['--preview']);
+  assert.match(preview.stdout,/github\.com\/WhitecastlePT\/whitecastle-ai\/releases\/tag\/v0\.10\.0/);
+  assert.match(preview.stdout,/Impact .*all projects/);
+  assert.match(preview.stdout,/profile, project registry and vaults/);
+  assert.match(preview.stdout,/Recovery .*wcai status/);
+  assert.doesNotMatch(preview.stdout+preview.stderr,/private-/);
+  const sent=fs.readFileSync(calls,'utf8').trim().split('\n').map(line=>JSON.parse(line));
+  assert.deepEqual(sent,[request,request]);
+  env.DATA=JSON.stringify({...release,tag_name:'v0.1.0'});
+  const ahead=invoke('y\n',0,['--preview']);
+  assert.match(ahead.stdout,/No upgrade proposed/);
+  assert.doesNotMatch(ahead.stdout,/Impact|Recovery/);
+  env.DATA=JSON.stringify({...release,tag_name:'v0.10.0-private'});
+  const invalid=invoke('y\n',1,['--preview']);
+  assert.match(invalid.stderr,/Stable release unknown/);
+  assert.doesNotMatch(invalid.stdout+invalid.stderr,/private|Impact|Recovery|releases\/tag/);
+  env.DATA=JSON.stringify(release);
   for (const reply of ['403','404','error','invalid','large']) {
     env.REPLY=reply;
     const failure=invoke('y\n');

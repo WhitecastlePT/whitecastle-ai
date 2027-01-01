@@ -97,6 +97,12 @@ Cover refusal, missing launchers, partial failures, private output, unchanged
 profile data and suppression of remote queries for unmatched npm records.
 Parser fixtures alone do not verify live manager output on either platform.
 
+Include `--preview` coverage with `node --test updates.test.js assistant.test.js`.
+Verify a single approved lookup per target, ignored remote links, unchanged
+profile data, refusal and partial failures. Check guidance for each supported
+package and ensure current, newer and unknown installations have no proposed
+upgrade. Flatpak revision differences require manual review.
+
 ## 0.6.0 acceptance
 
 On Windows 11 the Full profile installed missing tools, then a repeat

@@ -51,6 +51,7 @@ wcai install --profile --check-sources   Review and check package metadata
 wcai install --profile --apply           Review and approve the profile plan
 wcai update --check                      Compare WCAI with the latest stable release
 wcai update --check <tool|--profile>     Check installed packages without upgrading
+wcai update --preview [tool|--profile]   Review source, impact and recovery
 wcai setup "Name"                        Set your local display name
 wcai language <en|pt-PT|...>             Set the assistant response language
 wcai init [short-name]                   Register this folder and create a vault
@@ -108,8 +109,13 @@ function notes(folder){
 async function main(){
  if(['-h','--help','help'].includes(requested))return console.log(help);
  if(['--version','-v'].includes(requested))return console.log(version);
- if(requested==='update'&&args.length!==2)return checkUpdate(args,version);
- if(requested==='update'&&args[1]!=='--profile')return checkToolUpdates(args);
+ if(requested==='update'){
+   const [mode,target]=args;
+   if(!['--check','--preview'].includes(mode)||args.length>2)
+     fail('Use wcai update --check|--preview [tool|--profile]');
+   if(args.length===1)return checkUpdate(mode,version);
+   if(target!=='--profile')return checkToolUpdates(mode,target);
+ }
  if(inside(packageDir,home))fail('Keep the private home outside this repository.');
  if(requested==='legacy')return console.log(vaultOperation(args));
  safe(state);safe(vaults);
@@ -118,7 +124,7 @@ async function main(){
  const original=json(profile,undefined);
  let person=validateProfile(original===undefined?{name:defaultName(),language:'en'}:
    {language:'en',...original});
- if(command==='update')return checkToolUpdates(args,person.integrations);
+ if(command==='update')return checkToolUpdates(args[0],'--profile',person.integrations);
  function persist(value){
    withLock(state,'profile',()=>{
      if(JSON.stringify(json(profile,undefined))!==JSON.stringify(original))

@@ -37,6 +37,28 @@ failed comparison returns a nonzero exit code. Other approved checks can
 still finish after a failed comparison. A successful exit can include
 available updates, skipped tools and entries managed separately.
 
+## Preview an update in the 0.7.0 development build
+
+Choose a preview directly. It includes the comparison, so you can skip
+the separate check. Each invocation asks before looking up fresh metadata.
+
+| Command | What to review |
+| --- | --- |
+| `wcai update --preview` | Running and stable WCAI versions, GitHub release page and how to return to the current installation |
+| `wcai update --preview docker` | Package source, installed and candidate versions, possible container interruption and manual recovery |
+| `wcai update --preview --profile` | One result per selected integration, including skips and cases requiring manual review |
+
+For a newer candidate, review the possible impact and confirm that the
+current version can be restored. For WCAI, keep the current checkout or
+installation. Back up the profile, project registry and vaults separately.
+For managed tools, verify which installer owns the active executable and
+whether it still offers the previous version. Different Flatpak commits
+require manual review of the revision history.
+
+Impact guidance is specific to the tool. WCAI does not inspect active
+workloads or test recovery. A preview never downloads a release artifact,
+creates a backup or applies changes. Verified upgrades remain planned.
+
 ## First launch from source
 
 Use a trusted checkout or extract a reviewed source archive into a new

@@ -75,6 +75,12 @@ Source checks reuse the selection and package IDs but resolve query
 commands separately. Only the displayed query arguments enter the bounded
 metadata reader. Results are transient and never trigger installation.
 
+Update checks and previews share the same consent and lookup paths.
+`updates.js` builds a GitHub release link from a validated stable version.
+`tool-updates.js` combines the selected recipe and parsed manager records
+with local impact and recovery guidance. Previews never repeat the lookup
+or persist an executable plan.
+
 `vault open` resolves a registered WCAI folder and checks `Project.md`.
 Windows uses the vault name only when Obsidian's local list confirms a
 unique folder match and the name cannot be mistaken for a vault ID.
