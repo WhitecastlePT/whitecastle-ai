@@ -26,7 +26,9 @@ test('one scan per batch and fresh results after PATH or filesystem changes', t 
 });
 
 function fixture(t) {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(),'wcai alias á '));
+  // Windows runners can expose TEMP through a short (8.3) path. The alias
+  // test needs a canonical WindowsApps directory to model a trusted launcher.
+  const home = fs.mkdtempSync(path.join(fs.realpathSync.native(os.tmpdir()),'wcai alias á '));
   const bin = path.join(home,'mock bin');
   const aliases = path.join(home,'Microsoft','WindowsApps');
   fs.mkdirSync(bin);
