@@ -37,6 +37,27 @@ WCAI never expires or automatically removes an existing lock.
 Repair malformed JSON locally.
 Configuration errors omit JSON fragments to avoid echoing private data.
 
+### Recover interrupted writes
+
+Both CLI entry points use the init lock for vault creation. New notes and
+handoffs use a `.write.lock` directory in their destination folder. A lock
+belongs to the current writer. Apply the same stale-lock precautions above.
+JSON and Markdown writes use temporary files in the destination directory
+and rename on success. Filesystem durability after power loss depends on
+the host. Keep independent backups.
+
+1. Stop other writers and back up `~/.whitecastle-ai` and
+   `~/WhitecastleWorkspaces`. Inspect the registry, locks and pending
+   files. Move a lock aside only after confirming it is stale.
+2. With a matching `init-<id>.json` pending record, repeat `wcai init <id>`
+   from the original project folder. WCAI checks the path, directory
+   identity and required files before completing the operation. Existing
+   notes remain in place. Check `wcai projects` and `wcai doctor` afterward.
+3. If checks fail, preserve all copies for manual review. A hidden
+   `.init-*` staging directory without a matching record, a legacy vault
+   or a vault copied from another disk cannot be adopted automatically.
+   Never delete a vault to retry registration.
+
 ## Migration trust boundary
 
 Discovery lists local path evidence. Limit scope with --root. Preview reads
@@ -63,6 +84,12 @@ Check sync copies and rotate exposed credentials through their owning service.
 Report issues privately to maintainers using synthetic reproductions.
 
 ## Provider and terminal boundary
+
+The shared authorization checks distinguish changing the provider preference,
+launching a specific adapter entry point and sharing one context snapshot.
+An internal caller can further restrict those actions. A refusal stops the
+operation without fallback. Choosing to proceed without context is a separate
+user decision. See the [request contract](PROVIDERS.md).
 
 Trust the OS account, absolute PATH entries, installed executables, package
 sources and working directory before starting a provider. Native tools

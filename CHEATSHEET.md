@@ -49,16 +49,19 @@ wcai configure --non-interactive --name "Demo" --language en --profile custom --
 wcai providers
 wcai provider list
 wcai provider detect
+wcai provider detect --json
 wcai provider use ollama
 wcai provider status
 ~~~
 
+Use `--json` with provider list, detect or status for a passive report.
 Provider selection saves a preference. Only Codex and Claude Code support
 execution. See [provider IDs](docs/PROVIDERS.md).
 Use `--name` when combining a display name with setup flags. If another
 writer changes the profile during setup, retry with the updated defaults.
 To manage WCAI itself, run `node cli.js init whitecastle-ai` once from the
-repository root. Follow [development session recovery](docs/DEVELOPMENT.md)
+repository root. For interrupted registration follow [storage recovery](docs/SECURITY.md)
+before retrying from the same directory. Follow [development session recovery](docs/DEVELOPMENT.md)
 when returning to the checkout with Codex or Claude Code.
 
 ## Chat, ask and continue

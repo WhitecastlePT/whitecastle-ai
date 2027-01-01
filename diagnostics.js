@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { styleText } from 'node:util';
+import { launchers } from './launchers.js';
 
 export const tools = {
   npm: ['npm'], git: ['git'], gh: ['gh'], claude: ['claude'], codex: ['codex'],
@@ -98,11 +99,7 @@ function candidateFile(file, cwd, alias, id) {
 }
 
 // Resolve known npm layouts directly. Never interpret script or shim contents.
-const npmEntries = {
-  codex: ['@openai/codex/bin/codex.js'],
-  claude: ['@anthropic-ai/claude-code/bin/claude.exe', '@anthropic-ai/claude-code/cli.js'],
-  npm: ['npm/bin/npm-cli.js']
-};
+const {npmEntries} = launchers;
 
 function inspect(id, search) {
   const {cwd} = search;

@@ -50,6 +50,13 @@ sign-in, service and model readiness. Approved profile source checks
 look for package metadata. Real installation tests remain open. An
 installation decision never authorizes a model request or sharing context.
 
+The development branch also validates packaged launcher metadata, reports
+provider capabilities, checks permissions per action and resource and
+supports cancellation through AbortSignal. Both CLI entry points use
+shared storage and staged vault creation. Interrupted registration can
+resume against a matching directory. The matrix below retains the released
+baseline until acceptance.
+
 ## Architecture traceability matrix
 
 The original diagram and README at `dafa12a` separate the local notebook

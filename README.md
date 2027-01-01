@@ -61,10 +61,13 @@ wcai install --profile --dry-run
 wcai doctor
 wcai providers
 wcai provider detect
+wcai provider detect --json
 wcai provider use codex
 wcai provider status
 ```
 
+Provider inspection supports [versioned JSON](docs/PROVIDERS.md) without
+starting a provider. It reports supported input transports and discovery.
 Doctor reports platform, free memory, Node.js and available command files,
 then checks registered vaults. CLI detection cannot confirm login or runtime
 health. Use `wcai install --dry-run` to check package manager options.
@@ -93,6 +96,10 @@ wcai memory add "CSV exports must preserve accents."
 wcai session "CSV export implemented. Next, test accented names."
 wcai vault
 ```
+
+If registration stops midway, check [recovery instructions](docs/SECURITY.md)
+before repeating `wcai init demo` in the same project folder. Preserve
+the vault and private state. A retry can finish a matching pending registration.
 
 Optionally open the printed folder as an Obsidian vault once. Use `wcai vault open`
 to request it again. Edit Project.md in the vault to describe the actual task.

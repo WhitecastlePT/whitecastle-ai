@@ -107,6 +107,17 @@ redirection, unsupported tools, missing managers, failures, excessive
 output and a missing APT candidate. Check that the exact approved query
 runs and that raw output stays private.
 
+Check the [provider JSON schema](PROVIDERS.md) with an isolated PATH.
+Exercise both adapters with synthetic executables. Deny preference writes,
+launch and sharing independently. Verify UTF-8 byte counts, pre-launch
+and active cancellation, listener cleanup and native exit codes.
+
+Inject failures at vault publication, registry replacement and note
+publication in a disposable home. Retry the original registration and
+verify that edited notes survive. Check refusal for a different source
+folder, a replaced vault or missing files. Both entry points must respect
+the same creation and session locks. Keep earlier vault layouts readable.
+
 ## 0.5.0 acceptance
 
 Use an isolated home, a disposable Git project and a trusted PATH. Run

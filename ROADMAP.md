@@ -80,15 +80,16 @@ the tool. Local model execution belongs to 0.8.0.
 
 ### Engineering work behind setup
 
-- [ ] Make launcher metadata data-driven and validate it without evaluating
+- [x] Make launcher metadata data-driven and validate it without evaluating
   arbitrary scripts. Describe provider capabilities and return structured
   status, exit code, transport and byte counts.
-- [ ] Standardize cancellation with AbortSignal and document interactive
+- [x] Standardize provider cancellation with AbortSignal and document interactive
   terminal and child-process behavior.
-- [ ] Share safe paths, atomic writes, locks and recovery between the CLI and
-  legacy vault entry point. Separate routing and presentation and document
-  a JSON schema for inspection commands.
-- [ ] Check permissions by action and resource across providers. Test denial
+- [x] Share safe paths, atomic writes, locks and staged creation between the
+  CLI and legacy vault entry point. Recover interrupted project registration.
+  Separate provider inspection from presentation and document the
+  [JSON schema](docs/PROVIDERS.md) for list, detect and status.
+- [x] Check permissions by action and resource across providers. Test denial
   and cancellation before allowing changes or data transfer.
 
 ## 0.7.0 · Maintain and reproduce the environment

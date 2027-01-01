@@ -9,6 +9,8 @@ import { recipe, sourceRecipe, sourceEvidence } from './install.js';
 import { nodeCompatibility, parseVersion, toolCompatibility } from './versions.js';
 import { windowsObsidianUri } from './workspace.js';
 import { testEnv } from './fixtures.js';
+import { launchers, validateLaunchers } from './launchers.js';
+import { providerCommand } from './providers.js';
 
 const cli = path.resolve('cli.js');
 const windows = process.platform === 'win32';
@@ -50,6 +52,109 @@ function fixture(t, prefix = 'wcai São João ') {
   run('setup','--non-interactive','--name','Demo User','--language','pt-PT');
   return {run,invoke,env,home,project,vault,bin,provider,mock};
 }
+
+test('packaged launcher metadata cannot add arbitrary scripts or remap a provider', () => {
+  for (const change of [
+    c => c.providers.push(c.providers[0]),
+    c => c.providers[0].adapter = 'codex',
+    c => c.providers[1].args = ['--unsafe'],
+    c => c.providers[1].tool = '../other',
+    c => c.npmEntries.codex = ['@openai/codex/../other.js'],
+    c => c.npmEntries.claude = ['@anthropic-ai/claude-code/run.cmd'],
+    c => c.npmEntries.npm = ['C:\\other.exe']
+  ]) {
+    const data = structuredClone(launchers);
+    change(data);
+    assert.throws(() => validateLaunchers(data),/Invalid launcher/);
+  }
+});
+
+test('JSON provider inspection is passive and excludes paths, profile details and colors', t => {
+  const {run,invoke,mock,env,home} = fixture(t);
+  const marker = path.join(home,'started');
+  mock('codex','require("fs").writeFileSync('+JSON.stringify(marker)+',"ran");');
+  env.FORCE_COLOR = '1';
+  assert.deepEqual(JSON.parse(run('provider','status','--json')).providers,[]);
+  run('switch','codex');
+  const list = JSON.parse(run('providers','--json'));
+  assert.equal(list.providers.find(p=>p.id==='claude').chat,process.platform==='linux'?'stdin':'argument');
+  assert.equal(list.providers.find(p=>p.id==='gemini').ask,null);
+  assert.equal(list.providers.find(p=>p.id==='codex').discovery,'unchecked');
+  const status = JSON.parse(run('provider','status','--json'));
+  assert.deepEqual(status,{schemaVersion:1,preferred:'codex',authentication:'unchecked',
+    providers:[{id:'codex',name:'OpenAI Codex CLI',ask:'stdin',chat:'argument',discovery:'available'}]});
+  const detect = run('provider','detect','--json');
+  assert.doesNotMatch(detect,/mock bin|Demo User|\x1b/);
+  assert.equal(JSON.parse(detect).providers.find(p=>p.id==='claude').discovery,'missing');
+  invoke(['provider','use','claude','--json'],{code:1});
+  assert.ok(!fs.existsSync(marker));
+});
+
+test('adapter policy scopes launches and sharing to one provider and resource', t => {
+  for(const provider of ['codex','claude']){
+    const authorize = scope => {
+      assert.deepEqual(scope,{provider,mode:'use',action:'set-preference',resource:'profile.provider'});
+      return false;
+    };
+    assert.throws(()=>providerCommand(['use',provider],{},()=>assert.fail('write denied'),{authorize}),/Permission denied/);
+  }
+  const {mock,home,env,project} = fixture(t);
+  const marker = path.join(home,'sent');
+  for (const id of ['codex','claude']) mock(id,[
+    'const fs=require("fs");',
+    'fs.writeFileSync('+JSON.stringify(marker)+',fs.readFileSync(0));',
+    'if(process.env.ACTION==="active") setInterval(()=>{},1000);',
+    'if(process.env.ACTION==="failed") process.exit(124);'
+  ].join('\n'));
+  const script = [
+    'import {request} from '+JSON.stringify(pathToFileURL(path.resolve('providers.js')).href)+';',
+    'import {getEventListeners} from "node:events";',
+    'import fs from "node:fs";',
+    'const {ACTION,ID}=process.env, control=new AbortController(), seen=[];',
+    'const signal=control.signal;',
+    'if(ACTION==="before") control.abort();',
+    'const poll=ACTION==="active" && setInterval(()=>{ if(fs.existsSync('+JSON.stringify(marker)+')) control.abort(); },10);',
+    'const context=()=>{ if(ACTION==="launch") throw Error("unauthorized retrieval"); return {resource:ACTION==="invalid"?"imports":"project:demo",preview:"café"} };',
+    'function authorize(scope){ seen.push(scope); if(ACTION==="abort" && scope.action==="share-context") control.abort(); return scope.action!==ACTION; }',
+    'const args=[ACTION==="omit"?"--no-context":"--share-context","olá"];',
+    'const result=await request("ask",args,{provider:ID},context,{signal,authorize});',
+    'clearInterval(poll); console.log(JSON.stringify({result,seen,listeners:getEventListeners(signal,"abort").length}));'
+  ].join('\n');
+  function check(ID,ACTION) {
+    const r=spawnSync(process.execPath,['--input-type=module','-e',script],{
+      env:{...env,ACTION,ID},cwd:project,encoding:'utf8',timeout:8000});
+    assert.equal(r.status,0,r.error?.message || r.stderr);
+    const {result,seen,listeners}=JSON.parse(r.stdout);
+    assert.equal(listeners,0);
+    assert.equal(result.provider,ID);
+    assert.doesNotMatch(JSON.stringify(result),/café|olá|mock bin/);
+    for (const s of seen) {
+      assert.equal(s.provider,ID);
+      assert.equal(s.mode,'ask');
+      if(s.action==='launch')assert.ok(path.isAbsolute(s.resource));
+      else assert.equal(s.resource,'project:demo');
+    }
+    return result;
+  }
+  for (const id of ['codex','claude']) {
+    for (const action of ['launch','share-context','invalid','before','abort']) {
+      const result=check(id,action);
+      assert.equal(result.status,['before','abort'].includes(action)?'cancelled':'denied');
+      assert.equal(result.inputBytes,0);
+      assert.ok(!fs.existsSync(marker));
+    }
+  }
+  const completed=check('codex','approved');
+  const payload='café\nUser request:\nolá';
+  assert.deepEqual(completed,{provider:'codex',mode:'ask',transport:'stdin',status:'completed',exitCode:0,
+    inputBytes:Buffer.byteLength(payload),contextBytes:Buffer.byteLength('café')});
+  assert.equal(fs.readFileSync(marker,'utf8'),payload);
+  assert.equal(check('claude','omit').contextBytes,0);
+  assert.equal(fs.readFileSync(marker,'utf8'),'olá');
+  assert.equal(check('codex','failed').status,'failed');
+  fs.unlinkSync(marker);
+  assert.equal(check('claude','active').exitCode,130);
+});
 
 test('ask uses native arguments, exact stdin, separate output, no implicit sharing or fallback', t => {
   const {provider,run,invoke,env,project} = fixture(t);
@@ -338,6 +443,75 @@ test('both locks survive contention and report recovery steps', t => {
   }
   invoke(['init','demo'],{code:1});
   assert.ok(!fs.existsSync(path.join(home,'.whitecastle-ai','init.lock')));
+});
+
+test('registration resumes only its own complete staged or published vault after interrupted writes', t => {
+  const {home,project,env,invoke,run,vault}=fixture(t);
+  const state=path.join(home,'.whitecastle-ai');
+  const registry=path.join(state,'projects.json');
+  const pending=path.join(state,'init-demo.json');
+  const hook=path.join(home,'fault.mjs');
+  fs.writeFileSync(hook,[
+    'import fs from "node:fs"; import path from "node:path";',
+    'const rename=fs.renameSync;',
+    'fs.renameSync=(a,b)=>{if(path.basename(b)===process.env.FAIL_DEST)throw Error("simulated failure");return rename(a,b)};'
+  ].join('\n'));
+  env.NODE_OPTIONS='--import='+pathToFileURL(hook).href;
+  const init=['init','demo'];
+  env.FAIL_DEST='demo';
+  assert.match(invoke(init,{code:1}).stderr,/simulated failure/);
+  assert.ok(!fs.existsSync(vault) && !fs.existsSync(registry));
+  const stage=path.join(path.dirname(vault),JSON.parse(fs.readFileSync(pending)).stage);
+  const stagedFile=path.join(stage,'Project.md');
+  fs.writeFileSync(stagedFile,'Keep this edit.');
+  const other=path.join(home,'other');
+  fs.mkdirSync(other);
+  assert.match(invoke(init,{cwd:other,code:1}).stderr,/mismatch/);
+  assert.match(invoke(['legacy',...init],{code:1}).stderr,/mismatch/);
+  env.FAIL_DEST='projects.json';
+  assert.match(invoke(init,{code:1}).stderr,/simulated failure/);
+  assert.ok(fs.existsSync(vault) && !fs.existsSync(stage) && !fs.existsSync(registry));
+  assert.deepEqual(fs.readdirSync(state).sort(),['init-demo.json','profile.json']);
+  delete env.NODE_OPTIONS;
+  const moved=path.join(home,'original');
+  fs.renameSync(vault,moved);
+  fs.mkdirSync(vault);
+  assert.match(invoke(init,{code:1}).stderr,/vault changed/);
+  fs.rmdirSync(vault);
+  fs.renameSync(moved,vault);
+  const file=path.join(vault,'Project.md');
+  fs.renameSync(file,file+'.bak');
+  assert.match(invoke(init,{code:1}).stderr,/Missing Project.md/);
+  fs.renameSync(file+'.bak',file);
+  assert.match(run(...init),/Registered project/);
+  assert.deepEqual(JSON.parse(fs.readFileSync(registry)),[{id:'demo',root:fs.realpathSync(project)}]);
+  assert.equal(fs.readFileSync(file,'utf8'),'Keep this edit.');
+  assert.ok(!fs.existsSync(pending));
+  invoke(init,{code:1});
+});
+
+test('legacy and current commands share locks and preserve complete handoffs on write failure', t => {
+  const {home,env,invoke,run,vault}=fixture(t);
+  const initLock=path.join(home,'.whitecastle-ai','init.lock');
+  fs.mkdirSync(initLock);
+  assert.match(invoke(['legacy','init','demo'],{code:1}).stderr,/init\.lock/);
+  fs.rmdirSync(initLock);
+  run('init','demo');
+  const sessions=path.join(vault,'Sessions');
+  run('session','save','Keep this handoff');
+  const prior=fs.readdirSync(sessions);
+  const lock=path.join(sessions,'.write.lock');
+  fs.mkdirSync(lock);
+  for(const args of [['legacy','session','demo'],['session','save','blocked']]){
+    assert.match(invoke(args,{code:1}).stderr,/\.write\.lock/);
+  }
+  fs.rmdirSync(lock);
+  const hook=path.join(home,'failed-note.mjs');
+  fs.writeFileSync(hook,'import fs from "node:fs"; fs.renameSync=()=>{throw Error("write interrupted")};');
+  env.NODE_OPTIONS='--import='+pathToFileURL(hook).href;
+  assert.match(invoke(['session','save','new'],{code:1}).stderr,/write interrupted/);
+  assert.deepEqual(fs.readdirSync(sessions),prior);
+  assert.match(run('resume'),/Keep this handoff/);
 });
 
 test('versions report known formats and compare Node against the declared minimum', () => {

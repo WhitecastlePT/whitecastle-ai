@@ -14,15 +14,17 @@ and dashed gold for planned work.
 | Module | Responsibility |
 | --- | --- |
 | start.cmd and start.sh | Check the local Node.js runtime and start the source CLI without npm |
-| cli.js | Command routing, input validation, private file access, profile and registry locks, project lookup, stack detection and Markdown search |
+| cli.js | Command routing, input validation, profile persistence, project lookup, stack detection and Markdown search |
+| storage.js | Path checks, bounded private reads, directory locks, atomic JSON and Markdown writes |
 | setup.js | Profile validation, default integrations and interactive setup |
 | projects.js | Canonical path containment and registration checks |
-| vault.js and catalog.json | Create external vaults and render reviewed agent and skill templates without overwriting existing files |
+| vault-core.js, vault.js and catalog.json | Shared vault operations, staged registration and recovery, legacy entry point and reviewed templates |
 | workspace.js | Dashboard, session commands and desktop URI dispatch |
 | context.js | Compose, rank, filter and explain a bounded context snapshot |
 | redaction.js | Shared sensitive names and credential checks, plus control character screening for provider context |
-| providers.js | Provider registry, adapter preparation, preference and per-call authorization |
-| execution.js | Terminal dialogue, command lookup and shell-free process I/O |
+| launchers.json and launchers.js | Packaged provider and npm entry metadata with validation |
+| providers.js | Passive inspection, JSON and text presentation, adapter requests and authorization by action and resource |
+| execution.js | Terminal dialogue, command lookup, AbortSignal cancellation and shell-free process I/O |
 | diagnostics.js | Passive PATH, PATHEXT, alias and npm entry checks, terminal color policy and platform information |
 | versions.js | Node.js and tool requirements, one-time minimums, approved version checks and limits of CLI readiness evidence |
 | install.js | Profile and catalog plans, separate metadata and installation recipes, terminal approval and post-install detection |
@@ -50,10 +52,12 @@ writes compare validated values under the lock and skip unchanged data.
    WCAI propagates its status. A reviewed summary enters Markdown only when
    explicitly saved, independently of any provider session identifier.
 
-Vault creation runs the packaged script via the current Node executable
-and an argument array. A crash between vault creation and registry save
-can leave an orphan or init.lock. Inspect both before recovery. Never
-retry by deleting a vault.
+Both CLI entry points use the same vault implementation. Under the init
+lock, WCAI builds a complete sibling directory and renames it into place.
+Project registration records the source path and staged directory identity
+before publication. A retry can finish publication or registry persistence.
+Legacy creation has no registry and no pending registration. See the
+[recovery procedure](SECURITY.md) for stale locks and untracked staging folders.
 
 Each synchronous discovery batch prepares the search path once and probes
 each distinct tool once. Results live only in that batch. The pre-install

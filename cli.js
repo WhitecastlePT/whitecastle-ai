@@ -12,9 +12,9 @@ import {install, previewProfile} from './install.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import {spawnSync} from 'node:child_process';
+import {safe,dir,withLock,read,json,save,writeNote} from './storage.js';
 import {fileURLToPath} from 'node:url';
-import {randomUUID} from 'node:crypto';
+import {vaultOperation} from './vault-core.js';
 
 const home=fs.realpathSync(os.homedir());
 const cwd=fs.realpathSync('.');
@@ -35,6 +35,7 @@ wcai setup | configure                   Choose preferences (supports --non-inte
   --name NAME --language TAG --integrations ID,ID|none
 wcai providers | provider list           List provider IDs
 wcai provider detect | status            Check CLI presence or preference
+  --json                                 Inspect list, detect or status as JSON
 wcai provider use <id>                   Save a local preference
 wcai switch codex|claude                 Set the preferred provider
 wcai chat [--provider ID]                Start a native interactive session
@@ -66,49 +67,6 @@ wcai agents | skills | stack             Inspect catalogs or detect technologies
 wcai migrate [--help]                    Discover and review local AI workspaces
 wcai legacy plan demo                    Preview vault files`;
 function fail(msg){throw Error(msg)}
-function safe(p){
- let st;
- try{st=fs.lstatSync(p)}catch(e){if(e.code==='ENOENT')return null;throw e}
- if(st.isSymbolicLink()||path.relative(p,fs.realpathSync(p))!=='')fail('Link refused: '+p);
- return st;
-}
-function dir(p){
- if(!safe(p)){
-   try{fs.mkdirSync(p,{mode:0o700})}catch(e){if(e.code!=='EEXIST')throw e}
- }
- if(!safe(p).isDirectory())fail('Invalid directory');
-}
-function withLock(name,write){
- dir(state);
- const lock=path.join(state,name+'.lock');
- try{fs.mkdirSync(lock,{mode:0o700})}catch(e){
-   if(e.code!=='EEXIST')throw e;
-   fail('State locked by '+name+'.lock. Check for an active writer before retrying. '+
-     'Back up private state before moving a confirmed stale lock aside. See docs/SECURITY.md.');
- }
- try{return write()}finally{fs.rmdirSync(lock)}
-}
-function read(p){
- const st=safe(p);
- if(!st?.isFile()||st.size>1024*1024)fail('Missing or oversized file: '+p);
- return fs.readFileSync(p,'utf8');
-}
-function json(p,fallback){
- if(!safe(p))return fallback;
- const data=read(p);
- try{return JSON.parse(data)}catch{fail('Invalid JSON in '+path.basename(p)+'. Check the file before retrying.')}
-}
-function save(p,value){
- safe(p);
- const data=JSON.stringify(value,null,2)+'\n';
- if(Buffer.byteLength(data)>1024*1024)fail('Configuration exceeds the 1 MiB read limit.');
- const tmp=p+'.'+randomUUID();
- const fd=fs.openSync(tmp,'wx',0o600);
- try{
-   try{fs.writeFileSync(fd,data)}finally{fs.closeSync(fd)}
-   fs.renameSync(tmp,p);
- }catch(error){fs.rmSync(tmp,{force:true});throw error}
-}
 function text(parts){
  const value=parts.join(' ').trim();
  if(!value||value.length>8000||/[\x00-\x1f\x7f-\x9f]/.test(value))fail('Enter a single line of up to 8000 characters.');
@@ -117,11 +75,6 @@ function text(parts){
 function valid(id){
  if(!id||!/^[a-z][a-z0-9-]{0,39}$/.test(id)||/^(con|prn|aux|nul|com[0-9]|lpt[0-9])$/.test(id))fail('Invalid name. Example: demo-1');
  return id;
-}
-function legacy(...argv){
- const result=spawnSync(process.execPath,[path.join(packageDir,'vault.js'),...argv],{encoding:'utf8'});
- if(result.status!==0)fail(result.stderr||'Vault command failed');
- return result.stdout.trim();
 }
 function stack(root,projects=[]){
  const rules={...json(path.join(packageDir,'stack.json')),...json(path.join(state,'stack.json'),{})};
@@ -143,13 +96,7 @@ function stack(root,projects=[]){
  }
  return [...found].sort().join(', ')||'No known technology markers';
 }
-function note(folder,body){
- dir(folder);
- const name=new Date().toISOString().replaceAll(':','-')+'-'+randomUUID().slice(0,8)+'.md';
- const p=path.join(folder,name);
- fs.writeFileSync(p,body+'\n',{flag:'wx',mode:0o600});
- console.log(p);
-}
+function note(folder,body){console.log(writeNote(folder,body))}
 function notes(folder){
  if(!safe(folder)?.isDirectory())return [];
  return fs.readdirSync(folder).filter(n=>n.endsWith('.md')).sort().reverse().map(n=>path.join(folder,n));
@@ -158,7 +105,7 @@ async function main(){
  if(['-h','--help','help'].includes(requested))return console.log(help);
  if(['--version','-v'].includes(requested))return console.log(version);
  if(inside(packageDir,home))fail('Keep the private home outside this repository.');
- if(requested==='legacy')return console.log(legacy(...args));
+ if(requested==='legacy')return console.log(vaultOperation(args));
  safe(state);safe(vaults);
  const profile=path.join(state,'profile.json');
  const command=requested??(interactive()?(safe(profile)?'dashboard':'setup'):'status');
@@ -166,7 +113,7 @@ async function main(){
  let person=validateProfile(original===undefined?{name:defaultName(),language:'en'}:
    {language:'en',...original});
  function persist(value){
-   withLock('profile',()=>{
+   withLock(state,'profile',()=>{
      if(JSON.stringify(json(profile,undefined))!==JSON.stringify(original))
        fail('Profile changed during setup. Retry with the latest settings.');
      validateProfile(value);
@@ -235,13 +182,8 @@ async function main(){
    const id=valid(args[0]??path.basename(cwd).toLowerCase());
    if(args.length>1)fail('Expected one project name.');
    checkProject(cwd,{home,state,vaults,packageDir});
-   return withLock('init',()=>{
-     const fresh=json(registry,[]);
-     if(fresh.some(p=>p.id===id||path.relative(p.root,cwd)===''))fail('Name or directory already registered.');
-     legacy('init',id,person.language);
-     save(registry,[...fresh,{id,root:cwd}]);
-     console.log('Registered project: '+id+'\nVault: '+vault(id));
-   });
+   vaultOperation(['init',id,person.language],{registry,cwd});
+   return console.log('Registered project: '+id+'\nVault: '+vault(id));
  }
  if(command==='projects')return console.log(projects.map(p=>p.id+' · '+p.root).join('\n')||'No registered projects.');
  if(['agents','skills'].includes(command)){
@@ -263,7 +205,7 @@ async function main(){
    console.log('Selected integrations:',person.integrations?.join(', ')||'none');
    for(const p of projects){
      if(!safe(p.root)?.isDirectory())fail('Missing directory: '+p.root);
-     pick(p.id);console.log(p.id+' · '+legacy('doctor',p.id));
+     pick(p.id);console.log(p.id+' · '+vaultOperation(['doctor',p.id]));
    }
    return console.log('Local registry OK. Projects: '+projects.length);
  }

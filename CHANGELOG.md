@@ -2,6 +2,12 @@
 
 ## 0.6.0 · Unreleased
 
+- Validate packaged provider and npm launcher data. Add versioned JSON
+  for passive provider inspection while keeping native request output.
+- Share provider action and resource checks, structured request results
+  and AbortSignal cancellation across Codex and Claude Code.
+- Share storage checks, locks and atomic writes with the legacy vault
+  command. Stage vaults and resume matching interrupted registrations.
 - Check package listings for missing profile tools with a separate
   terminal confirmation. Identify APT results as local cache evidence.
 - Start a source copy with `start.cmd` or `bash ./start.sh`. Explain how
