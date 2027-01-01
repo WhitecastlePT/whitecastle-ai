@@ -104,19 +104,20 @@ the tool. Local model execution belongs to 0.8.0.
 - [x] Transfer selected preferences between isolated homes and preview the
   destination plan. Keep local identity and provider selection.
 
-Remaining manual acceptance with real installations and separate machines
+Manual acceptance with real installations and separate machines
 
-- [ ] Upgrade WCAI and a selected tool from older supported versions. Verify
-  the new versions and open an existing project. Declining either upgrade
-  must leave that installation unchanged.
-- [ ] Interrupt an update and demonstrate recovery of WCAI with the profile,
-  registry and older vaults intact. Explain manual recovery when a third-party
-  manager cannot roll back. Verify the repaired environment before reporting
-  success.
+- [x] Upgrade WCAI 0.5.0 to 0.6.0 and Codex 0.179.0 to 0.180.0 in
+  an isolated global npm prefix on Windows. Verify refusal, versions
+  and access to an existing project.
+- [x] Interrupt the WCAI updater after journal creation, restore the prior
+  version and compare the profile, project registry and vault contents.
+  See [acceptance evidence and limits](docs/DEVELOPMENT.md).
+- [x] Transfer a Windows export to a separate Ubuntu WSL2 profile.
 - [ ] Export selected preferences and import them on a second computer.
   Exclude credentials, transcripts, vault contents and machine-specific
   paths. Resolve local prerequisites again and preview the new plan.
-- [ ] Repeat the update check on a current machine and show no pending work.
+- [x] Repeat the update checks for the two tested packages and confirm no
+  pending upgrade against the reviewed archives and public sources.
 
 ## 0.8.0 · Knowledge and local models
 

@@ -132,6 +132,30 @@ development build. The Windows test verifies export contents. Ubuntu
 imports the captured data, excludes WSL, resolves Linux managers and
 keeps the destination identity. This covers the platform boundary in CI.
 
+### Manual acceptance with the ae66a58 updater
+
+On Windows, a disposable npm prefix hosted real packages. WCAI archives
+were packed offline from the v0.5.0 and v0.6.0 tags. Codex archives were
+checked against npm registry integrity metadata. Neither upgrade changed
+its installed version when declined at the replacement prompt.
+
+- Stopping the updater after journal creation left 0.5.0 installed. After
+  checking for active processes and moving the empty stale lock aside,
+  recovery from a separate checkout verified 0.5.0 and cleared the journal.
+  The next upgrade verified 0.6.0. Project status resolved the original
+  vault and all 19 compared files remained byte-identical. The real stop
+  preceded package replacement. The missing-manifest case remains synthetic.
+- Codex upgraded from 0.179.0 to 0.180.0. Its version probe warned about
+  helper aliases under a temporary home. No model or login was exercised.
+  Repeating both archive comparisons yielded current. The npm check
+  reported 0.180.0 as current. GitHub returned 0.6.0 as latest stable,
+  behind the running 0.7.0-dev.0 checkout. No stable 0.7.0 was installed.
+- A Windows export imported into Ubuntu WSL2 using temporary Node 22.16.0
+  had matching SHA-256 digests on both sides. The destination retained
+  its name, adopted pt-PT, skipped WSL, detected Git and flagged missing
+  npm for Codex. The preview installed nothing. This used one physical
+  computer. Independent hardware acceptance remains open.
+
 ## 0.6.0 acceptance
 
 On Windows 11 the Full profile installed missing tools, then a repeat
