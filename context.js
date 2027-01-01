@@ -83,7 +83,8 @@ export function buildContext({person, project, root, catalog, stack, latest, mem
   }
   preview += footer;
   const size = Buffer.byteLength(preview) + '/' + limit + ' UTF-8 bytes';
-  return {preview, size, sources:[...sources], project:project?.id ?? 'global', explain:[
+  return {preview, size, sources:[...sources], project:project?.id ?? 'global',
+    resource:project ? 'project:'+project.id : 'global', explain:[
     'Context ' + size,
     ...reasons, 'Filtered, duplicate or over budget: ' + excluded,
     'Scope: profile and catalog' + (project ? ' plus current project only' : '') +

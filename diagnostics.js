@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { styleText } from 'node:util';
+import { launchers } from './launchers.js';
 
 export const tools = {
   npm: ['npm'], git: ['git'], gh: ['gh'], claude: ['claude'], codex: ['codex'],
@@ -50,6 +51,11 @@ function searchPath(ids) {
   }
   for (const dir of new Set(dirs)) add(dir);
   if (aliases && ids.has('obsidian')) add(path.join(appData, 'Programs', 'Obsidian'), 'obsidian');
+  if (aliases && ids.has('ollama')) add(path.join(appData, 'Programs', 'Ollama'), 'ollama');
+  if (aliases && ids.has('python')) add(path.join(appData, 'Programs', 'Python', 'Python313'), 'python');
+  if (windows && ids.has('docker') && process.env.ProgramFiles) {
+    add(path.join(process.env.ProgramFiles, 'Docker', 'Docker', 'resources', 'bin'), 'docker');
+  }
   if (windows && ids.has('wsl') && process.env.SystemRoot) add(path.join(process.env.SystemRoot, 'System32'), 'wsl');
   return {paths, suffixes:extensions(), cwd:fs.realpathSync.native('.')};
 }
@@ -98,11 +104,7 @@ function candidateFile(file, cwd, alias, id) {
 }
 
 // Resolve known npm layouts directly. Never interpret script or shim contents.
-const npmEntries = {
-  codex: ['@openai/codex/bin/codex.js'],
-  claude: ['@anthropic-ai/claude-code/bin/claude.exe', '@anthropic-ai/claude-code/cli.js'],
-  npm: ['npm/bin/npm-cli.js']
-};
+const {npmEntries} = launchers;
 
 function inspect(id, search) {
   const {cwd} = search;
@@ -151,5 +153,9 @@ export function report() {
   console.log('Node.js', process.version, '| Tool presence only (no runtime checks)');
   const ids = Object.keys(tools);
   if (windows) ids.push('winget');
-  for (const [id, result] of inspectTools(ids)) console.log(id, detection(id, result));
+  const found = inspectTools(ids);
+  for (const [id, result] of found) console.log(id, detection(id, result));
+  if (!found.get('npm').command) {
+    console.log('The local notebook works without npm. For npm packages, repair npm with your Node.js distribution and reopen the terminal.');
+  }
 }

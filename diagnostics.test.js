@@ -43,7 +43,7 @@ function fixture(t) {
     process.env[key] = value;
   }
   t.after(() => fs.rmSync(home,{recursive:true,force:true}));
-  return {bin,aliases};
+  return {home,bin,aliases};
 }
 
 test('Windows uses the App Execution Alias without following its protected target', windows, t => {
@@ -72,6 +72,37 @@ test('Windows uses the App Execution Alias without following its protected targe
   assert.equal(locate('python'),undefined);
   target = 'C:\\Program Files\\WindowsApps\\PythonSoftwareFoundation.Python_test\\python.exe';
   assert.equal(locate('python'),python);
+});
+
+test('Windows finds known WinGet locations before PATH refresh and keeps lookup scoped', windows, t => {
+  const {home,bin} = fixture(t);
+  for (const [id,dir] of [
+    ['ollama',path.join(home,'Programs','Ollama')],
+    ['python',path.join(home,'Programs','Python','Python313')],
+    ['docker',path.join(home,'Program Files','Docker','Docker','resources','bin')]
+  ]) {
+    fs.mkdirSync(dir,{recursive:true});
+    const file = path.join(dir,id+'.exe');
+    fs.writeFileSync(file,'fixture');
+    fs.writeFileSync(path.join(dir,'git.exe'),'unrelated');
+    const found = inspectTools([id,'git']);
+    assert.deepEqual(found.get(id).command,[file]);
+    assert.equal(found.get('git').detected,undefined);
+    const preferred = path.join(bin,id+'.exe');
+    fs.writeFileSync(preferred,'fixture');
+    assert.deepEqual(executable(id),[preferred]);
+  }
+});
+
+test('Windows resolves the Gemini npm bundle without executing the shim', windows, t => {
+  const {bin} = fixture(t);
+  const shim = path.join(bin,'gemini.cmd');
+  fs.writeFileSync(shim,'@exit /b 44');
+  assert.deepEqual(inspectTool('gemini'),{detected:shim});
+  const entry = path.join(bin,'node_modules','@google','gemini-cli','bundle','gemini.js');
+  fs.mkdirSync(path.dirname(entry),{recursive:true});
+  fs.writeFileSync(entry,'throw Error("must not execute")');
+  assert.deepEqual(executable('gemini'),[process.execPath,entry]);
 });
 
 test('Windows respects PATHEXT and never interprets arbitrary scripts', windows, t => {

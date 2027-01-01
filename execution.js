@@ -8,18 +8,21 @@ export function executable(tool) {
   return inspectTool(tool).command;
 }
 
-export async function withPrompt(dialog) {
-  if (!process.stdin.isTTY || !process.stderr.isTTY || process.env.CI) return;
+export async function withPrompt(dialog, signal) {
+  if (signal?.aborted || !process.stdin.isTTY || !process.stderr.isTTY || process.env.CI) return;
   const rl = createInterface({input:process.stdin, output:process.stderr});
   const lines = rl[Symbol.asyncIterator]();
+  const stop = () => rl.close();
+  signal?.addEventListener('abort',stop,{once:true});
   try {
     rl.once('SIGINT', () => { process.exitCode = 130; rl.close(); });
     return await dialog(async message => {
       process.stderr.write(message);
       const line = await lines.next();
-      if (!line.done && process.exitCode !== 130) return line.value.trim();
+      if (!signal?.aborted && !line.done && process.exitCode !== 130) return line.value.trim();
     });
   } finally {
+    signal?.removeEventListener('abort',stop);
     rl.close();
   }
 }
@@ -41,50 +44,63 @@ function askTimeout() {
   return Number(value);
 }
 
-export function run([file, ...args], input, {oneShot = false, ...options} = {}) {
+export async function run(...args) {
+  return (await runProcess(...args)).exitCode;
+}
+
+export function runProcess([file, ...args], input, {oneShot = false, signal, ...options} = {}) {
+  if (signal?.aborted) return Promise.resolve({status:'cancelled',exitCode:130});
   const timeout = oneShot ? askTimeout() : 0;
   const stdio = input === undefined ? 'inherit' : ['pipe', 'inherit', 'inherit'];
   return new Promise((resolve, reject) => {
+    const controller = new AbortController();
     const child = spawn(file, args, {...options, shell:false, stdio});
     let cancelled, grace;
-    const timer = timeout ? setTimeout(() => cancel(124, 'SIGTERM'), timeout) : undefined;
-    function cancel(status, signal) {
+    const timer = timeout ? setTimeout(() => cancel(124), timeout) : undefined;
+    function cancel(status) {
       if (child.exitCode !== null || child.signalCode !== null) return;
-      if (cancelled) return child.kill('SIGKILL');
-      cancelled = status;
-      clearTimeout(timer);
-      if (status === 124) console.error('Request timed out after ' + timeout + ' ms.');
-      child.kill(signal);
-      // Only escalate after explicit cancellation of a one-shot request.
-      grace = setTimeout(() => child.kill('SIGKILL'), 2000);
+      if (controller.signal.aborted) return child.kill('SIGKILL');
+      controller.abort(status);
     }
+    controller.signal.addEventListener('abort', () => {
+      cancelled = controller.signal.reason;
+      clearTimeout(timer);
+      if (cancelled === 124) console.error('Request timed out after ' + timeout + ' ms.');
+      child.kill(cancelled === 130 && oneShot ? 'SIGINT' : 'SIGTERM');
+      grace = setTimeout(() => child.kill('SIGKILL'), 2000);
+    }, {once:true});
+    const abort = () => cancel(130);
+    signal?.addEventListener('abort',abort,{once:true});
+    if (signal?.aborted) abort();
     function interrupt() {
-      if (oneShot) return cancel(130, 'SIGINT');
+      if (oneShot) return cancel(130);
       // Foreground chat owns Ctrl+C, including multiline input and raw mode.
       if (process.platform !== 'win32' && !process.stdin.isTTY) child.kill('SIGINT');
     }
     function terminate() {
-      if (oneShot) return cancel(143, 'SIGTERM');
+      if (oneShot || signal) return cancel(143);
       child.kill('SIGTERM');
     }
     process.on('SIGINT', interrupt);
     process.on('SIGTERM', terminate);
     let error;
     child.on('error', e => { error = e; });
-    child.once('close', (code, signal) => {
+    child.once('close', (code, childSignal) => {
       clearTimeout(timer);
       clearTimeout(grace);
+      signal?.removeEventListener('abort',abort);
       process.off('SIGINT', interrupt);
       process.off('SIGTERM', terminate);
-      if (cancelled) return resolve(cancelled);
+      if (cancelled) return resolve({status:cancelled === 124 ? 'timeout' : 'cancelled',exitCode:cancelled});
       if (error) return reject(Error('Could not launch ' + path.basename(file) + ' (' + error.code + '). Check PATH and permissions.'));
       // Windows reports STATUS_CONTROL_C_EXIT as a numeric status.
-      if (process.platform === 'win32' && (code >>> 0) === 0xc000013a) return resolve(130);
-      resolve(code ?? 128 + (os.constants.signals[signal] ?? 1));
+      const exitCode = process.platform === 'win32' && (code >>> 0) === 0xc000013a ?
+        130 : code ?? 128 + (os.constants.signals[childSignal] ?? 1);
+      resolve({status:exitCode === 0 ? 'completed' : [130,143].includes(exitCode) ? 'cancelled' : 'failed',exitCode});
     });
     if (child.stdin) {
       child.stdin.on('error', e => { if (e.code !== 'EPIPE') error = e; });
-      child.stdin.end(input, 'utf8');
+      child.stdin.end(cancelled ? undefined : input, 'utf8');
     }
   });
 }

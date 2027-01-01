@@ -5,9 +5,12 @@ import path from 'node:path';
 import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { recipe } from './install.js';
+import { recipe, sourceRecipe, sourceEvidence } from './install.js';
+import { nodeCompatibility, parseVersion, toolCompatibility } from './versions.js';
 import { windowsObsidianUri } from './workspace.js';
 import { testEnv } from './fixtures.js';
+import { launchers, validateLaunchers } from './launchers.js';
+import { providerCommand } from './providers.js';
 
 const cli = path.resolve('cli.js');
 const windows = process.platform === 'win32';
@@ -49,6 +52,109 @@ function fixture(t, prefix = 'wcai São João ') {
   run('setup','--non-interactive','--name','Demo User','--language','pt-PT');
   return {run,invoke,env,home,project,vault,bin,provider,mock};
 }
+
+test('packaged launcher metadata cannot add arbitrary scripts or remap a provider', () => {
+  for (const change of [
+    c => c.providers.push(c.providers[0]),
+    c => c.providers[0].adapter = 'codex',
+    c => c.providers[1].args = ['--unsafe'],
+    c => c.providers[1].tool = '../other',
+    c => c.npmEntries.codex = ['@openai/codex/../other.js'],
+    c => c.npmEntries.claude = ['@anthropic-ai/claude-code/run.cmd'],
+    c => c.npmEntries.npm = ['C:\\other.exe']
+  ]) {
+    const data = structuredClone(launchers);
+    change(data);
+    assert.throws(() => validateLaunchers(data),/Invalid launcher/);
+  }
+});
+
+test('JSON provider inspection is passive and excludes paths, profile details and colors', t => {
+  const {run,invoke,mock,env,home} = fixture(t);
+  const marker = path.join(home,'started');
+  mock('codex','require("fs").writeFileSync('+JSON.stringify(marker)+',"ran");');
+  env.FORCE_COLOR = '1';
+  assert.deepEqual(JSON.parse(run('provider','status','--json')).providers,[]);
+  run('switch','codex');
+  const list = JSON.parse(run('providers','--json'));
+  assert.equal(list.providers.find(p=>p.id==='claude').chat,process.platform==='linux'?'stdin':'argument');
+  assert.equal(list.providers.find(p=>p.id==='gemini').ask,null);
+  assert.equal(list.providers.find(p=>p.id==='codex').discovery,'unchecked');
+  const status = JSON.parse(run('provider','status','--json'));
+  assert.deepEqual(status,{schemaVersion:1,preferred:'codex',authentication:'unchecked',
+    providers:[{id:'codex',name:'OpenAI Codex CLI',ask:'stdin',chat:'argument',discovery:'available'}]});
+  const detect = run('provider','detect','--json');
+  assert.doesNotMatch(detect,/mock bin|Demo User|\x1b/);
+  assert.equal(JSON.parse(detect).providers.find(p=>p.id==='claude').discovery,'missing');
+  invoke(['provider','use','claude','--json'],{code:1});
+  assert.ok(!fs.existsSync(marker));
+});
+
+test('adapter policy scopes launches and sharing to one provider and resource', t => {
+  for(const provider of ['codex','claude']){
+    const authorize = scope => {
+      assert.deepEqual(scope,{provider,mode:'use',action:'set-preference',resource:'profile.provider'});
+      return false;
+    };
+    assert.throws(()=>providerCommand(['use',provider],{},()=>assert.fail('write denied'),{authorize}),/Permission denied/);
+  }
+  const {mock,home,env,project} = fixture(t);
+  const marker = path.join(home,'sent');
+  for (const id of ['codex','claude']) mock(id,[
+    'const fs=require("fs");',
+    'fs.writeFileSync('+JSON.stringify(marker)+',fs.readFileSync(0));',
+    'if(process.env.ACTION==="active") setInterval(()=>{},1000);',
+    'if(process.env.ACTION==="failed") process.exit(124);'
+  ].join('\n'));
+  const script = [
+    'import {request} from '+JSON.stringify(pathToFileURL(path.resolve('providers.js')).href)+';',
+    'import {getEventListeners} from "node:events";',
+    'import fs from "node:fs";',
+    'const {ACTION,ID}=process.env, control=new AbortController(), seen=[];',
+    'const signal=control.signal;',
+    'if(ACTION==="before") control.abort();',
+    'const poll=ACTION==="active" && setInterval(()=>{ if(fs.existsSync('+JSON.stringify(marker)+')) control.abort(); },10);',
+    'const context=()=>{ if(ACTION==="launch") throw Error("unauthorized retrieval"); return {resource:ACTION==="invalid"?"imports":"project:demo",preview:"café"} };',
+    'function authorize(scope){ seen.push(scope); if(ACTION==="abort" && scope.action==="share-context") control.abort(); return scope.action!==ACTION; }',
+    'const args=[ACTION==="omit"?"--no-context":"--share-context","olá"];',
+    'const result=await request("ask",args,{provider:ID},context,{signal,authorize});',
+    'clearInterval(poll); console.log(JSON.stringify({result,seen,listeners:getEventListeners(signal,"abort").length}));'
+  ].join('\n');
+  function check(ID,ACTION) {
+    const r=spawnSync(process.execPath,['--input-type=module','-e',script],{
+      env:{...env,ACTION,ID},cwd:project,encoding:'utf8',timeout:8000});
+    assert.equal(r.status,0,r.error?.message || r.stderr);
+    const {result,seen,listeners}=JSON.parse(r.stdout);
+    assert.equal(listeners,0);
+    assert.equal(result.provider,ID);
+    assert.doesNotMatch(JSON.stringify(result),/café|olá|mock bin/);
+    for (const s of seen) {
+      assert.equal(s.provider,ID);
+      assert.equal(s.mode,'ask');
+      if(s.action==='launch')assert.ok(path.isAbsolute(s.resource));
+      else assert.equal(s.resource,'project:demo');
+    }
+    return result;
+  }
+  for (const id of ['codex','claude']) {
+    for (const action of ['launch','share-context','invalid','before','abort']) {
+      const result=check(id,action);
+      assert.equal(result.status,['before','abort'].includes(action)?'cancelled':'denied');
+      assert.equal(result.inputBytes,0);
+      assert.ok(!fs.existsSync(marker));
+    }
+  }
+  const completed=check('codex','approved');
+  const payload='café\nUser request:\nolá';
+  assert.deepEqual(completed,{provider:'codex',mode:'ask',transport:'stdin',status:'completed',exitCode:0,
+    inputBytes:Buffer.byteLength(payload),contextBytes:Buffer.byteLength('café')});
+  assert.equal(fs.readFileSync(marker,'utf8'),payload);
+  assert.equal(check('claude','omit').contextBytes,0);
+  assert.equal(fs.readFileSync(marker,'utf8'),'olá');
+  assert.equal(check('codex','failed').status,'failed');
+  fs.unlinkSync(marker);
+  assert.equal(check('claude','active').exitCode,130);
+});
 
 test('ask uses native arguments, exact stdin, separate output, no implicit sharing or fallback', t => {
   const {provider,run,invoke,env,project} = fixture(t);
@@ -282,7 +388,7 @@ test('dashboard fits narrow terminals, reports scoped counts and tolerates a mis
   run('session','Second');
   fs.writeFileSync(path.join(project,'app.js'),'');
   const screen = run('dashboard');
-  for (const term of ['WCAI 0.5.0','Demo User','Language: pt-PT','demo','Preferred provider: codex',
+  for (const term of ['WCAI ' + run('--version'),'Demo User','Language: pt-PT','demo','Preferred provider: codex',
     'JavaScript','1 project note','1 global note','Available','Missing','git','unchecked']) {
     assert.ok(screen.includes(term),term);
   }
@@ -337,6 +443,431 @@ test('both locks survive contention and report recovery steps', t => {
   }
   invoke(['init','demo'],{code:1});
   assert.ok(!fs.existsSync(path.join(home,'.whitecastle-ai','init.lock')));
+});
+
+test('registration resumes only its own complete staged or published vault after interrupted writes', t => {
+  const {home,project,env,invoke,run,vault}=fixture(t);
+  const state=path.join(home,'.whitecastle-ai');
+  const registry=path.join(state,'projects.json');
+  const pending=path.join(state,'init-demo.json');
+  const hook=path.join(home,'fault.mjs');
+  fs.writeFileSync(hook,[
+    'import fs from "node:fs"; import path from "node:path";',
+    'const rename=fs.renameSync;',
+    'fs.renameSync=(a,b)=>{if(path.basename(b)===process.env.FAIL_DEST)throw Error("simulated failure");return rename(a,b)};'
+  ].join('\n'));
+  env.NODE_OPTIONS='--import='+pathToFileURL(hook).href;
+  const init=['init','demo'];
+  env.FAIL_DEST='demo';
+  assert.match(invoke(init,{code:1}).stderr,/simulated failure/);
+  assert.ok(!fs.existsSync(vault) && !fs.existsSync(registry));
+  const stage=path.join(path.dirname(vault),JSON.parse(fs.readFileSync(pending)).stage);
+  const stagedFile=path.join(stage,'Project.md');
+  fs.writeFileSync(stagedFile,'Keep this edit.');
+  const other=path.join(home,'other');
+  fs.mkdirSync(other);
+  assert.match(invoke(init,{cwd:other,code:1}).stderr,/mismatch/);
+  assert.match(invoke(['legacy',...init],{code:1}).stderr,/mismatch/);
+  env.FAIL_DEST='projects.json';
+  assert.match(invoke(init,{code:1}).stderr,/simulated failure/);
+  assert.ok(fs.existsSync(vault) && !fs.existsSync(stage) && !fs.existsSync(registry));
+  assert.deepEqual(fs.readdirSync(state).sort(),['init-demo.json','profile.json']);
+  delete env.NODE_OPTIONS;
+  const moved=path.join(home,'original');
+  fs.renameSync(vault,moved);
+  fs.mkdirSync(vault);
+  assert.match(invoke(init,{code:1}).stderr,/vault changed/);
+  fs.rmdirSync(vault);
+  fs.renameSync(moved,vault);
+  const file=path.join(vault,'Project.md');
+  fs.renameSync(file,file+'.bak');
+  assert.match(invoke(init,{code:1}).stderr,/Missing Project.md/);
+  fs.renameSync(file+'.bak',file);
+  assert.match(run(...init),/Registered project/);
+  assert.deepEqual(JSON.parse(fs.readFileSync(registry)),[{id:'demo',root:fs.realpathSync(project)}]);
+  assert.equal(fs.readFileSync(file,'utf8'),'Keep this edit.');
+  assert.ok(!fs.existsSync(pending));
+  invoke(init,{code:1});
+});
+
+test('legacy and current commands share locks and preserve complete handoffs on write failure', t => {
+  const {home,env,invoke,run,vault}=fixture(t);
+  const initLock=path.join(home,'.whitecastle-ai','init.lock');
+  fs.mkdirSync(initLock);
+  assert.match(invoke(['legacy','init','demo'],{code:1}).stderr,/init\.lock/);
+  fs.rmdirSync(initLock);
+  run('init','demo');
+  const sessions=path.join(vault,'Sessions');
+  run('session','save','Keep this handoff');
+  const prior=fs.readdirSync(sessions);
+  const lock=path.join(sessions,'.write.lock');
+  fs.mkdirSync(lock);
+  for(const args of [['legacy','session','demo'],['session','save','blocked']]){
+    assert.match(invoke(args,{code:1}).stderr,/\.write\.lock/);
+  }
+  fs.rmdirSync(lock);
+  const hook=path.join(home,'failed-note.mjs');
+  fs.writeFileSync(hook,'import fs from "node:fs"; fs.renameSync=()=>{throw Error("write interrupted")};');
+  env.NODE_OPTIONS='--import='+pathToFileURL(hook).href;
+  assert.match(invoke(['session','save','new'],{code:1}).stderr,/write interrupted/);
+  assert.deepEqual(fs.readdirSync(sessions),prior);
+  assert.match(run('resume'),/Keep this handoff/);
+});
+
+test('versions report known formats and compare Node against the declared minimum', () => {
+  for (const [id,banner,version] of [
+    ['git','git version 2.56.1.windows.2','2.56.1.windows.2'],
+    ['git','git version 2.43.0','2.43.0'],
+    ['gh','gh version 2.108.0 (2026-12-16)\nhttps://example.test','2.108.0'],
+    ['npm','12.2.3','12.2.3'], ['python','Python 3.13.2','3.13.2'],
+    ['docker','Docker version 27.1.1, build abc123','27.1.1'],
+    ['gemini','0.22.1','0.22.1'],
+    ['claude','2.1.358 (Claude Code)','2.1.358'],
+    ['codex','codex-cli 0.180.0','0.180.0']
+  ]) assert.equal(parseVersion(id,banner),version);
+  if (windows) assert.equal(parseVersion('winget','v1.12.3'),'1.12.3');
+  assert.equal(parseVersion('obsidian','1.2.3'),undefined);
+  assert.equal(parseVersion('git','Error 1.2.3'),undefined);
+  assert.equal(nodeCompatibility('v22.0.0','>=22'),'compatible');
+  assert.equal(nodeCompatibility('v20.19.0','>=22'),'incompatible');
+  assert.equal(nodeCompatibility('v22.0.0-rc.1','>=22'),'compatibility unknown');
+  assert.equal(nodeCompatibility('v22.0.0','^22'),'compatibility unknown');
+});
+
+test('only approved version checks launch the exact selected commands', t => {
+  const {run,invoke,home,mock} = fixture(t);
+  const marker = path.join(home,'probes');
+  for (const id of ['npm','codex','claude']) {
+    mock(id,'require("fs").appendFileSync('+JSON.stringify(marker)+',JSON.stringify(['+
+      JSON.stringify(id)+',...process.argv.slice(2)])+"\\n");'+
+      'console.log('+JSON.stringify(id==='codex'?'codex-cli 0.180.0':'12.2.3')+');');
+  }
+  const args = ['doctor','--versions'];
+  assert.match(run(...args),/No integrations selected/);
+  run('configure','--integrations','npm,codex');
+  run('doctor');
+  run('install','--profile','--dry-run');
+  assert.match(invoke(args,{input:'y\n',code:1}).stderr,/interactive terminal/);
+  for (const input of ['n\n','\n','']) {
+    const result = invoke(args,{tty:true,input,code:1});
+    assert.match(result.stderr,/codex .*--version/);
+    assert.doesNotMatch(result.stderr,/^claude /m);
+    assert.match(result.stderr,/Cancelled/);
+  }
+  for (const tail of [['unknown'],['codex','--help'],['constructor']]) {
+    invoke([...args,...tail],{tty:true,input:'y\n',code:1});
+  }
+  assert.ok(!fs.existsSync(marker));
+  const result = invoke(args,{tty:true,input:'y\n'});
+  assert.match(result.stdout,/Node\.js v\d+\.\d+\.\d+ \(requires >=22\) compatible/);
+  assert.match(result.stdout,/Authentication unchecked/);
+  assert.match(result.stdout,/Model readiness unchecked/);
+  assert.match(result.stdout,/codex launcher detected/);
+  assert.match(result.stdout,/codex 0\.180\.0 .*CLI responded/);
+  assert.match(result.stdout,/npm 12\.2\.3 \(compatibility unknown\)/);
+  assert.match(result.stdout,/codex 0\.180\.0 \(matches adapter reference\)/);
+  assert.deepEqual(fs.readFileSync(marker,'utf8').trim().split('\n').map(s=>JSON.parse(s)),
+    [['npm','--version'],['codex','--version']]);
+});
+
+test('version failures stay private and do not claim readiness', t => {
+  const {invoke,run,mock,bin} = fixture(t);
+  const args = ['doctor','--versions'];
+  assert.match(run(...args,'codex'),/codex not detected/);
+  fs.writeFileSync(path.join(bin,windows?'ollama.exe':'ollama'),'fixture',{mode:0o700});
+  assert.match(run(...args,'ollama'),/no probe.*runtime unchecked/);
+  assert.match(run(...args,'docker'),/Docker daemon unchecked/);
+  if (windows) {
+    fs.writeFileSync(path.join(bin,'git.cmd'),'@exit /b 44');
+    assert.match(run(...args,'git'),/unsupported launcher.*file detected, runtime unchecked/);
+  }
+  mock('claude','console.error("private-stderr"); console.log("invalid 1.2.3 private-stdout");');
+  mock('codex','console.log("codex-cli 0.180.0"); process.exitCode=1;');
+  mock('npm','console.log("private-data".repeat(4096));');
+  run('configure','--integrations','claude,codex,npm');
+  const result = invoke(args,{tty:true,input:'y\n'});
+  assert.match(result.stdout,/claude version unknown \(unexpected output\).*CLI unverified/);
+  assert.match(result.stdout,/codex version unknown \(probe failed\).*CLI check failed/);
+  assert.match(result.stdout,/npm version unknown \(probe failed\)/);
+  assert.doesNotMatch(result.stdout+result.stderr,/private-|0\.180\.0/);
+  mock('claude','console.log("2.1.359 (Claude Code)");');
+  const single = invoke([...args,'claude'],{tty:true,input:'y\n'});
+  assert.match(single.stdout,/claude 2\.1\.359 \(compatibility unknown\)/);
+  assert.doesNotMatch(single.stdout,/codex|npm/);
+});
+
+test('profile dry runs use the saved choices for all five profiles', t => {
+  const {run,home} = fixture(t);
+  const file = path.join(home,'.whitecastle-ai','profile.json');
+  const preview = () => run('install','--profile','--dry-run');
+  function plan(profile, ...options) {
+    run('configure','--non-interactive','--profile',profile,...options);
+    const saved = fs.readFileSync(file,'utf8');
+    const output = preview();
+    assert.equal(fs.readFileSync(file,'utf8'),saved);
+    assert.match(output,/Profile plan/);
+    assert.doesNotMatch(output,/Demo User/);
+    return output;
+  }
+  const minimal = plan('minimal');
+  assert.match(minimal,/No integrations selected/);
+  assert.doesNotMatch(minimal,/install |manager unavailable/);
+  const developer = plan('developer');
+  for (const id of ['npm','git','gh','codex','docker']) assert.match(developer,new RegExp('^'+id+' ','m'));
+  assert.match(developer,/^npm .*check only/m);
+  assert.doesNotMatch(developer,/^(claude|gemini|python|obsidian|ollama) /m);
+  const researcher = plan('researcher');
+  for (const id of ['obsidian','python','ollama']) assert.match(researcher,new RegExp('^'+id+' ','m'));
+  assert.doesNotMatch(researcher,/^(git|gh|docker|claude|codex|gemini|npm) /m);
+  run('configure','--non-interactive','--profile','full');
+  const withoutDocker = JSON.parse(fs.readFileSync(file)).integrations.filter(id=>id!=='docker');
+  const full = plan('full','--integrations',withoutDocker.join(','));
+  for (const id of withoutDocker) assert.match(full,new RegExp('^'+id+' ','m'));
+  assert.doesNotMatch(full,/^docker /m);
+  if (windows) assert.match(full,/^wsl .*check only/m);
+  const custom = plan('custom','--integrations','git,git');
+  assert.equal(custom.match(/^git /gm).length,1);
+  assert.doesNotMatch(custom,/^(gh|docker|codex|python) /m);
+  assert.match(plan('developer','--integrations','none'),/No integrations selected/);
+  assert.match(run('install','--dry-run'),/^docker /m);
+  assert.match(run('install','git','--dry-run'),/^git /m);
+});
+
+test('tool requirements compare numeric releases without treating reference versions as minimums', t => {
+  assert.match(toolCompatibility('python','2.7.18'),/incompatible.*manual/);
+  assert.match(toolCompatibility('python','3.11.4'),/matches Python 3/);
+  assert.equal(toolCompatibility('python','4.0.0'),'compatibility unknown');
+  assert.equal(toolCompatibility('codex','0.179.0'),'compatibility unknown');
+  assert.match(toolCompatibility('git','2.40.1.windows.2','2.40.1'),/meets minimum/);
+  assert.match(toolCompatibility('git','2.10.0','2.9.9'),/meets minimum/);
+  assert.match(toolCompatibility('git','2.9.12','2.10.0'),/below minimum/);
+  assert.match(toolCompatibility('git','3.0.0','2.99.99'),/meets minimum/);
+  assert.equal(toolCompatibility('git','2.40.1-rc.1','2.40.1'),'compatibility unknown');
+  const {invoke,mock} = fixture(t);
+  mock('npm','console.log(process.argv.slice(2).join() === "--version" ? "10.1.0" : "bad")');
+  const check = ['doctor','--versions','npm','--min'];
+  const tty = {tty:true,input:'y\n'};
+  for (const bad of ['10','10.1.0-beta','--help','1.2.3.4']) {
+    assert.match(invoke([...check,bad],{...tty,code:1}).stderr,/Use wcai doctor/);
+  }
+  assert.match(invoke([...check,'10.1.1'],tty).stdout,/10\.1\.0 .*below minimum 10\.1\.1.*manual/);
+  assert.match(invoke([...check,'10.1.0'],tty).stdout,/meets minimum 10\.1\.0/);
+});
+
+test('profile preview and invalid flag combinations never start a manager', t => {
+  const {run,invoke,home,mock,bin} = fixture(t);
+  const marker = path.join(home,'started');
+  mock('npm','require("fs").writeFileSync('+JSON.stringify(marker)+',"ran");');
+  fs.writeFileSync(path.join(bin,windows?'git.exe':'git'),'fixture',{mode:0o700});
+  run('configure','--integrations','git,codex');
+  const options = {tty:true,input:'yes\n'};
+  const result = invoke(['install','--dry-run','--profile'],options);
+  assert.match(result.stdout,/git already detected/);
+  assert.doesNotMatch(result.stdout,/git · /);
+  assert.match(result.stdout,/codex · npm install /);
+  assert.equal(result.stderr,'');
+  for (const args of [['--profile'],['--profile','git','--dry-run'],['missing','--profile'],
+      ['--profile','git','--apply'],['--profile','--apply','--dry-run'],['--profile','--apply','--apply']]) {
+    assert.match(invoke(['install',...args],{...options,code:1}).stderr,/--profile --dry-run/);
+  }
+  assert.equal(fs.existsSync(marker),false);
+});
+
+test('source checks use the installation catalog and recognize package-specific evidence', () => {
+  for (const platform of ['win32','linux']) {
+    for (const id of ['git','gh','claude','codex','gemini','ollama','obsidian','python','docker']) {
+      const source = sourceRecipe(id,platform);
+      const install = recipe(id,platform);
+      const pkg = install[0] === 'winget' ? install[3] : install.at(-1);
+      assert.ok(source.includes(pkg));
+      assert.ok(!source.includes('install'));
+      assert.equal(sourceEvidence(id,source[0],'untrusted private output'),undefined);
+    }
+  }
+  assert.equal(sourceRecipe('npm','linux'),undefined);
+  assert.equal(sourceRecipe('constructor','win32'),undefined);
+  assert.equal(sourceRecipe('git','other'),undefined);
+  assert.deepEqual(sourceRecipe('git','win32'),
+    ['winget','show','--id','Git.Git','--exact','--source','winget','--disable-interactivity']);
+  assert.match(sourceEvidence('git','winget','Found Git [Git.Git]\r\nVersion: 1.0'),/listing found/);
+  assert.equal(sourceEvidence('git','winget','Found Git [Git.GitOther]'),undefined);
+  assert.deepEqual(sourceRecipe('gh','linux'),['apt-cache','policy','gh']);
+  assert.match(sourceEvidence('gh','apt-cache','gh:\n  Candidate: 2:2.1-1+deb12\n'),/^candidate in local/);
+  assert.match(sourceEvidence('gh','apt-cache','gh:\n  Candidate: (none)\n'),/^no candidate/);
+  assert.equal(sourceEvidence('gh','apt-cache','git:\n  Candidate: 2.1\n'),undefined);
+  assert.deepEqual(sourceRecipe('obsidian','linux'),
+    ['flatpak','remote-info','--user','--show-ref','flathub','md.obsidian.Obsidian']);
+  assert.match(sourceEvidence('obsidian','flatpak','app/md.obsidian.Obsidian/x86_64/stable\n'),/reference found/);
+  assert.equal(sourceEvidence('obsidian','flatpak','app/other/x86_64/stable'),undefined);
+  assert.deepEqual(sourceRecipe('ollama','linux'),['brew','info','--formula','--json=v2','ollama']);
+  const brew = JSON.stringify({formulae:[{name:'ollama',versions:{stable:'1.0'}}]});
+  assert.match(sourceEvidence('ollama','brew',brew),/formula found/);
+  assert.equal(sourceEvidence('ollama','brew','{"formulae":[]}'),undefined);
+});
+
+test('profile source checks require separate consent and never invoke install', t => {
+  const {run,invoke,mock,home,bin} = fixture(t);
+  const args = ['install','--profile','--check-sources'];
+  const log = path.join(home,'queries');
+  const tty = {tty:true,input:'yes\n'};
+  assert.match(run(...args),/No source queries/);
+  run('configure','--integrations','codex,gemini');
+  assert.match(invoke(args,{code:1}).stdout,/manager unavailable/);
+  fs.writeFileSync(path.join(bin,windows?'gemini.exe':'gemini'),'fixture',{mode:0o700});
+  mock('npm',[
+    'require("fs").appendFileSync('+JSON.stringify(log)+',JSON.stringify(process.argv.slice(2))+"\\n");',
+    'console.error("private-stderr");',
+    'console.log(JSON.stringify({name:"@openai/codex",version:"1.2.3",other:"private-value"}));'
+  ].join('\n'));
+  for (const extra of ['--dry-run','--apply','git','--check-sources']) {
+    invoke([...args,extra],{...tty,code:1});
+  }
+  invoke(['install','--check-sources'],{...tty,code:1});
+  run('install','--profile','--dry-run');
+  for (const options of [{input:'y\n'},{tty:true,input:'n\n'},{tty:true,input:'\n'},{tty:true,input:''}]) {
+    assert.match(invoke(args,{...options,code:1}).stderr,/No queries started/);
+  }
+  assert.ok(!fs.existsSync(log));
+  const result = invoke(args,tty);
+  const query = ['view','--json','--ignore-scripts','--registry=https://registry.npmjs.org/','@openai/codex','name','version'];
+  assert.deepEqual(JSON.parse(fs.readFileSync(log,'utf8')),query);
+  const argv = JSON.parse(result.stderr.match(/^codex (\[.+\])$/m)[1]);
+  assert.deepEqual(argv.slice(-query.length),query);
+  assert.match(result.stdout,/codex .*registry metadata found/);
+  assert.match(result.stdout,/gemini already detected/);
+  assert.doesNotMatch(result.stdout+result.stderr,/private-|npm install|@google/);
+  run('configure','--integrations','git,codex');
+  const partial = invoke(args,{...tty,code:1});
+  assert.match(partial.stdout,/git .*manager unavailable/);
+  assert.match(partial.stdout,/codex .*registry metadata found/);
+});
+
+test('source check errors remain private, fail closed and allow independent checks', t => {
+  const {run,invoke,mock} = fixture(t);
+  run('configure','--integrations','codex,gemini');
+  const args = ['install','--profile','--check-sources'];
+  for (const response of ['process.exit(1)','console.log("private-data".repeat(15000))',
+      'console.log(JSON.stringify({name:"other",version:"1.0.0"}))']) {
+    mock('npm','console.error("private-error"); if (process.argv.includes("@openai/codex")) {'+response+
+      '} else console.log(JSON.stringify({name:"@google/gemini-cli",version:"1.0.0"}))');
+    const result = invoke(args,{tty:true,input:'y\n',code:1});
+    assert.match(result.stdout,/codex .*source unknown/);
+    assert.match(result.stdout,/gemini .*registry metadata found/);
+    assert.doesNotMatch(result.stdout+result.stderr,/private-/);
+  }
+});
+
+test('APT checks use only cached policy and report when no candidate exists', {skip:process.platform!=='linux'}, t => {
+  const {run,invoke,mock} = fixture(t);
+  run('configure','--integrations','git,gh');
+  mock('apt-get','process.exit(42)');
+  mock('apt-cache',[
+    'const [cmd,id]=process.argv.slice(2);',
+    'if (process.env.LC_ALL!=="C" || cmd!=="policy") process.exit(44);',
+    'console.log(id+":\\n  Candidate: "+(id==="git"?"1.2.3":"(none)"));'
+  ].join('\n'));
+  const result = invoke(['install','--profile','--check-sources'],{tty:true,input:'yes\n',code:1});
+  assert.match(result.stdout,/git .*candidate in local APT cache/);
+  assert.match(result.stdout,/gh .*no candidate in local APT cache/);
+  assert.doesNotMatch(result.stdout+result.stderr,/apt-get/);
+});
+
+test('profile apply requires consent for the displayed selection and skips completed work', t => {
+  const {run,invoke,home,bin,mock} = fixture(t);
+  const log = path.join(home,'commands');
+  const installed = path.join(bin,windows?'codex.exe':'codex');
+  const args = ['install','--profile','--apply'];
+  const tty = {tty:true,input:'yes\n'};
+  mock('npm',[
+    'const fs=require("fs");',
+    'fs.appendFileSync('+JSON.stringify(log)+',JSON.stringify(process.argv.slice(2))+"\\n");',
+    'fs.writeFileSync('+JSON.stringify(installed)+',"fixture",{mode:0o700});'
+  ].join('\n'));
+  assert.match(invoke(args,tty).stdout,/No integrations selected/);
+  run('configure','--profile','developer','--integrations','codex');
+  const file = path.join(home,'.whitecastle-ai','profile.json');
+  const saved = fs.readFileSync(file,'utf8');
+  const preview = run('install','--profile','--dry-run').split('Preview only.')[0];
+  assert.match(preview,/Required manager: npm /);
+  assert.doesNotMatch(preview,/^(git|docker|gh|gemini) /m);
+  for (const options of [{input:'y\n'},{tty:true,input:'n\n'},{tty:true,input:'\n'},{tty:true,input:''}]) {
+    const result = invoke(args,{...options,code:1});
+    assert.equal(result.stdout,preview);
+    assert.match(result.stderr,/No changes made/);
+  }
+  assert.ok(!fs.existsSync(log));
+  const result = invoke(args,tty);
+  assert.ok(result.stdout.startsWith(preview));
+  assert.match(result.stdout,/codex verified/);
+  assert.match(invoke(args).stdout,/codex already detected/);
+  assert.deepEqual(JSON.parse(fs.readFileSync(log,'utf8')),recipe('codex',process.platform).slice(1));
+  assert.equal(fs.readFileSync(file,'utf8'),saved);
+});
+
+test('profile retry after a manager failure runs only the remaining packages', t => {
+  const {run,invoke,home,bin,mock} = fixture(t);
+  const log = path.join(home,'attempts');
+  const args = ['install','--profile','--apply'];
+  const tty = {tty:true,input:'y\n'};
+  run('configure','--integrations','codex,gemini');
+  assert.match(invoke(args,{...tty,code:1}).stdout,/manager unavailable/);
+  const calls = () => fs.readFileSync(log,'utf8').trim().split('\n');
+  const manager = [
+    'const fs=require("fs");',
+    'const id=process.argv.at(-1)==="@openai/codex"?"codex":"gemini";',
+    'fs.appendFileSync('+JSON.stringify(log)+',id+"\\n");',
+    'const dest=require("path").join('+JSON.stringify(bin)+',id+(process.platform==="win32"?".exe":""));'
+  ].join('\n');
+  mock('npm',manager+'if(id==="gemini") process.exit(17); fs.writeFileSync(dest,"fixture",{mode:0o700});');
+  assert.match(invoke(args,{...tty,code:17}).stderr,/failed for gemini/);
+  assert.deepEqual(calls(),['codex','gemini']);
+  mock('npm',manager+'fs.writeFileSync(dest,"fixture",{mode:0o700});');
+  assert.match(invoke(args,tty).stdout,/gemini verified/);
+  assert.deepEqual(calls(),['codex','gemini','gemini']);
+  assert.equal(invoke(args).stderr,'');
+});
+
+test('profile apply never expands an absent or unsupported selection', t => {
+  const {invoke,home,mock} = fixture(t);
+  const file = path.join(home,'.whitecastle-ai','profile.json');
+  const args = ['install','--profile','--apply'];
+  const options = {tty:true,input:'y\n',code:1};
+  mock('npm','process.exit(42)');
+  fs.unlinkSync(file);
+  assert.match(invoke(args,options).stderr,/wcai setup/);
+  fs.writeFileSync(file,JSON.stringify({name:'Demo',integrations:['unknown-tool']}));
+  const result = invoke(args,options);
+  assert.match(result.stdout,/unsupported integration/);
+  assert.doesNotMatch(result.stdout,/npm install/);
+  assert.equal(result.stderr,'');
+});
+
+test('profile preview distinguishes absent, legacy and unknown selections', t => {
+  const {run,invoke,home} = fixture(t);
+  const file = path.join(home,'.whitecastle-ai','profile.json');
+  const args = ['install','--profile','--dry-run'];
+  fs.unlinkSync(file);
+  assert.match(invoke(args,{code:1}).stderr,/wcai setup/);
+  assert.ok(!fs.existsSync(file));
+  run('setup','Legacy');
+  assert.match(invoke(args,{code:1}).stderr,/wcai setup/);
+  const data = JSON.stringify({name:'Legacy',integrations:['unknown-tool','git','git']});
+  fs.writeFileSync(file,data);
+  const plan = run(...args);
+  assert.match(plan,/unknown-tool .*unsupported integration/);
+  assert.equal(plan.match(/^git /gm).length,1);
+  assert.doesNotMatch(plan,/^docker /m);
+  assert.equal(fs.readFileSync(file,'utf8'),data);
+});
+
+test('first interactive setup shows the same plan as a later profile dry run', t => {
+  const {run,invoke,home} = fixture(t);
+  fs.unlinkSync(path.join(home,'.whitecastle-ai','profile.json'));
+  const wizard = invoke([],{tty:true,input:'Demo\npt-PT\ncustom\ngit\n'});
+  const preview = run('install','--profile','--dry-run');
+  assert.ok(wizard.stdout.includes(preview));
+  assert.doesNotMatch(invoke([],{tty:true}).stdout,/Profile plan/);
+  assert.doesNotMatch(run('configure','--non-interactive'),/Profile plan/);
 });
 
 test('allowlisted installers plan, decline, verify and skip duplicates with a mock manager', t => {

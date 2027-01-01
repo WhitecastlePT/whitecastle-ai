@@ -1,0 +1,16 @@
+{
+  "providers": [
+    {"id":"claude","name":"Claude Code","tool":"claude","adapter":"claude"},
+    {"id":"codex","name":"OpenAI Codex CLI","tool":"codex","adapter":"codex"},
+    {"id":"gemini","name":"Gemini CLI","tool":"gemini"},
+    {"id":"ollama","name":"Ollama","tool":"ollama"},
+    {"id":"openai-compatible","name":"OpenAI-compatible API"},
+    {"id":"local","name":"Local model"}
+  ],
+  "npmEntries": {
+    "codex": ["@openai/codex/bin/codex.js"],
+    "claude": ["@anthropic-ai/claude-code/bin/claude.exe", "@anthropic-ai/claude-code/cli.js"],
+    "gemini": ["@google/gemini-cli/bundle/gemini.js"],
+    "npm": ["npm/bin/npm-cli.js"]
+  }
+}

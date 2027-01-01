@@ -83,6 +83,52 @@ line interactively with `node cli.js session save` and verify it with
 a summary never save a WCAI session. Saving grants no permission to share.
 See [memory](MEMORY.md) for selection rules and legacy storage.
 
+## 0.6.0 acceptance
+
+On Windows 11 the Full profile installed missing tools, then a repeat
+run exited successfully with no changes. The global CLI resolved to the
+checkout. All eight supported version probes in the profile responded.
+Codex and Claude reported signed-in sessions through their native status
+commands. The local Docker engine reported 29.10.2 and Ollama 0.40.26
+answered the version and model inventory queries with no models installed.
+No inference was requested. Clean-machine acceptance was waived for this
+release. Hosted Ubuntu testing does not validate WSL2 desktop integration.
+
+### Regression checks
+
+Run the platform launcher from the packaged file list with an isolated
+PATH. Check missing Node.js and a simulated old version, then start with
+only the test runtime available. Verify CI status, interactive setup,
+unchanged profile on repeat, registration, note search and session recovery.
+Keep both launcher checks aligned with `engines.node`.
+
+In a disposable home with synthetic tools, compare interactive setup with
+`node cli.js install --profile --dry-run`. Exercise the five profile cases
+in the [roadmap](../ROADMAP.md). Check that an absent selection prompts
+for setup, an explicit empty list stays empty and neither preview launches
+a manager. Check that the standalone preview leaves the profile unchanged.
+For `doctor --versions`, use synthetic launchers to check denial, redirection,
+exact arguments, failed probes and suppression of raw output.
+Check numeric minimums and unknown versions separately. Test profile apply
+with a synthetic manager that fails on the second package. On retry only
+the missing package should run. Never use a real installer in these tests.
+For `install --profile --check-sources`, verify the package IDs against
+the installation recipes. Use synthetic metadata to cover refusal,
+redirection, unsupported tools, missing managers, failures, excessive
+output and a missing APT candidate. Check that the exact approved query
+runs and that raw output stays private.
+
+Check the [provider JSON schema](PROVIDERS.md) with an isolated PATH.
+Exercise both adapters with synthetic executables. Deny preference writes,
+launch and sharing independently. Verify UTF-8 byte counts, pre-launch
+and active cancellation, listener cleanup and native exit codes.
+
+Inject failures at vault publication, registry replacement and note
+publication in a disposable home. Retry the original registration and
+verify that edited notes survive. Check refusal for a different source
+folder, a replaced vault or missing files. Both entry points must respect
+the same creation and session locks. Keep earlier vault layouts readable.
+
 ## 0.5.0 acceptance
 
 Use an isolated home, a disposable Git project and a trusted PATH. Run

@@ -1,13 +1,13 @@
 # Roadmap
 
-**Whitecastle AI 0.5.0** supports a local Markdown notebook, Codex and
-Claude Code, reviewed handoffs and assisted installation. The next goal is
-to set up a new computer from a profile and keep it working over time.
+**Whitecastle AI 0.6.0** adds profile-based installation, version checks
+and recovery of interrupted project registration. The next milestone
+covers maintenance, updates and preference portability.
 
 | Version | What a user can demonstrate | Status |
 | --- | --- | --- |
 | 0.5.0 | Start an assistant, review context and resume work with another provider | Released |
-| 0.6.0 | Set up a new computer and install only the tools selected for it | Next target |
+| 0.6.0 | Set up a new computer and install only the tools selected for it | Released |
 | 0.7.0 | Update WCAI and supported tools, recover from failure and reuse preferences on a second computer | Planned |
 | 0.8.0 | Retrieve relevant sources and use a local model or another provider | Planned |
 | 0.9.0 | Run a workflow with scoped permissions and inspect each action | Planned |
@@ -18,19 +18,15 @@ Future versions are planning targets without delivery dates. The
 remaining work for all 27 goals. The [installation guide](docs/INSTALL.md)
 describes the commands available today.
 
-## Where setup stops today
-
-A new computer needs Node.js 22+ and the WCAI source. The first interactive
-run of `node cli.js` saves preferences. `wcai install --dry-run` considers
-all nine tools even when the profile selects none. A targeted plan such as
-`wcai install git --dry-run` checks one tool. Detection skips existing tools
-without checking their versions. There is no upgrade service.
-
 ## 0.6.0 · Set up a new computer
 
-Start by building a read-only installation plan from the saved integration
-list. A profile supplies defaults that the user can edit. Respect an empty
-selection and keep the existing single-tool and all-tools commands available.
+WCAI starts from a source copy with `.\start.cmd` or
+`bash ./start.sh` and explains how to recover a missing runtime.
+It previews the saved selection during interactive
+setup and with `wcai install --profile --dry-run`. The examples below
+describe the target behavior. Version checks run separately from setup.
+`wcai install --profile --apply` requests terminal approval before starting
+any manager. Detected tools are skipped. There is no upgrade service.
 
 | Example on the same empty machine | Expected plan after the runtime is ready |
 | --- | --- |
@@ -43,38 +39,53 @@ selection and keep the existing single-tool and all-tools commands available.
 These examples assume supported package sources. Installing Ollama prepares
 the tool. Local model execution belongs to 0.8.0.
 
-### Acceptance on a clean machine
+### Release acceptance
 
-- [ ] Let a new user download WCAI and start guided setup with one documented
-  command per platform. Cover Windows 11, Linux and WSL2. If Node.js or npm
-  is missing or incompatible, provide a recovery path that works before the
-  CLI can start. Keep a working path without a global install.
-- [ ] Save the user's language, profile and edited selections. Show the plan
-  during first-run setup and demonstrate all five cases above.
-- [ ] Show required prerequisites separately from optional tools. Report
-  versions, compatibility, missing managers and unavailable sources. An
-  unknown version stays unknown. Flag incompatible tools for manual action.
-- [ ] Preview the exact packages, sources and manager paths. Declining or
-  cancelling starts no installation. Apply only the approved plan, recheck
-  the result and retry safely after a partial failure.
-- [ ] Distinguish file presence, a supported launcher, a working runtime,
-  authentication and model readiness. Keep passive discovery available.
-  Ask before active probes, leave sign-in to the provider and report any
-  unchecked state. A real model request needs separate approval.
-- [ ] Register a project, save a note and resume a handoff. Run setup again
-  with the same choices and verify that no completed action repeats.
+- [x] Start guided setup from a source copy on Windows 11, Linux and WSL2
+  with Node.js 22+ and no global install. Provide recovery instructions
+  for missing or incompatible Node.js and keep npm optional.
+- **Skipped by release decision.** Download and first installation on clean
+  Windows 11, Linux and WSL2 machines remain unverified. Revisit for 1.0.0.
+- [x] Save the user's language, profile and edited selections. Preview the
+  selected integrations during first-run setup and on demand. Cover all
+  five profiles, including overrides and empty selections, in isolated tests.
+- [x] Check the running Node.js requirement and offer terminal-approved
+  version checks for supported tools with `wcai doctor --versions`.
+- [x] Show required managers separately from selected tools. Flag missing
+  managers and unsupported launchers. Compare Python against the Python 3
+  target and named tools against explicit minimums. Preserve unknown results.
+- [x] Preview fixed recipes and manager paths. Apply only the approved plan,
+  recheck launchers and demonstrate safe retries using synthetic managers.
+- [x] Check package listings for missing selections with separate consent
+  using `wcai install --profile --check-sources`. Distinguish cached APT
+  evidence from a live download and preserve unknown results.
+- [x] Validate source queries, installation and retry on an existing
+  Windows 11 installation. The Full profile found four
+  missing packages. Source checks succeeded and npm installed Gemini CLI.
+  WinGet installed Ollama, Docker Desktop and Python 3.13. After launcher
+  discovery fixes, repeating apply exited successfully with no changes.
+  A first pass on a clean machine remains unverified.
+- [x] Distinguish file presence, a supported launcher and a successful
+  CLI version response. Report unchecked authentication, models and daemon
+  status. Keep discovery passive and ask before version checks.
+- [x] Check the local Docker engine and Ollama API, and confirm Codex
+  and Claude sign-in through their native status commands. No model was
+  downloaded or queried.
+- [x] Exercise project registration, a note and a reviewed handoff in an
+  isolated home. Repeat minimal setup and verify the profile is unchanged.
 
 ### Engineering work behind setup
 
-- [ ] Make launcher metadata data-driven and validate it without evaluating
+- [x] Make launcher metadata data-driven and validate it without evaluating
   arbitrary scripts. Describe provider capabilities and return structured
   status, exit code, transport and byte counts.
-- [ ] Standardize cancellation with AbortSignal and document interactive
+- [x] Standardize provider cancellation with AbortSignal and document interactive
   terminal and child-process behavior.
-- [ ] Share safe paths, atomic writes, locks and recovery between the CLI and
-  legacy vault entry point. Separate routing and presentation and document
-  a JSON schema for inspection commands.
-- [ ] Check permissions by action and resource across providers. Test denial
+- [x] Share safe paths, atomic writes, locks and staged creation between the
+  CLI and legacy vault entry point. Recover interrupted project registration.
+  Separate provider inspection from presentation and document the
+  [JSON schema](docs/PROVIDERS.md) for list, detect and status.
+- [x] Check permissions by action and resource across providers. Test denial
   and cancellation before allowing changes or data transfer.
 
 ## 0.7.0 · Maintain and reproduce the environment

@@ -1,5 +1,109 @@
 # Assisted installation
 
+## First launch from source
+
+Use a trusted checkout or extract a reviewed source archive into a new
+folder. These launchers belong to the 0.6.0 source. They are
+absent from 0.5.0. Open a terminal in the folder containing `cli.js`.
+
+| Platform | Start or resume |
+| --- | --- |
+| Windows 11, PowerShell or Command Prompt | `.\start.cmd` |
+| Linux or Ubuntu inside WSL2 | `bash ./start.sh` |
+
+If Git is already available, the following commands combine download
+and first launch from the 0.6.0 tag. Use a parent folder
+without an existing `whitecastle-ai` directory.
+
+Windows PowerShell
+
+```powershell
+git clone --depth 1 --branch v0.6.0 https://github.com/WhitecastlePT/whitecastle-ai.git whitecastle-ai; if ($LASTEXITCODE -eq 0) { .\whitecastle-ai\start.cmd }
+```
+
+Linux and WSL2
+
+```bash
+git clone --depth 1 --branch v0.6.0 https://github.com/WhitecastlePT/whitecastle-ai.git whitecastle-ai && bash ./whitecastle-ai/start.sh
+```
+
+The launcher checks Node.js before loading the CLI. If the check fails,
+obtain a stable Node.js 22 or newer with npm from the
+[Node.js download page](https://nodejs.org/en/download) for your system.
+In WSL2 use the Linux distribution's own runtime. Reopen the terminal,
+check `node --version` and retry the launcher from the source folder.
+If several versions exist, check PATH order. No launcher downloads a
+runtime, changes PATH or requires administrator privileges.
+
+The notebook works without npm. If npm is missing, unsupported or fails
+its version check, repair it through the matching Node.js distribution
+before using npm packages. Reopen the terminal and review the command
+shown by `node cli.js doctor --versions npm` before approving a check.
+
+First interactive launch asks for preferences and previews the selected
+tools. Later launches show the dashboard. With CI set or redirected input
+or output, the CLI shows status without creating a profile. To work in
+another folder, invoke `node /absolute/path/to/cli.js` there. For example,
+run `node /absolute/path/to/cli.js init demo` in your project once.
+
+## Preview and apply a saved profile
+
+The 0.6.0 build shows a read-only plan after interactive setup
+or configuration. To repeat the preview without saving preferences, run
+`wcai install --profile --dry-run`. From the checkout, use
+`node cli.js install --profile --dry-run`.
+
+The preview uses the saved integration list, including any edits to the
+profile defaults. An empty list produces no proposed installations. With
+no list, including older name-only profiles, run `wcai setup` to choose
+integrations. Unknown IDs are skipped. npm and Windows WSL are detection-only
+entries. A selected tool may also need a manager such as npm.
+
+The preview reports detected files and proposed commands for missing tools.
+It does not check versions or launch anything. Manager paths can include
+your home directory. Keep the output private.
+
+To install missing tools, run `wcai install --profile --apply` in a terminal.
+WCAI reads the current selection again. Review the required managers and
+the commands for selected integrations before approving. Only the displayed
+actions with available managers can run. Enter, refusal, EOF, CI or redirected
+input cannot approve the plan. Profile mode requires exactly one of
+`--dry-run`, `--check-sources` or `--apply`. A tool name or `missing` cannot be combined with it.
+
+An incomplete plan returns a nonzero status on apply, even if some tools
+were installed. Check unsupported entries and missing managers manually.
+If a manager fails, execution stops. After resolving the cause, refresh
+PATH and preview again. A new approved run skips detected tools. A supported
+launcher is required for verification. A separate version check can help
+identify incompatible installations. WCAI never upgrades them in this flow.
+
+## Check sources before installing
+
+Run `wcai install --profile --check-sources` to review the package queries
+for missing selections. Check the executable paths and package IDs in
+the terminal. Approval runs those queries once. It grants no permission
+to install anything. Refusal, EOF, CI or redirected streams prevent queries.
+An empty selection or a profile with all tools detected needs no query.
+
+| Manager | Evidence from a successful query |
+| --- | --- |
+| WinGet | Exact package ID in the listing from the winget source |
+| npm | Expected package name and version from `npm view` |
+| APT | Candidate in the local `apt-cache policy` output, which may be stale |
+| [Flatpak](https://docs.flatpak.org/en/latest/flatpak-command-reference.html) | App reference from the user's Flathub remote |
+| [Homebrew](https://docs.brew.sh/Manpage) | Matching formula with a stable version |
+
+Managers may use their own configuration, credentials, network and
+caches. WCAI does not refresh APT indexes or accept source agreements.
+A listing cannot establish current connectivity, permissions, package
+integrity or installability. Review the manager and source configuration
+if a result is unknown. A failed or unrecognized query, missing candidate,
+incomplete plan or declined prompt returns a nonzero status. Independent
+queries continue after individual failures. Installation always requires
+its own fresh plan and approval.
+
+## All tools or one named tool
+
 `wcai install --dry-run` reports local evidence, fixed commands and manager
 availability. `wcai install` and `wcai install missing` consider all nine tools.
 Choose one with `wcai install codex` or preview it with
@@ -8,10 +112,50 @@ Choose one with `wcai install codex` or preview it with
 The dashboard's missing list covers the same nine tools. A detected file
 is evidence of an installation. An available command has a supported launch
 path. Neither proves the tool is operational. A broken shim, a disabled
-alias or a missing login can still prevent use. Diagnostics and dry runs
-never launch tools to check their health.
+alias or a missing login can still prevent use. Setup, plain `doctor` and
+installation previews never launch tools to check their health.
+
+## Check installed versions
+
+Use `wcai doctor --versions` for the saved list or specify one tool, for
+example `wcai doctor --versions git`. The running Node.js version is checked
+against the package requirement without starting another process. Review
+the exact commands on stderr. Only an affirmative terminal response starts
+the listed checks. CI and redirected streams cannot approve them.
+
+Supported checks cover Git, GitHub CLI, npm, Codex, Claude Code, Gemini CLI,
+Python, Docker and Windows WinGet where a supported launcher exists. Obsidian,
+Ollama and WSL remain detection-only. A missing command, failure or unfamiliar
+banner supplies no version. Matching a [provider reference](PROVIDERS.md)
+only identifies a previously checked CLI version. Both Python installation
+recipes target Python 3. Python 2 needs manual attention. Future Python
+majors have unknown profile compatibility.
+
+Use `wcai doctor --versions git --min 2.40.0` to compare a named tool to
+your own minimum. Supply three numeric fields. The comparison ignores the
+Git for Windows build suffix. The result is informational, applies once
+and never authorizes or triggers an upgrade. Without a known requirement,
+compatibility stays unknown. Authentication, update availability and model
+readiness remain unchecked.
+
+Read the result in stages. A detected file may have no supported launcher.
+A supported launcher can still fail its check. `CLI responded` means that
+the approved version command succeeded with a recognized banner. A failed
+command or unfamiliar banner leaves the runtime unverified. Check the
+installation and PATH before retrying. Verify sign-in through the native
+tool separately. This check neither tests model access nor contacts the
+Docker daemon on purpose. Native tools may have their own network behavior.
 
 ### Windows discovery
+
+After WinGet finishes, the installing terminal can still have its old
+PATH. WCAI also checks the standard per-user Ollama and Python 3.13 folders
+under LocalAppData and the Docker Desktop CLI under Program Files. Each
+fallback applies only to its own tool. The npm launcher for Gemini CLI must
+have the expected adjacent `@google/gemini-cli/bundle/gemini.js` entry.
+If verification fails, reopen PowerShell and repeat
+`node cli.js install --profile --dry-run` from the source directory.
+Review the remaining packages before approving another run.
 
 WCAI searches absolute local PATH entries in order, then checks
 `%LOCALAPPDATA%\Microsoft\WindowsApps`. Quoted directories and mixed-case

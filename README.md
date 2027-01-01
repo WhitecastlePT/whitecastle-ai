@@ -1,6 +1,6 @@
 # Whitecastle AI
 
-Whitecastle AI 0.5.0 keeps your identity, project notes and reviewed handoffs on your computer. Start Codex or Claude Code from the current directory and choose what background to share. All notebook commands work offline without a provider or Obsidian.
+Whitecastle AI keeps your identity, project notes and reviewed handoffs on your computer. Start Codex or Claude Code from the current directory and choose what background to share. All notebook commands work offline without a provider or Obsidian.
 
 See the [architecture diagram in the repository](https://github.com/WhitecastlePT/whitecastle-ai/blob/main/architecture.png) or open `architecture.png` in your checkout for the matching revision.
 
@@ -8,8 +8,15 @@ See the [architecture diagram in the repository](https://github.com/WhitecastleP
 
 See the [command cheat sheet](https://github.com/WhitecastlePT/whitecastle-ai/blob/main/CHEATSHEET.md) for Bash and PowerShell examples.
 
-Use Node.js 22 or newer. The npm package is private and intended for local
-installation from a checkout. Run these commands in Bash or PowerShell.
+From the [0.6.0 source](https://github.com/WhitecastlePT/whitecastle-ai/releases/tag/v0.6.0), run `.\start.cmd`
+on Windows or `bash ./start.sh` on Linux and WSL2. If Node.js 22+ is
+missing, follow the recovery instructions and repeat the same command.
+With Node.js available, first launch starts guided setup in a terminal.
+Later launches open the dashboard. No npm or global install is needed.
+See [first launch and recovery](docs/INSTALL.md) for a new computer.
+
+The npm package is private. For optional global commands from a checkout
+with Node.js 22+ and npm, run the following in Bash or PowerShell.
 
 ```powershell
 npm test
@@ -38,19 +45,43 @@ Codex and Docker, Researcher for Obsidian, Python and Ollama, Full for every
 listed tool or Custom for your own list. Override any list with comma-separated
 IDs or `none`. For automation, use explicit flags.
 
+Interactive setup shows a read-only plan
+for the integrations you chose. Repeat it with `wcai install --profile --dry-run`.
+An empty selection stays empty. The standalone `wcai install --dry-run`
+still checks all nine tools. Neither preview runs a package manager.
+Optionally run `wcai install --profile --check-sources` to review and
+approve metadata queries for missing selections. Managers may use the
+network. A listing does not guarantee a successful installation.
+When ready to install, use `wcai install --profile --apply`. Review the
+fresh plan and confirm in the terminal. Detected tools are skipped.
+If a Windows installer succeeds but detection fails, reopen PowerShell
+and check the [Windows discovery notes](docs/INSTALL.md) before retrying.
+
 ```sh
 wcai setup --non-interactive --profile developer --integrations git,codex --language en
+wcai install --profile --dry-run
 wcai doctor
 wcai providers
 wcai provider detect
+wcai provider detect --json
 wcai provider use codex
 wcai provider status
 ```
 
+Provider inspection supports [versioned JSON](docs/PROVIDERS.md) without
+starting a provider. It reports supported input transports and discovery.
 Doctor reports platform, free memory, Node.js and available command files,
 then checks registered vaults. CLI detection cannot confirm login or runtime
 health. Use `wcai install --dry-run` to check package manager options.
 See [providers](docs/PROVIDERS.md) and [installation](docs/INSTALL.md).
+
+Run `wcai doctor --versions` for saved integrations
+or `wcai doctor --versions git` for one tool. Review the resolved commands
+before approving any launch. WCAI checks the running Node.js version against
+its package requirement. To check a requirement of your own, use
+`wcai doctor --versions git --min 2.40.0`. The minimum applies to that
+invocation only. A recognized response confirms that the CLI answered.
+Authentication, model readiness and Docker daemon status remain unchecked.
 
 English is the default. For example, `pt-PT` asks assistants to respond in European Portuguese. Commands, terminal messages and shared templates stay in English. Changing language affects future context and newly generated instructions. To change an existing vault, edit the response preference in its AGENTS.md, CLAUDE.md and agent files.
 
@@ -67,6 +98,10 @@ wcai memory add "CSV exports must preserve accents."
 wcai session "CSV export implemented. Next, test accented names."
 wcai vault
 ```
+
+If registration stops midway, check [recovery instructions](docs/SECURITY.md)
+before repeating `wcai init demo` in the same project folder. Preserve
+the vault and private state. A retry can finish a matching pending registration.
 
 Optionally open the printed folder as an Obsidian vault once. Use `wcai vault open`
 to request it again. Edit Project.md in the vault to describe the actual task.
@@ -127,7 +162,7 @@ Search includes personal notes and the current project by default. Use `--all` f
 
 - Each OS user has a profile, registry and personal notes under `~/.whitecastle-ai`.
 - Project notes and assistant instructions live in `~/WhitecastleWorkspaces/<id>`. Keep these folders outside public repositories. Notes are plain text.
-- Only `chat` and `ask` start AI providers. External assistants and sync tools may transmit data according to their settings. Review notes before sharing.
+- `chat` and `ask` start model sessions or requests. Approved version checks can also start native CLIs with `--version`. External tools may transmit data according to their settings. Review notes before sharing.
 - `install` can start package managers after approval. `vault open` starts a desktop launcher. WCAI cannot verify that Obsidian received the request.
 - Stack detection uses filenames and extensions. Add custom mappings in `~/.whitecastle-ai/stack.json` using the format of [stack.json](stack.json). Any programming language can use handoffs.
 - Older vaults keep their existing files and instructions. The CLI can search their original notes and sessions. Full structure validation applies to new vaults.

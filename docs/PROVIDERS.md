@@ -12,7 +12,7 @@ through the provider's own CLI before using WCAI.
 | gemini, ollama | CLI discovery only | Planned |
 | openai-compatible, local | Preference only | Planned |
 
-For 0.5.0, local help was verified on Windows 11 on 2027-01-01 with
+For 0.6.0, local help was verified on Windows 11 on 2027-01-01 with
 Codex CLI 0.180.0 and Claude Code 2.1.358. Recheck
 `codex --help`, `codex exec --help` and `claude --help` before each release
 and after upgrades. Record the date, platform and versions in acceptance notes.
@@ -97,14 +97,54 @@ directory, including paths resolving to it. Windows also skips UNC and
 drive-relative entries. PATHEXT controls filename discovery. An unsupported
 script can be detected while a later native launcher remains available.
 Windows execution accepts .exe and .com files and known adjacent npm entry
-points for Codex, Claude and npm. It never evaluates shim scripts.
+points for Codex, Claude, Gemini CLI and npm. It never evaluates shim scripts.
+Gemini CLI supports discovery and approved version checks only.
 On WSL use Linux-native tools inside the distribution. GUI-only installs
 may be missed. Empty WindowsApps Python aliases are ignored.
 
-A registry entry exposes a name, optional tool ID and optional
-`prepare(mode)`. Preparation checks availability without sending data and
-returns a launcher accepting `{question, background}` after consent. A
-launcher returns a numeric exit status. Add synthetic success, cancellation,
-failure and isolation tests for each adapter. Never parse credentials or
-silently change endpoints. Capabilities, structured results and a shared
-cancellation interface are [planned for 0.6.0](../ROADMAP.md).
+The packaged `launchers.json` declares names, tools, adapter IDs and
+relative npm entry points. Validation restricts these to supported tools
+and package layouts. Native arguments stay in the built-in adapters.
+
+### Provider inspection schema v1
+
+Append `--json` to `wcai provider list`, `detect` or `status`.
+List skips filesystem checks. Detect inspects all entries. Status inspects
+only the preferred provider and returns an empty list if no entry matches.
+Each command writes one JSON object. No paths or credentials are included.
+
+| Field | Type and allowed values |
+| --- | --- |
+| schemaVersion | Integer 1 |
+| preferred | Provider ID string or null |
+| authentication | String `unchecked` |
+| providers | Array of objects with the five fields below |
+| providers[].id | Provider ID string |
+| providers[].name | Display name string |
+| providers[].discovery | `unchecked`, `unsupported`, `missing`, `unsupported-launcher` or `available` |
+| providers[].ask | `stdin` or null for unsupported requests |
+| providers[].chat | Shared background transport `argument`, `stdin` or null for unsupported chat |
+
+### Internal request contract
+
+`request(mode, args, profile, context, options)` returns a promise. It
+resolves with provider, mode, status, exitCode, transport, inputBytes and
+contextBytes. Status is completed, failed, cancelled, denied or timeout.
+Transport is terminal, argument, stdin or none. Counts measure UTF-8 bytes
+of the initial payload and the included context. They exclude later terminal
+input, native output and service traffic. Invalid requests, unavailable
+launchers and startup errors throw. The CLI passes native output through.
+
+An optional synchronous `authorize` callback must return true for each
+requested action. It receives a frozen provider, mode, action and resource
+record. Launch uses the resolved entry point and sharing uses `global`
+or `project:<id>`. The preference command uses `set-preference` on
+`profile.provider`. A callback can veto an action. Sharing still requires
+the original per-call opt-in. The callback never receives the payload.
+
+An optional AbortSignal cancels a pending confirmation or stops the
+direct child and returns 130. The interactive CLI leaves keyboard Ctrl+C
+to foreground chat. Programmatic cancellation sends SIGTERM to chat and
+SIGINT to ask, with a two-second grace period. A native exit of 124 is
+reported as failure unless WCAI actually triggered the deadline. After
+launch, cancellation cannot recall transferred data.

@@ -1,6 +1,6 @@
 {
   "name": "whitecastle-ai",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "repository": {
     "type": "git",
@@ -13,16 +13,23 @@
     "whitecastle-ai": "cli.js"
   },
   "files": [
+    "start.cmd",
+    "start.sh",
     "cli.js",
     "projects.js",
+    "storage.js",
+    "vault-core.js",
     "setup.js",
     "providers.js",
+    "launchers.js",
+    "launchers.json",
     "execution.js",
     "context.js",
     "redaction.js",
     "workspace.js",
     "install.js",
     "diagnostics.js",
+    "versions.js",
     "migrate.js",
     "vault.js",
     "catalog.json",

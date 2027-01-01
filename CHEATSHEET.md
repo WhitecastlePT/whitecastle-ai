@@ -1,8 +1,12 @@
 # wcai cheat sheet
 
-Quick reference for Whitecastle AI 0.5.0 · Linux and WSL2 (Bash) and Windows (PowerShell) · Node.js 22+
+Quick reference for Whitecastle AI 0.6.0 · Linux and WSL2 (Bash) and Windows (PowerShell) · Node.js 22+
 
-Use either `wcai` or `whitecastle-ai`. Run the first two commands in the cloned repository. Then switch to your own project directory.
+For first launch from the extracted source use `.\start.cmd` on Windows
+or `bash ./start.sh` on Linux and WSL2. Without a global install, use
+`node /path/to/whitecastle-ai/cli.js` in place of `wcai` from your project.
+
+The optional global install provides both `wcai` and `whitecastle-ai`. Run the first two commands in the cloned repository. Then switch to your own project directory.
 
 ## Linux · Bash
 
@@ -45,16 +49,19 @@ wcai configure --non-interactive --name "Demo" --language en --profile custom --
 wcai providers
 wcai provider list
 wcai provider detect
+wcai provider detect --json
 wcai provider use ollama
 wcai provider status
 ~~~
 
+Use `--json` with provider list, detect or status for a passive report.
 Provider selection saves a preference. Only Codex and Claude Code support
 execution. See [provider IDs](docs/PROVIDERS.md).
 Use `--name` when combining a display name with setup flags. If another
 writer changes the profile during setup, retry with the updated defaults.
 To manage WCAI itself, run `node cli.js init whitecastle-ai` once from the
-repository root. Follow [development session recovery](docs/DEVELOPMENT.md)
+repository root. For interrupted registration follow [storage recovery](docs/SECURITY.md)
+before retrying from the same directory. Follow [development session recovery](docs/DEVELOPMENT.md)
 when returning to the checkout with Codex or Claude Code.
 
 ## Chat, ask and continue
@@ -97,6 +104,13 @@ Claude print mode skips workspace trust prompts. Review [security](docs/SECURITY
 
 ## Local tools
 
+Use `wcai install --profile --dry-run` to preview only the saved selection.
+Use `wcai install --profile --check-sources` to approve metadata queries
+for missing selections. Managers may access the network.
+Use `wcai install --profile --apply` to review and approve the current plan.
+On Windows, reopen PowerShell after installation to refresh PATH.
+The dashboard and the first two commands below cover the entire catalog.
+
 ~~~sh
 wcai install --dry-run
 wcai install missing --dry-run
@@ -106,7 +120,8 @@ wcai vault status
 wcai vault open
 ~~~
 
-Omit `--dry-run` to request installation with terminal approval.
+For all tools or one named tool, omit `--dry-run` to request installation
+with terminal approval.
 See [installation](docs/INSTALL.md). Register the folder once in Obsidian.
 On Windows, exit code 0 confirms URI dispatch. Check the vault window
 yourself. If it does not appear, open the folder printed by
@@ -134,6 +149,9 @@ to specify both.
 | `wcai resume` | Project | Read the latest handoff |
 | `wcai resume demo` | Anywhere | Resume by ID |
 | `wcai doctor` | Anywhere | Inspect environment, tools, paths and vault structure |
+| `wcai doctor --versions` | Terminal | Review and approve version checks for saved integrations |
+| `wcai doctor --versions git` | Terminal | Check one tool without changing the saved selection |
+| `wcai doctor --versions git --min 2.40.0` | Terminal | Compare against an example minimum for this check only |
 | `wcai legacy plan demo` | Anywhere | Preview vault files without writing |
 | `wcai --help` or `wcai --version` | Anywhere | Show help or version |
 

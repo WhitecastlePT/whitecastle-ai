@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.6.0 · 2027-01-01
+
+- Recognize the Gemini CLI npm bundle and standard Windows installation
+  paths for Ollama, Docker Desktop and Python 3.13 before PATH refresh.
+
+- Validate packaged provider and npm launcher data. Add versioned JSON
+  for passive provider inspection while keeping native request output.
+- Share provider action and resource checks, structured request results
+  and AbortSignal cancellation across Codex and Claude Code.
+- Share storage checks, locks and atomic writes with the legacy vault
+  command. Stage vaults and resume matching interrupted registrations.
+- Check package listings for missing profile tools with a separate
+  terminal confirmation. Identify APT results as local cache evidence.
+- Start a source copy with `start.cmd` or `bash ./start.sh`. Explain how
+  to recover missing Node.js and keep local setup usable without npm.
+- Keep the existing profile file when setup repeats the same choices.
+- Distinguish launcher discovery, failed CLI checks and recognized version
+  responses. Report unchecked authentication, models and Docker service.
+- Apply the saved profile plan with explicit terminal approval. Show the
+  required managers, verify launchers and skip detected tools on retry.
+- Compare a named tool with a one-time numeric minimum and flag Python
+  versions below the Python 3 target for manual review.
+- Add opt-in version checks for saved integrations or a single tool. Compare
+  the running Node.js version with the declared package requirement.
+- Preview saved integrations with `wcai install --profile --dry-run` or
+  during interactive setup. The preview respects overrides and empty lists.
+  Existing single-tool and all-tools installation commands are unchanged.
+
+Windows 11 acceptance used an existing installation. The Full profile
+installed four missing tools and a repeat run made no changes. Docker
+Engine and the Ollama API responded. Fresh-machine setup was skipped.
+No model download or live inference was part of this acceptance run.
+
 ## 0.5.0 · 2027-01-01
 
 - Documented the [architectural vision](docs/VISION.md), component maturity
