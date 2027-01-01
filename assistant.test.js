@@ -6,7 +6,7 @@ import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { recipe } from './install.js';
-import { nodeCompatibility, parseVersion } from './versions.js';
+import { nodeCompatibility, parseVersion, toolCompatibility } from './versions.js';
 import { windowsObsidianUri } from './workspace.js';
 import { testEnv } from './fixtures.js';
 
@@ -450,7 +450,28 @@ test('profile dry runs use the saved choices for all five profiles', t => {
   assert.match(run('install','git','--dry-run'),/^git /m);
 });
 
-test('profile mode never starts a manager, even with terminal approval', t => {
+test('tool requirements compare numeric releases without treating reference versions as minimums', t => {
+  assert.match(toolCompatibility('python','2.7.18'),/incompatible.*manual/);
+  assert.match(toolCompatibility('python','3.11.4'),/matches Python 3/);
+  assert.equal(toolCompatibility('python','4.0.0'),'compatibility unknown');
+  assert.equal(toolCompatibility('codex','0.179.0'),'compatibility unknown');
+  assert.match(toolCompatibility('git','2.40.1.windows.2','2.40.1'),/meets minimum/);
+  assert.match(toolCompatibility('git','2.10.0','2.9.9'),/meets minimum/);
+  assert.match(toolCompatibility('git','2.9.12','2.10.0'),/below minimum/);
+  assert.match(toolCompatibility('git','3.0.0','2.99.99'),/meets minimum/);
+  assert.equal(toolCompatibility('git','2.40.1-rc.1','2.40.1'),'compatibility unknown');
+  const {invoke,mock} = fixture(t);
+  mock('npm','console.log(process.argv.slice(2).join() === "--version" ? "10.1.0" : "bad")');
+  const check = ['doctor','--versions','npm','--min'];
+  const tty = {tty:true,input:'y\n'};
+  for (const bad of ['10','10.1.0-beta','--help','1.2.3.4']) {
+    assert.match(invoke([...check,bad],{...tty,code:1}).stderr,/Use wcai doctor/);
+  }
+  assert.match(invoke([...check,'10.1.1'],tty).stdout,/10\.1\.0 .*below minimum 10\.1\.1.*manual/);
+  assert.match(invoke([...check,'10.1.0'],tty).stdout,/meets minimum 10\.1\.0/);
+});
+
+test('profile preview and invalid flag combinations never start a manager', t => {
   const {run,invoke,home,mock,bin} = fixture(t);
   const marker = path.join(home,'started');
   mock('npm','require("fs").writeFileSync('+JSON.stringify(marker)+',"ran");');
@@ -462,10 +483,81 @@ test('profile mode never starts a manager, even with terminal approval', t => {
   assert.doesNotMatch(result.stdout,/git · /);
   assert.match(result.stdout,/codex · npm install /);
   assert.equal(result.stderr,'');
-  for (const args of [['--profile'],['--profile','git','--dry-run'],['missing','--profile']]) {
+  for (const args of [['--profile'],['--profile','git','--dry-run'],['missing','--profile'],
+      ['--profile','git','--apply'],['--profile','--apply','--dry-run'],['--profile','--apply','--apply']]) {
     assert.match(invoke(['install',...args],{...options,code:1}).stderr,/--profile --dry-run/);
   }
   assert.equal(fs.existsSync(marker),false);
+});
+
+test('profile apply requires consent for the displayed selection and skips completed work', t => {
+  const {run,invoke,home,bin,mock} = fixture(t);
+  const log = path.join(home,'commands');
+  const installed = path.join(bin,windows?'codex.exe':'codex');
+  const args = ['install','--profile','--apply'];
+  const tty = {tty:true,input:'yes\n'};
+  mock('npm',[
+    'const fs=require("fs");',
+    'fs.appendFileSync('+JSON.stringify(log)+',JSON.stringify(process.argv.slice(2))+"\\n");',
+    'fs.writeFileSync('+JSON.stringify(installed)+',"fixture",{mode:0o700});'
+  ].join('\n'));
+  assert.match(invoke(args,tty).stdout,/No integrations selected/);
+  run('configure','--profile','developer','--integrations','codex');
+  const file = path.join(home,'.whitecastle-ai','profile.json');
+  const saved = fs.readFileSync(file,'utf8');
+  const preview = run('install','--profile','--dry-run').split('Preview only.')[0];
+  assert.match(preview,/Required manager: npm /);
+  assert.doesNotMatch(preview,/^(git|docker|gh|gemini) /m);
+  for (const options of [{input:'y\n'},{tty:true,input:'n\n'},{tty:true,input:'\n'},{tty:true,input:''}]) {
+    const result = invoke(args,{...options,code:1});
+    assert.equal(result.stdout,preview);
+    assert.match(result.stderr,/No changes made/);
+  }
+  assert.ok(!fs.existsSync(log));
+  const result = invoke(args,tty);
+  assert.ok(result.stdout.startsWith(preview));
+  assert.match(result.stdout,/codex verified/);
+  assert.match(invoke(args).stdout,/codex already detected/);
+  assert.deepEqual(JSON.parse(fs.readFileSync(log,'utf8')),recipe('codex',process.platform).slice(1));
+  assert.equal(fs.readFileSync(file,'utf8'),saved);
+});
+
+test('profile retry after a manager failure runs only the remaining packages', t => {
+  const {run,invoke,home,bin,mock} = fixture(t);
+  const log = path.join(home,'attempts');
+  const args = ['install','--profile','--apply'];
+  const tty = {tty:true,input:'y\n'};
+  run('configure','--integrations','codex,gemini');
+  assert.match(invoke(args,{...tty,code:1}).stdout,/manager unavailable/);
+  const calls = () => fs.readFileSync(log,'utf8').trim().split('\n');
+  const manager = [
+    'const fs=require("fs");',
+    'const id=process.argv.at(-1)==="@openai/codex"?"codex":"gemini";',
+    'fs.appendFileSync('+JSON.stringify(log)+',id+"\\n");',
+    'const dest=require("path").join('+JSON.stringify(bin)+',id+(process.platform==="win32"?".exe":""));'
+  ].join('\n');
+  mock('npm',manager+'if(id==="gemini") process.exit(17); fs.writeFileSync(dest,"fixture",{mode:0o700});');
+  assert.match(invoke(args,{...tty,code:17}).stderr,/failed for gemini/);
+  assert.deepEqual(calls(),['codex','gemini']);
+  mock('npm',manager+'fs.writeFileSync(dest,"fixture",{mode:0o700});');
+  assert.match(invoke(args,tty).stdout,/gemini verified/);
+  assert.deepEqual(calls(),['codex','gemini','gemini']);
+  assert.equal(invoke(args).stderr,'');
+});
+
+test('profile apply never expands an absent or unsupported selection', t => {
+  const {invoke,home,mock} = fixture(t);
+  const file = path.join(home,'.whitecastle-ai','profile.json');
+  const args = ['install','--profile','--apply'];
+  const options = {tty:true,input:'y\n',code:1};
+  mock('npm','process.exit(42)');
+  fs.unlinkSync(file);
+  assert.match(invoke(args,options).stderr,/wcai setup/);
+  fs.writeFileSync(file,JSON.stringify({name:'Demo',integrations:['unknown-tool']}));
+  const result = invoke(args,options);
+  assert.match(result.stdout,/unsupported integration/);
+  assert.doesNotMatch(result.stdout,/npm install/);
+  assert.equal(result.stderr,'');
 });
 
 test('profile preview distinguishes absent, legacy and unknown selections', t => {

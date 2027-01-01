@@ -1,6 +1,6 @@
 # Assisted installation
 
-## Preview a saved profile
+## Preview and apply a saved profile
 
 The 0.6.0 development build shows a read-only plan after interactive setup
 or configuration. To repeat the preview without saving preferences, run
@@ -15,8 +15,21 @@ entries. A selected tool may also need a manager such as npm.
 
 The preview reports detected files and proposed commands for missing tools.
 It does not check versions or launch anything. Manager paths can include
-your home directory. Keep the output private. The `--profile` option requires
-`--dry-run` and cannot be combined with a tool name or `missing`.
+your home directory. Keep the output private.
+
+To install missing tools, run `wcai install --profile --apply` in a terminal.
+WCAI reads the current selection again. Review the required managers and
+the commands for selected integrations before approving. Only the displayed
+actions with available managers can run. Enter, refusal, EOF, CI or redirected
+input cannot approve the plan. Profile mode requires exactly one of
+`--dry-run` and `--apply`. A tool name or `missing` cannot be combined with it.
+
+An incomplete plan returns a nonzero status on apply, even if some tools
+were installed. Check unsupported entries and missing managers manually.
+If a manager fails, execution stops. After resolving the cause, refresh
+PATH and preview again. A new approved run skips detected tools. A supported
+launcher is required for verification. A separate version check can help
+identify incompatible installations. WCAI never upgrades them in this flow.
 
 ## All tools or one named tool
 
@@ -43,8 +56,16 @@ Supported checks cover Git, GitHub CLI, npm, Codex, Claude Code, Gemini CLI,
 Python, Docker and Windows WinGet where a supported launcher exists. Obsidian,
 Ollama and WSL remain detection-only. A missing command, failure or unfamiliar
 banner supplies no version. Matching a [provider reference](PROVIDERS.md)
-only identifies a previously checked CLI version. Other tool compatibility,
-authentication, available updates and model readiness remain unchecked.
+only identifies a previously checked CLI version. Both Python installation
+recipes target Python 3. Python 2 needs manual attention. Future Python
+majors have unknown profile compatibility.
+
+Use `wcai doctor --versions git --min 2.40.0` to compare a named tool to
+your own minimum. Supply three numeric fields. The comparison ignores the
+Git for Windows build suffix. The result is informational, applies once
+and never authorizes or triggers an upgrade. Without a known requirement,
+compatibility stays unknown. Authentication, update availability and model
+readiness remain unchecked.
 
 ### Windows discovery
 

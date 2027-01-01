@@ -23,8 +23,8 @@ and dashed gold for planned work.
 | providers.js | Provider registry, adapter preparation, preference and per-call authorization |
 | execution.js | Terminal dialogue, command lookup and shell-free process I/O |
 | diagnostics.js | Passive PATH, PATHEXT, alias and npm entry checks, terminal color policy and platform information |
-| versions.js | Node.js requirement comparison and terminal-approved version probes using resolved launchers |
-| install.js | Shared plan display, read-only profile preview, fixed installation recipes, approval and post-install detection |
+| versions.js | Node.js and tool requirements, one-time minimums and terminal-approved version probes |
+| install.js | Profile and catalog plans, fixed installation recipes, terminal approval and post-install detection |
 | migrate.js | Discover, preview and stage reviewed snapshots with manifests and content checks |
 
 ## Request flow
@@ -55,8 +55,9 @@ check and post-install verification each start a new lookup.
 
 Interactive setup passes the saved selections to the same preview used by
 `install --profile --dry-run`. Only known integrations enter discovery.
-The profile preview returns before confirmation or execution. Single-tool
-and all-tools installations keep their separate approval step.
+The preview returns before confirmation or execution. Profile apply builds
+a fresh plan and passes its displayed commands to the same approval and
+execution path as single-tool and all-tools installations.
 
 `vault open` resolves a registered WCAI folder and checks `Project.md`.
 Windows uses the vault name only when Obsidian's local list confirms a

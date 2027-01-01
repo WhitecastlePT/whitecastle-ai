@@ -43,11 +43,13 @@ wcai context [preview|explain] [query]   Preview background or explain ranking
 wcai dashboard [--no-color] [--ascii]    Show local project and provider status
 wcai install [missing|tool] [--dry-run]  Plan or approve installation
 wcai install --profile --dry-run         Preview saved integrations only
+wcai install --profile --apply           Review and approve the profile plan
 wcai setup "Name"                        Set your local display name
 wcai language <en|pt-PT|...>             Set the assistant response language
 wcai init [short-name]                   Register this folder and create a vault
 wcai projects | status | doctor          Inspect local state
 wcai doctor --versions [tool]            Check profile or tool versions
+  --min X.Y.Z                            Compare a named tool to your minimum
 wcai session "summary"                   Save a handoff
 wcai session save "summary"              Save a reviewed handoff
 wcai session list | show [filename]      Inspect project handoffs

@@ -98,8 +98,8 @@ Claude print mode skips workspace trust prompts. Review [security](docs/SECURITY
 ## Local tools
 
 Use `wcai install --profile --dry-run` to preview only the saved selection.
-This option requires `--dry-run` and cannot install anything. The dashboard
-and the first two commands below cover the entire installation catalog.
+Use `wcai install --profile --apply` to review and approve the current plan.
+The dashboard and the first two commands below cover the entire catalog.
 
 ~~~sh
 wcai install --dry-run
@@ -141,6 +141,7 @@ to specify both.
 | `wcai doctor` | Anywhere | Inspect environment, tools, paths and vault structure |
 | `wcai doctor --versions` | Terminal | Review and approve version checks for saved integrations |
 | `wcai doctor --versions git` | Terminal | Check one tool without changing the saved selection |
+| `wcai doctor --versions git --min 2.40.0` | Terminal | Compare against an example minimum for this check only |
 | `wcai legacy plan demo` | Anywhere | Preview vault files without writing |
 | `wcai --help` or `wcai --version` | Anywhere | Show help or version |
 

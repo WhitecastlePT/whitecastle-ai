@@ -2,6 +2,10 @@
 
 ## 0.6.0 · Unreleased
 
+- Apply the saved profile plan with explicit terminal approval. Show the
+  required managers, verify launchers and skip detected tools on retry.
+- Compare a named tool with a one-time numeric minimum and flag Python
+  versions below the Python 3 target for manual review.
 - Add opt-in version checks for saved integrations or a single tool. Compare
   the running Node.js version with the declared package requirement.
 - Preview saved integrations with `wcai install --profile --dry-run` or

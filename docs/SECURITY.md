@@ -106,6 +106,8 @@ The fixed script checks the `URL Protocol` marker and open command under
 or prove a window appeared. Failures include manual recovery instructions.
 WCAI never retries through Explorer. WSL needs a working Linux desktop handler.
 
-`install` can change the system after explicit terminal approval. Inspect
+`install` can change the system after explicit terminal approval. Profile
+setup, version checks and previews never grant installation permission.
+`install --profile --apply` requests approval for the current plan. Inspect
 the full plan and manager paths. Reject unexpected elevation prompts.
 See [installation](INSTALL.md) for source and verification limits.

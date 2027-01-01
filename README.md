@@ -42,6 +42,8 @@ In the 0.6.0 development build, interactive setup shows a read-only plan
 for the integrations you chose. Repeat it with `wcai install --profile --dry-run`.
 An empty selection stays empty. The standalone `wcai install --dry-run`
 still checks all nine tools. Neither preview runs a package manager.
+When ready to install, use `wcai install --profile --apply`. Review the
+fresh plan and confirm in the terminal. Detected tools are skipped.
 
 ```sh
 wcai setup --non-interactive --profile developer --integrations git,codex --language en
@@ -61,7 +63,9 @@ See [providers](docs/PROVIDERS.md) and [installation](docs/INSTALL.md).
 In the development build, run `wcai doctor --versions` for saved integrations
 or `wcai doctor --versions git` for one tool. Review the resolved commands
 before approving any launch. WCAI checks the running Node.js version against
-its package requirement. Tool versions alone cannot establish readiness.
+its package requirement. To check a requirement of your own, use
+`wcai doctor --versions git --min 2.40.0`. The minimum applies to that
+invocation only. Tool versions alone cannot establish readiness.
 
 English is the default. For example, `pt-PT` asks assistants to respond in European Portuguese. Commands, terminal messages and shared templates stay in English. Changing language affects future context and newly generated instructions. To change an existing vault, edit the response preference in its AGENTS.md, CLAUDE.md and agent files.
 

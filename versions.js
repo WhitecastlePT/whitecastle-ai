@@ -19,6 +19,7 @@ const banners = {
 
 // Reference versions record the CLI help checks in docs/PROVIDERS.md.
 const references = {codex:'0.180.0', claude:'2.1.358'};
+const triple = /^(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})$/;
 
 export function nodeCompatibility(version, requirement) {
   const minimum = /^>=(\d+)$/.exec(requirement);
@@ -32,7 +33,22 @@ export function parseVersion(id, text) {
   return banners[id].exec(text.trim().split(/\r?\n/,1)[0])?.[1];
 }
 
-function probe(id, [file,...args]) {
+export function toolCompatibility(id, version, minimum) {
+  const core = id === 'git' ? version.replace(/\.windows\.\d+$/,'') : version;
+  if (!triple.test(core) || (minimum !== undefined && !triple.test(minimum))) return 'compatibility unknown';
+  const current = core.split('.').map(Number);
+  if (id === 'python' && current[0] < 3) return 'incompatible with Python 3 profile, review manually';
+  if (minimum !== undefined) {
+    const required = minimum.split('.').map(Number);
+    const i = current.findIndex((part,index) => part !== required[index]);
+    if (i !== -1 && current[i] < required[i]) return 'below minimum ' + minimum + ', review manually';
+    return 'meets minimum ' + minimum;
+  }
+  if (id === 'python' && current[0] === 3) return 'matches Python 3 profile';
+  return version === references[id] ? 'matches adapter reference' : 'compatibility unknown';
+}
+
+function probe(id, [file,...args], minimum) {
   return new Promise(resolve => {
     const child = execFile(file,args,{
       shell:false, windowsHide:true, cwd:os.homedir(), timeout:5000,
@@ -43,8 +59,7 @@ function probe(id, [file,...args]) {
       if (error) return resolve('version unknown (probe failed)');
       const version = parseVersion(id,stdout);
       if (!version) return resolve('version unknown (unexpected output)');
-      const match = version === references[id];
-      resolve(version + (match ? ' (matches adapter reference)' : ' (compatibility unknown)'));
+      resolve(version + ' (' + toolCompatibility(id,version,minimum) + ')');
     });
     child.stdin?.end();
   });
@@ -52,10 +67,12 @@ function probe(id, [file,...args]) {
 
 export async function checkVersions(args, integrations, requirement) {
   const known = id => Object.hasOwn(tools,id) || Object.hasOwn(banners,id);
-  if (args.length > 1 || (args.length && !known(args[0]))) {
-    throw Error('Use wcai doctor --versions [tool]');
+  const [target,option,minimum] = args;
+  if ((args.length && !known(target)) || (args.length > 1 &&
+      (args.length !== 3 || option !== '--min' || !triple.test(minimum) || !Object.hasOwn(banners,target)))) {
+    throw Error('Use wcai doctor --versions [tool [--min X.Y.Z]]');
   }
-  const ids = [...new Set(args.length ? args : integrations)];
+  const ids = target ? [target] : [...new Set(integrations)];
   console.log('Node.js',process.version,'(requires ' + requirement + ')',
     nodeCompatibility(process.version,requirement));
   if (!ids.length) {
@@ -82,5 +99,5 @@ export async function checkVersions(args, integrations, requirement) {
     console.error('Cancelled. No tools started.');
     return process.exitCode ||= 1;
   }
-  for (const [id,command] of pending) console.log(id,await probe(id,command));
+  for (const [id,command] of pending) console.log(id,await probe(id,command,minimum));
 }

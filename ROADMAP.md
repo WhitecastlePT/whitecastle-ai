@@ -31,7 +31,8 @@ without checking their versions. There is no upgrade service.
 The development build previews the saved selection during interactive
 setup and with `wcai install --profile --dry-run`. The examples below
 describe the target behavior. Version checks run separately from setup.
-Applying a profile plan still needs implementation.
+`wcai install --profile --apply` requests terminal approval before starting
+any manager. Real end-to-end installation testing remains deferred.
 
 | Example on the same empty machine | Expected plan after the runtime is ready |
 | --- | --- |
@@ -55,12 +56,14 @@ the tool. Local model execution belongs to 0.8.0.
   five profiles, including overrides and empty selections, in isolated tests.
 - [x] Check the running Node.js requirement and offer terminal-approved
   version checks for supported tools with `wcai doctor --versions`.
-- [ ] Show required prerequisites separately from optional tools. Report
-  tool compatibility, missing managers and unavailable sources. An
-  unknown version stays unknown. Flag incompatible tools for manual action.
-- [ ] Preview the exact packages, sources and manager paths. Declining or
-  cancelling starts no installation. Apply only the approved plan, recheck
-  the result and retry safely after a partial failure.
+- [x] Show required managers separately from selected tools. Flag missing
+  managers and unsupported launchers. Compare Python against the Python 3
+  target and named tools against explicit minimums. Preserve unknown results.
+- [x] Preview fixed recipes and manager paths. Apply only the approved plan,
+  recheck launchers and demonstrate safe retries using synthetic managers.
+- [ ] Check package source availability with consent. Validate the complete
+  flow on clean machines with real packages after implementation is complete
+  and the user explicitly approves the installation test.
 - [ ] Distinguish file presence, a supported launcher, a working runtime,
   authentication and model readiness. Keep passive discovery available.
   Ask before active probes, leave sign-in to the provider and report any

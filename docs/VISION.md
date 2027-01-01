@@ -40,8 +40,10 @@ A minimal installation must keep working without an AI account.
 **0.6.0 development progress.** Interactive setup and
 `wcai install --profile --dry-run` now preview only saved integrations.
 The preview in `install.js` checks for local files and supported launchers.
-Separately, `versions.js` checks the Node.js requirement and offers approved
-version probes. Tool compatibility and applying the plan remain open. An
+`wcai install --profile --apply` requests approval for a fresh plan and
+skips detected tools on retry. Separately, `versions.js` checks Node.js,
+the Python 3 target and user-specified minimums. Other tools can still
+have unknown compatibility. Source availability and readiness remain open. An
 installation decision never authorizes a model request or sharing context.
 
 ## Architecture traceability matrix

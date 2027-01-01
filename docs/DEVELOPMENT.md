@@ -92,6 +92,9 @@ for setup, an explicit empty list stays empty and neither preview launches
 a manager. Check that the standalone preview leaves the profile unchanged.
 For `doctor --versions`, use synthetic launchers to check denial, redirection,
 exact arguments, failed probes and suppression of raw output.
+Check numeric minimums and unknown versions separately. Test profile apply
+with a synthetic manager that fails on the second package. On retry only
+the missing package should run. Never use a real installer in these tests.
 
 ## 0.5.0 acceptance
 
