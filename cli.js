@@ -2,8 +2,11 @@
 import {migrate} from './migrate.js';
 import {inside, checkProject} from './projects.js';
 import {configure, interactive, languageTag, validateProfile} from './setup.js';
-import {report} from './diagnostics.js';
-import {providerCommand} from './providers.js';
+import {report,disableColor} from './diagnostics.js';
+import {providerCommand, execute} from './providers.js';
+import {buildContext} from './context.js';
+import {dashboard, sessionCommand, vaultCommand} from './workspace.js';
+import {install} from './install.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -16,28 +19,45 @@ const cwd=fs.realpathSync('.');
 const state=path.join(home,'.whitecastle-ai');
 const vaults=path.join(home,'WhitecastleWorkspaces');
 const packageDir=path.dirname(fileURLToPath(import.meta.url));
-const [requested, ...args]=process.argv.slice(2);
+const argv=process.argv.slice(2);
+if(argv[0]==='--no-color' || (['dashboard','providers','provider','doctor','vault','install'].includes(argv[0]) &&
+    argv.includes('--no-color')&&(!argv.includes('--')||argv.indexOf('--no-color')<argv.indexOf('--')))){
+ argv.splice(argv.indexOf('--no-color'),1);
+ disableColor();
+}
+const [requested, ...args]=argv;
 const version=JSON.parse(fs.readFileSync(path.join(packageDir,'package.json'),'utf8')).version;
 const help=`Whitecastle AI ${version}
-wcai setup | configure              Choose preferences (supports --non-interactive)
+wcai setup | configure                   Choose preferences (supports --non-interactive)
   --profile minimal|developer|researcher|full|custom
   --name NAME --language TAG --integrations ID,ID|none
-wcai providers | provider list      List provider IDs
-wcai provider detect | status       Check CLI presence or preference
-wcai provider use <id>              Save a local preference
-wcai setup "Name"                   Set your local display name
-wcai language <en|pt-PT|...>        Set the assistant response language
-wcai init [short-name]              Register this folder and create a vault
-wcai projects | status | doctor     Inspect local state
-wcai session "summary"              Save a handoff
-wcai resume [short-name]            Read the latest session
-wcai vault [short-name]             Print the vault path
-wcai memory add "text"              Save a project note
-wcai memory global "text"           Save a personal note
-wcai memory search "text" [--all]   Search local notes
-wcai agents | skills | stack        Inspect catalogs or detect technologies
-wcai migrate [--help]                Discover and review local AI workspaces
-wcai legacy plan demo               Preview vault files`;
+wcai providers | provider list           List provider IDs
+wcai provider detect | status            Check CLI presence or preference
+wcai provider use <id>                   Save a local preference
+wcai switch codex|claude                 Set the preferred provider
+wcai chat [--provider ID]                Start a native interactive session
+wcai ask [--provider ID] [--] question   Send one question
+  --share-context | --no-context         Approve once or omit local context
+wcai context [preview|explain] [query]   Preview background or explain ranking
+wcai dashboard [--no-color] [--ascii]    Show local project and provider status
+wcai install [missing|tool] [--dry-run]  Plan or approve installation
+wcai setup "Name"                        Set your local display name
+wcai language <en|pt-PT|...>             Set the assistant response language
+wcai init [short-name]                   Register this folder and create a vault
+wcai projects | status | doctor          Inspect local state
+wcai session "summary"                   Save a handoff
+wcai session save "summary"              Save a reviewed handoff
+wcai session list | show [filename]      Inspect project handoffs
+wcai session resume [short-name]         Read the latest session
+wcai resume [short-name]                 Read the latest session
+wcai vault [short-name]                  Print the vault path
+wcai vault path|status|open [id]         Inspect or open a project vault
+wcai memory add "text"                   Save a project note
+wcai memory global "text"                Save a personal note
+wcai memory search "text" [--all]        Search local notes
+wcai agents | skills | stack             Inspect catalogs or detect technologies
+wcai migrate [--help]                    Discover and review local AI workspaces
+wcai legacy plan demo                    Preview vault files`;
 function fail(msg){throw Error(msg)}
 function safe(p){
  let st;
@@ -46,8 +66,20 @@ function safe(p){
  return st;
 }
 function dir(p){
- if(!safe(p))fs.mkdirSync(p,{mode:0o700});
+ if(!safe(p)){
+   try{fs.mkdirSync(p,{mode:0o700})}catch(e){if(e.code!=='EEXIST')throw e}
+ }
  if(!safe(p).isDirectory())fail('Invalid directory');
+}
+function withLock(name,write){
+ dir(state);
+ const lock=path.join(state,name+'.lock');
+ try{fs.mkdirSync(lock,{mode:0o700})}catch(e){
+   if(e.code!=='EEXIST')throw e;
+   fail('State locked by '+name+'.lock. Check for an active writer before retrying. '+
+     'Back up private state before moving a confirmed stale lock aside. See docs/SECURITY.md.');
+ }
+ try{return write()}finally{fs.rmdirSync(lock)}
 }
 function read(p){
  const st=safe(p);
@@ -84,7 +116,7 @@ function legacy(...argv){
  if(result.status!==0)fail(result.stderr||'Vault command failed');
  return result.stdout.trim();
 }
-function stack(root){
+function stack(root,projects=[]){
  const rules={...json(path.join(packageDir,'stack.json')),...json(path.join(state,'stack.json'),{})};
  const found=new Set();
  const queue=[[root,0]];
@@ -92,8 +124,9 @@ function stack(root){
  let budget=2500;
  while(queue.length&&budget>0){
    const [folder,depth]=queue.shift();
+   if(depth&&projects.some(p=>path.relative(folder,p.root)===''))continue;
    if(!safe(folder)?.isDirectory())continue;
-   for(const f of fs.readdirSync(folder,{withFileTypes:true})){
+   for(const f of fs.readdirSync(folder,{withFileTypes:true}).sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0)){
      if(--budget<0)break;
      const key=f.name.toLowerCase();
      if(key.startsWith('.')||f.isSymbolicLink())continue;
@@ -121,22 +154,20 @@ async function main(){
  if(requested==='legacy')return console.log(legacy(...args));
  safe(state);safe(vaults);
  const profile=path.join(state,'profile.json');
- const command=requested??(interactive()&&!safe(profile)?'setup':'status');
+ const command=requested??(interactive()?(safe(profile)?'dashboard':'setup'):'status');
  const original=json(profile,undefined);
- const person=validateProfile(original===undefined?{name:os.userInfo().username,language:'en'}:
+ let person=validateProfile(original===undefined?{name:defaultName(),language:'en'}:
    {language:'en',...original});
  function persist(value){
-   dir(state);
-   const lock=path.join(state,'profile.lock');
-   if(safe(lock))fail('Profile locked. Check for an active writer before retrying.');
-   fs.mkdirSync(lock,{mode:0o700});
-   try{
+   withLock('profile',()=>{
      if(JSON.stringify(json(profile,undefined))!==JSON.stringify(original))
        fail('Profile changed during setup. Retry with the latest settings.');
      save(profile,validateProfile(value));
-   }finally{fs.rmdirSync(lock)}
+   });
  }
  if(command==='provider'||command==='providers')return providerCommand(args,person,persist);
+ if(command==='switch')return providerCommand(['use',...args],person,persist);
+ if(command==='install')return install(args);
  if(command==='configure'||command==='setup'){
    if(command==='setup'&&args.length&&!args[0].startsWith('--')){
      if(args.some(arg=>arg.startsWith('--')))fail('Use --name when combining a display name with setup options.');
@@ -144,7 +175,9 @@ async function main(){
    }
    const next=await configure(args,person,text);
    persist(next);
-   return console.log('Saved profile:',next.profile,'| Language:',next.language,'| Integrations:',next.integrations.join(', ')||'none');
+   console.log('Saved profile:',next.profile,'| Language:',next.language,'| Integrations:',next.integrations.join(', ')||'none');
+   if(requested)return;
+   person=next;
  }
  const registry=path.join(state,'projects.json');
  const projects=json(registry,[]);
@@ -167,21 +200,37 @@ async function main(){
    return console.log('Response language for new vaults: '+language);
  }
  const last=p=>notes(sessions(p))[0];
+ function workspace(forDashboard=false){
+   const project=forDashboard?current:current&&pick();
+   const root=project&&vault(project.id);
+   const ready=root&&safe(root)?.isDirectory();
+   const history=ready?notes(sessions(project)):[];
+   return {version,person,project,root,ready,stack:dir=>stack(dir,projects),safe,read,catalog:json(path.join(packageDir,'catalog.json')),
+     latest:history[0],sessionCount:history.length,memory:ready?notes(folder(root,'Notes','Notas')):[]};
+ }
+ if(command==='dashboard'||command==='setup'){
+   if(command==='dashboard'&&args.some(arg=>arg!=='--ascii'))fail('Use wcai dashboard [--no-color] [--ascii]');
+   return dashboard({...workspace(true),globalCount:notes(personal).length,ascii:args.includes('--ascii')});
+ }
+ if(command==='context'){
+   const [action='preview',...query]=args;
+   if(!['preview','explain'].includes(action))fail('Use wcai context preview | explain [query]');
+   return console.log(buildContext(workspace(),query.join(' '))[action]);
+ }
+ if(command==='chat'||command==='ask'){
+   return execute(command,args,person,query=>buildContext(workspace(),query));
+ }
  if(command==='init'){
    const id=valid(args[0]??path.basename(cwd).toLowerCase());
    if(args.length>1)fail('Expected one project name.');
    checkProject(cwd,{home,state,vaults,packageDir});
-   dir(state);
-   const lock=path.join(state,'init.lock');
-   fs.mkdirSync(lock);
-   try{
+   return withLock('init',()=>{
      const fresh=json(registry,[]);
      if(fresh.some(p=>p.id===id||path.relative(p.root,cwd)===''))fail('Name or directory already registered.');
      legacy('init',id,person.language);
      save(registry,[...fresh,{id,root:cwd}]);
      console.log('Registered project: '+id+'\nVault: '+vault(id));
-   }finally{fs.rmdirSync(lock)}
-   return;
+   });
  }
  if(command==='projects')return console.log(projects.map(p=>p.id+' · '+p.root).join('\n')||'No registered projects.');
  if(['agents','skills'].includes(command)){
@@ -196,7 +245,7 @@ async function main(){
    if(file)console.log('Latest session: '+path.basename(file));
    return;
  }
- if(command==='vault')return console.log(vault(pick(args[0]).id));
+ if(command==='vault')return vaultCommand(args,{pick,vault,safe,projects,json});
  if(command==='stack')return console.log(stack(pick().root));
  if(command==='doctor'){
    report();
@@ -207,11 +256,8 @@ async function main(){
    }
    return console.log('Local registry OK. Projects: '+projects.length);
  }
- if(command==='session')return note(sessions(pick()),'# Handoff · [[Project]]\n\n'+text(args));
- if(command==='resume'){
-   const p=pick(args[0]), file=last(p);
-   return console.log(file?file+'\n'+read(file):'No saved sessions.');
- }
+ if(command==='session'||command==='resume')
+   return sessionCommand(command==='session'?args:['resume',...args],{pick,sessions,note,notes,text,read});
  if(command==='memory'){
    const [mode,...words]=args;
    if(mode==='global'){dir(state);return note(personal,text(words))}
@@ -221,7 +267,11 @@ async function main(){
      const term=text(words.filter(x=>x!=='--all')).toLowerCase();
      const sources=[['global',notes(personal)]];
      for(const p of all?projects:current?[current]:[]){
-       const root=vault(pick(p.id).id);
+       const root=vault(p.id);
+       if(!safe(root)?.isDirectory()){
+         console.error('Skipping '+p.id+': missing vault.');
+         continue;
+       }
        const imports=path.join(root,'Imports');
        if(safe(imports)?.isDirectory()){
          for(const batch of fs.readdirSync(imports).filter(n=>/^[a-f0-9]{16}$/.test(n))){
@@ -244,6 +294,22 @@ async function main(){
      return;
    }
  }
- fail(help);
+ const choices=['setup','configure','providers','provider','switch','chat','ask','context','dashboard',
+   'install','language','init','projects','status','doctor','session','resume','vault','memory','agents',
+   'skills','stack','migrate','legacy','help'];
+ const guess=choices.sort((a,b)=>distance(command,a)-distance(command,b))[0];
+ fail('Unknown command or arguments. '+(distance(command,guess)<=3?'Try wcai '+guess+' or ':'Try ')+'wcai --help.');
 }
-try{await main()}catch(e){console.error(e.message);process.exitCode=1}
+function defaultName(){
+ try{return os.userInfo().username}catch{return 'User'}
+}
+function distance(input,word){
+ let row=Array.from({length:word.length+1},(_,i)=>i);
+ for(const char of input.slice(0,40)){
+   const next=[row[0]+1];
+   for(let i=0;i<word.length;i++)next.push(Math.min(next[i]+1,row[i+1]+1,row[i]+Number(char!==word[i])));
+   row=next;
+ }
+ return row.at(-1);
+}
+try{await main()}catch(e){console.error(e.message);process.exitCode||=1}

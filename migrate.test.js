@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import {spawnSync} from 'node:child_process';
+import {testEnv} from './fixtures.js';
 import {stripVTControlCharacters} from 'node:util';
 
 test('migration in a disposable home',async t=>{
@@ -14,7 +15,7 @@ test('migration in a disposable home',async t=>{
  const vault=path.join(home,'WhitecastleWorkspaces','demo');
  for(const dir of [app,source,path.join(source,'.obsidian'),path.join(source,'.claude','skills')])fs.mkdirSync(dir,{recursive:true});
  function run(...args){
-   const r=spawnSync(process.execPath,[path.resolve('cli.js'),...args],{cwd:app,encoding:'utf8',env:{...process.env,HOME:home,USERPROFILE:home}});
+   const r=spawnSync(process.execPath,[path.resolve('cli.js'),...args],{cwd:app,encoding:'utf8',env:testEnv(home)});
    return {code:r.status,out:stripVTControlCharacters(r.stdout+r.stderr)};
  }
  const write=(file,data)=>fs.writeFileSync(path.join(source,file),data);
@@ -26,6 +27,8 @@ test('migration in a disposable home',async t=>{
  write('daily.md','Unique fact');
  write('.claude/skills/SKILL.md','Skill proposal');
  write('bad.md','password=example');
+ write('access.md','Bearer synthetic-example');
+ write('id_rsa.md','Private material');
  write('.obsidian/plugin.md','Ignore me');
  fs.symlinkSync(app,path.join(source,'alias'),'junction');
  await t.test('read-only discovery',()=>{

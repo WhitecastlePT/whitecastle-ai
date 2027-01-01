@@ -6,14 +6,13 @@ import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { stripVTControlCharacters } from 'node:util';
 import { checkProject } from './projects.js';
+import { testEnv } from './fixtures.js';
 
 const repo = fs.realpathSync('.');
 function fixture(t) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'wcai ação '));
   t.after(() => fs.rmSync(home, {recursive:true, force:true}));
-  const env = {...process.env, HOME:home, USERPROFILE:home, CI:'true', PATH:home};
-  delete env.NO_COLOR;
-  delete env.NODE_DISABLE_COLORS;
+  const env = testEnv(home,home);
   const file = path.join(home,'.whitecastle-ai','profile.json');
   function invoke(cwd, args, code=0) {
     const result = spawnSync(process.execPath,[path.join(repo,'cli.js'), ...args],
@@ -141,9 +140,11 @@ test('invalid or locked profiles are never overwritten or printed', t=>{
 
 test('tool detection ignores relative directories and non-executables', t=>{
   const {env,home,invoke}=fixture(t);
-  env.PATH='.'+path.delimiter+home;
   const dir=path.join(home,'working');
   fs.mkdirSync(dir);
+  const link=path.join(home,'alias');
+  fs.symlinkSync(dir,link,'junction');
+  env.PATH=['.',dir,link,home].join(path.delimiter);
   const windows=process.platform==='win32';
   fs.writeFileSync(path.join(dir,windows?'codex.cmd':'codex'),'',{mode:0o700});
   fs.writeFileSync(path.join(home,'claude'),'',{mode:0o600});
@@ -217,6 +218,10 @@ test('npm allowlist covers runtime and local documentation without private state
   const {home,env}=fixture(t);
   const pkg=JSON.parse(fs.readFileSync('package.json'));
   const files=new Set([...pkg.files,'package.json','README.md']);
+  assert.equal(pkg.private,true);
+  assert.equal(pkg.license,undefined);
+  assert.equal(files.has('architecture.png'),false);
+  assert.ok(fs.statSync('architecture.png').isFile());
   const dest=path.join(home,'distribution');
   for (const name of files){
     assert.match(name,/^(?:[\w.-]+|docs\/[A-Z]+\.md)$/);

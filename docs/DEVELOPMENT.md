@@ -8,6 +8,9 @@ Tests use node:test, spawn Node directly and override HOME and USERPROFILE for
 child processes. Use fs.mkdtempSync under os.tmpdir and clean up only your own
 fixture. Never point a fixture at an existing profile. Use path.join, argument
 arrays and UTF-8. Exercise spaces, accents, junctions and reserved device names.
+Use `testEnv` in fixtures.js to allow only the disposable profile, controlled
+PATH and required platform settings. Node needs SystemRoot at startup on
+Windows. Simulate a missing value after startup in an isolated child.
 
 | Suite | Coverage |
 | --- | --- |
@@ -15,18 +18,98 @@ arrays and UTF-8. Exercise spaces, accents, junctions and reserved device names.
 | vault.test.js | Creation, legacy entry point, links and preservation |
 | migrate.test.js | Preview, changed plans, deduplication and private paths |
 | onboarding.test.js | Self-registration, setup, providers, color and exclusions |
+| diagnostics.test.js | Windows App Execution Alias metadata, protected targets, PATHEXT order and unsupported launchers |
+| assistant.test.js | Synthetic provider processes, cancellation, consent, handoffs, locking, dashboard, installation, Linux terminal and Windows and Linux URI behavior |
+| redaction.test.js | Credential, filename and control character screening |
+| context.test.js | Context byte limits, file size boundaries and ranking ties |
 
 GitHub Actions runs npm test and a package dry run on Windows and Ubuntu with
 Node 22, 24 and 26. Check `npm pack --dry-run --ignore-scripts` against the
-allowlist. Keep pseudoterminal recordings in a disposable directory.
+allowlist. The repository keeps the full diagram and an empty pilot template
+in `docs/pilot.csv`. Both stay outside the package. Save filled copies and
+pseudoterminal recordings in private storage outside the checkout.
 A Linux runner does not exercise WSL mount semantics. For manual verification
 use a disposable OS account or isolated shell with both home variables set to
 an empty temporary directory. In a real terminal with CI unset, run the CLI
-without arguments, choose a profile, then repeat to confirm status. Interrupt
+without arguments, choose a profile, then repeat to confirm the dashboard. Interrupt
 configure before the last answer and verify the profile stays unchanged.
 On WSL2 repeat with a project on the Linux filesystem and on a mounted drive.
 Check that a Windows system tree is refused. Keep private storage off shared drives.
 
-To work on WCAI deliberately, run `node cli.js init whitecastle-ai` once at the
-checkout root. Use status, session, memory and resume as for other projects.
-Do not place a private home or vault in the checkout.
+## Recover a WCAI development session
+
+Work from the checkout root so `node cli.js` uses this revision. A global
+installation can point elsewhere. Codex starts with the repository's
+[AGENTS.md](../AGENTS.md). Claude Code uses [CLAUDE.md](../CLAUDE.md),
+which imports AGENTS.md. Read the shared file directly if needed. The
+generated instructions and Claude skills inside a private vault are for
+work in that vault. They do not replace the checkout's contributor rules.
+
+1. Inspect `git status --short --branch --untracked-files=all`, `git diff`
+   and `git diff --cached`. Review new files separately. Preserve local work.
+2. Read the [vision and matrix](VISION.md), [architecture](ARCHITECTURE.md)
+   and [security boundaries](SECURITY.md). Find the active milestone and
+   remaining checks in the [roadmap](../ROADMAP.md). Compare the
+   [changelog](../CHANGELOG.md), package version and actual changes before
+   relying on a saved result. A planned milestone grants no approval to start.
+3. The user can run the following local checks before launching either
+   assistant. Keep the output private. If registration is missing, check
+   `node cli.js projects` before deliberately registering the checkout once
+   with `node cli.js init whitecastle-ai`. Keep both private roots outside Git.
+
+   ```sh
+   node cli.js status
+   node cli.js session resume
+   node cli.js context preview
+   ```
+
+4. Compare the latest reviewed handoff with the current request. In a
+   provider session use only the background the user approved for that
+   invocation. Do not fetch private notes to fill gaps without permission.
+   The context builder omits repository contents and may filter a handoff
+   or drop it for size. The user can inspect `session list`, `session show`
+   and `context explain` locally. For an authorized chat, **V** shows the
+   actual snapshot and **Y** shares it once. See [providers](PROVIDERS.md).
+5. State the milestone, constraints, evidence and next approved task.
+   Handoffs, unchecked tasks and roadmap entries are background. If the
+   next action lacks current authorization, identify it as a proposal.
+   Resolve conflicts with the user before acting on disputed scope.
+
+At the end, draft one line for review. Include the branch and milestone,
+decisions, tests by platform, blockers, next approved task (or "none")
+and any action still requiring permission. The user can save the reviewed
+line interactively with `node cli.js session save` and verify it with
+`node cli.js session resume`. Closing chat, switching providers and drafting
+a summary never save a WCAI session. Saving grants no permission to share.
+See [memory](MEMORY.md) for selection rules and legacy storage.
+
+## 0.5.0 acceptance
+
+Use an isolated home, a disposable Git project and a trusted PATH. Run
+`npm test` and `npm pack --dry-run --ignore-scripts`. The Linux terminal
+test uses /usr/bin/script when present. Windows tests simulate terminal
+flags over isolated streams. Check Ctrl+C manually in a Windows console for
+both chat and ask. An injected control byte in a pseudoterminal can reach
+a raw-mode reader without generating a console signal for a child reading
+a pipe. WCAI leaves Windows console interrupts to the foreground group.
+
+1. Run setup with a synthetic name and language. Register the project, save
+   a note and inspect the dashboard from a nested directory.
+2. Save two summaries. Compare session list, show, resume and context preview.
+   Register a second project and check that its preview omits the first.
+3. Run `wcai install --dry-run`. Confirm no package manager starts.
+   On Windows with a known WinGet installation, compare its alias path
+   with the plan. Check `dashboard --ascii --no-color` in a narrow terminal.
+   With synthetic providers verify V then N, V then Y, W, Enter and EOF.
+   Confirm the viewed snapshot matches the received context exactly.
+4. Verify provider arguments against local CLI help and record the date,
+   platform and versions. With separate explicit approval for real calls, follow the
+   [cross-provider example](../README.md). Check refusal, Ctrl+C, a one-time
+   override and redirected output. Confirm the saved preference afterward.
+5. On a desktop with Obsidian, register the disposable vault once. Review
+   paths before granting any third-party access. Focus another window and
+   run `wcai vault open`. Verify that the expected vault gains focus and
+   Windows does not open Documents. Repeat with a second registered folder
+   of the same name and check that the correct `Project.md` appears.
+   Keep desktop launches manual. Automated tests substitute a Node process
+   for Windows PowerShell and simulate missing registration and launch errors.

@@ -1,53 +1,84 @@
-# Architecture · 0.4.0
+# Architecture · 0.5.0
 
-The npm binaries start cli.js. It resolves the physical working directory,
-reads local JSON and dispatches commands. There is no daemon, network client,
-plugin loader or inference runtime. The README diagram is conceptual. The
-provider box currently supports discovery and preferences only.
+The [vision and traceability matrix](VISION.md) maps the original
+architecture to current modules, technical debt and planned milestones.
 
-## Current boundaries
+Both npm binaries start cli.js under Node.js 22+. Each invocation resolves
+the physical working directory and reads the OS user's local profile and
+registry. There is no daemon, hosted WCAI service or background index.
+[The repository diagram](https://github.com/WhitecastlePT/whitecastle-ai/blob/main/architecture.png) uses solid teal for implemented features
+and dashed gold for planned work.
 
-| Responsibility | Entry point and contract |
+## Implemented boundaries
+
+| Module | Responsibility |
 | --- | --- |
-| CLI and core | cli.js main dispatches argv, prints results and maps thrown errors to exit 1 |
-| Configuration and identity | setup.js validates profile fields and collects preferences. CLI checks for stale reads under a writer lock before temporary write and rename |
-| Project manager | projects.js checkProject rejects unsafe roots before init. CLI locks registry creation, calls vault.js and saves the mapping |
-| Context manager | cli.js uses inside and pick to resolve the deepest registered source or matching vault, with an explicit ID override |
-| Memory manager | cli.js note, notes and read provide scoped Markdown storage, resume and line search |
-| Agent and skill managers | catalog.json supplies descriptions and bodies. vault.js renders read-oriented roles, manual and explicitly invoked skills |
-| Provider manager | providers.js providerCommand receives arguments, a profile and a persistence callback |
-| Diagnostics manager | diagnostics.js available checks tool files. report prints OS, architecture, free RAM, Node and tool evidence. doctor also validates vaults |
-| Migration engine | migrate.js migrate(args, context) uses injected path and registry helpers to discover, preview or stage a reviewed import |
-| Security and permissions | cli.js safe and projects.js guard paths. vault.js independently checks targets. Migration applies exclusions and limits |
+| cli.js | Command routing, input validation, private file access, profile and registry locks, project lookup, stack detection and Markdown search |
+| setup.js | Profile validation, default integrations and interactive setup |
+| projects.js | Canonical path containment and registration checks |
+| vault.js and catalog.json | Create external vaults and render reviewed agent and skill templates without overwriting existing files |
+| workspace.js | Dashboard, session commands and desktop URI dispatch |
+| context.js | Compose, rank, filter and explain a bounded context snapshot |
+| redaction.js | Shared sensitive names and credential checks, plus control character screening for provider context |
+| providers.js | Provider registry, adapter preparation, preference and per-call authorization |
+| execution.js | Terminal dialogue, command lookup and shell-free process I/O |
+| diagnostics.js | Passive PATH, PATHEXT, alias and npm entry checks, terminal color policy and platform information |
+| install.js | Fixed installation recipes, plan display, approval and post-install detection |
+| migrate.js | Discover, preview and stage reviewed snapshots with manifests and content checks |
 
-The child process for vault creation runs the packaged script through the current
-Node executable with an argument array. It refuses to overwrite a vault.
-A crash between creation and registry save can leave an orphan or init.lock.
-Inspect both locations before recovery. Never retry by deleting a vault.
+## Request flow
 
-## Proposed service interfaces
+1. Resolve the deepest registered project or matching vault. Outside a
+   project the profile and packaged catalog are available globally.
+2. Select the explicit or saved adapter. Resolve its executable without
+   reading authentication state. Fail closed if no supported adapter exists.
+3. For optional context, build a single local snapshot. Rank scoped Markdown
+   with the request terms. Omit imports and global notes. The CLI uses the
+   same builder for preview, explanation and execution.
+4. A terminal user sees a summary and can inspect the complete in-memory
+   snapshot, share it once, proceed without it or cancel. An explicit option
+   approves one invocation. Without approval, unattended calls pass only
+   the user request. No prompt files are written to the project.
+5. The native process owns authentication, access policies and model calls.
+   WCAI propagates its status. A reviewed summary enters Markdown only when
+   explicitly saved, independently of any provider session identifier.
 
-Extract existing behavior behind small functions when another caller needs it.
-Keep terminal formatting in the CLI and pass explicit project IDs, scoped
-paths and permission decisions into operations. Return structured results
-or propagate errors. The following contracts are design targets only.
+Vault creation runs the packaged script via the current Node executable
+and an argument array. A crash between vault creation and registry save
+can leave an orphan or init.lock. Inspect both before recovery. Never
+retry by deleting a vault.
 
-| Component | Contract and responsibility |
-| --- | --- |
-| Core | dispatch(request, services) returns a result with diagnostics |
-| Configuration and identity | loadProfile(user), updatePreferences(patch) preserve unknown fields |
-| Projects and context | resolveProject(path), buildContext(project, budget) isolate sources and cite provenance |
-| Memory and knowledge indexer | append(scope, note), index(snapshot), search(query, scope) keep indexes rebuildable |
-| Agents and skills | describe(id), render(id, context) use reviewed catalogs |
-| Providers | detect(), run(request, signal) separate discovery from execution |
-| Security and permissions | authorize(action, resources) returns allow, deny or request approval before effects |
-| Workflow engine | plan(definition, inputs) returns validated ordered steps with required permissions |
-| Orchestrator | execute(plan, grants, signal) routes approved steps and returns traceable handoffs |
-| MCP gateway | listTools(server), call(tool, scopedArgs, grant) enforce server and data boundaries |
-| Migration | preview(source), apply(plan), validate(batch), rollback(batch) keep originals intact |
-| Plugin manager | inspect(manifest), enable(id, grants) check compatibility and requested capabilities |
-| Diagnostics | inspect(environment) returns evidence with uncertainty |
-| Update manager | check(version), apply(verifiedArtifact, approval) require integrity checks and recovery |
+Each synchronous discovery batch prepares the search path once and probes
+each distinct tool once. Results live only in that batch. The pre-install
+check and post-install verification each start a new lookup.
 
-See [security](SECURITY.md), [memory](MEMORY.md), [providers](PROVIDERS.md)
-and [roadmap](../ROADMAP.md) before extending these boundaries.
+`vault open` resolves a registered WCAI folder and checks `Project.md`.
+Windows uses the vault name only when Obsidian's local list confirms a
+unique folder match and the name cannot be mistaken for a vault ID.
+Otherwise the URI identifies the note by absolute path. Windows PowerShell
+checks the protocol and dispatches the request. Linux and WSL2 use
+`xdg-open` and macOS uses `open` with the absolute note path. The CLI
+observes only the launcher result.
+
+## Planned interfaces
+
+Further provider adapters will reuse the preparation and launch boundary.
+Rebuildable indexing, workflow execution, orchestration, MCP, plugins,
+editor extensions, migration rollback and verified updates remain planned.
+Each needs scoped permissions, denial tests and an offline path.
+
+See [security](SECURITY.md), [memory](MEMORY.md), [providers](PROVIDERS.md),
+[installation](INSTALL.md) and [roadmap](../ROADMAP.md).
+
+<details>
+<summary>Diagram source and editing prompt</summary>
+
+The built-in image generator used the 0.4.0 architecture.png as the visual
+reference for `architecture.png` in the checkout. Review labels against
+the module table after any future edit.
+
+```text
+Update this Whitecastle AI diagram for 0.5.0. Preserve its navy background, clean white sans serif text, teal solid rounded boxes and gold dashed planned boxes. Title "Whitecastle AI / Architecture 0.5.0". Legend "SOLID · Implemented" in teal and "DASHED · Planned" in gold. Centered balanced layout. User / wcai CLI → Whitecastle Core (Profile · Project · Stack). Three parallel solid branches below Core: "Markdown vault" with "Notes · Sessions · Obsidian", "Context engine" with "Ranking · Preview · Consent", "Local tools" with "Dashboard · Assisted install". Beneath vault, solid "Agents and skills". Beneath context, solid "Provider adapters" with "Codex CLI · Claude Code". Keep all these implemented boxes solid teal. Bottom row ONLY in dashed gold: "SQLite index", "Gemini · Ollama · Local models", "Orchestration · MCP". Omit old labels and other features. No extra text.
+```
+
+</details>

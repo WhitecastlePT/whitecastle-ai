@@ -17,9 +17,13 @@ Diagnostics inspect filenames and file accessibility. They do not execute
 candidate tools, inspect credentials, start services or install packages.
 A matching file can be a shim or an unrelated executable.
 
-Profile writes use a short-lived profile.lock directory in private state.
-If a process stops unexpectedly, verify no writer is running and back up the
-profile before moving a stale lock aside. Repair malformed JSON locally.
+Profile writes and registration acquire `~/.whitecastle-ai/profile.lock`
+and `~/.whitecastle-ai/init.lock` respectively by atomic directory creation.
+Wait for active writers. After an interruption, confirm all writers have
+stopped and back up private state and vaults. Inspect projects.json and
+any partially registered vault before moving a confirmed stale lock aside.
+WCAI never expires or automatically removes an existing lock.
+Repair malformed JSON locally.
 Configuration errors omit JSON fragments to avoid echoing private data.
 
 ## Migration trust boundary
@@ -27,7 +31,11 @@ Configuration errors omit JSON fragments to avoid echoing private data.
 Discovery lists local path evidence. Limit scope with --root. Preview reads
 eligible text and may reveal filenames. Filters exclude known sensitive names,
 caches, changelogs, dependencies, temporary files and generated trees.
-Content screening at preview is heuristic. Review originals locally before
+Migration and provider context share filename and credential checks,
+including common keys, authorization headers and URLs with credentials.
+Context also excludes private and hidden notes and unsafe control characters.
+Local imports can preserve control characters. Search sanitizes snippets.
+Screening is heuristic. Review originals locally before
 applying. A plan ID detects changes and does not authenticate a source.
 
 Apply recomputes the plan, stages content and renames a complete batch.
@@ -42,3 +50,55 @@ If a batch contains sensitive data, stop sharing the vault, identify the batch
 using its manifest and isolate it outside the vault with the owner's approval.
 Check sync copies and rotate exposed credentials through their owning service.
 Report issues privately to maintainers using synthetic reproductions.
+
+## Provider and terminal boundary
+
+Trust the OS account, absolute PATH entries, installed executables, package
+sources and working directory before starting a provider. Native tools
+inherit the environment and may read local instructions, files, hooks or
+configuration, run tools and send data according to their own policies.
+WCAI never reads provider login stores or grants extra permissions. It
+does not control native retention or sandbox configuration. In particular,
+Claude --print skips workspace trust prompts. Avoid untrusted directories.
+
+A chat or ask command authorizes the native operation and any question you
+supply. WCAI background requires a separate affirmative terminal response
+or `--share-context` for that invocation. Use `--no-context` to skip WCAI
+retrieval. A provider started inside a vault can still access that vault.
+Use an isolated directory and appropriate native permissions when needed.
+Use **V** to review the full snapshot before approving it. Viewing alone
+grants no permission. **W** omits the background and Enter cancels launch.
+Codex chat and Windows Claude chat expose approved background in process
+arguments. Linux and WSL2 Claude chat and both ask adapters use stdin.
+The original question may appear in shell history and WCAI's own arguments.
+Provider history may contain any shared input. See the
+[provider transport table](PROVIDERS.md).
+
+Only the validated language preference enters fixed instructions.
+Retrieved content is serialized as JSON data with explicit boundaries.
+Content filters and boundaries reduce risk but cannot guarantee that a
+model will reject hostile instructions or that every secret is caught.
+Review the preview yourself. Keep credentials and unrelated private data
+out of the project vault. No imported files, global notes or provider
+transcripts are automatically attached. See [memory](MEMORY.md) for scope.
+
+## Local integrations
+
+`vault open` sends an encoded vault name or absolute `Project.md` path to
+the registered [Obsidian URI](https://obsidian.md/help/uri) handler.
+Check the handler and vault plugins first. The handler can see the URI.
+On Windows, WCAI reads `%APPDATA%\obsidian\obsidian.json` if available to
+check for duplicate names. This optional file format can change. If the
+match is uncertain, WCAI uses the absolute note path.
+
+Windows requires a trusted local `SystemRoot`. WCAI runs Windows PowerShell
+from its system directory without profiles, sends the URI over stdin and
+checks its format before [Start-Process](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/start-process?view=powershell-5.1).
+The fixed script checks the `URL Protocol` marker and open command under
+`HKEY_CLASSES_ROOT\obsidian`. This check cannot authenticate the handler
+or prove a window appeared. Failures include manual recovery instructions.
+WCAI never retries through Explorer. WSL needs a working Linux desktop handler.
+
+`install` can change the system after explicit terminal approval. Inspect
+the full plan and manager paths. Reject unexpected elevation prompts.
+See [installation](INSTALL.md) for source and verification limits.
