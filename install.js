@@ -154,14 +154,14 @@ export async function install(args, person) {
   return applyPlan(result);
 }
 
-function querySource({id,manager,argv:[file,...args]}) {
+export function readPackageMetadata([file,...args]) {
   return new Promise(resolve => {
     const child = execFile(file,args,{
       cwd:os.homedir(), shell:false, windowsHide:true, timeout:15000,
       killSignal:'SIGKILL', maxBuffer:131072, encoding:'utf8',
       env:{...process.env, LC_ALL:'C', NO_COLOR:'1', HOMEBREW_NO_AUTO_UPDATE:'1',
         HOMEBREW_NO_ANALYTICS:'1', npm_config_update_notifier:'false', npm_config_fetch_retries:'0'}
-    }, (error,stdout) => resolve(error ? undefined : sourceEvidence(id,manager,stdout)));
+    }, (error,stdout) => resolve(error ? undefined : stdout));
     child.stdin?.end();
   });
 }
@@ -176,7 +176,8 @@ async function checkSources({plan,unavailable}) {
     return process.exitCode ||= 1;
   }
   for (const item of plan) {
-    const evidence = await querySource(item);
+    const output = await readPackageMetadata(item.argv);
+    const evidence = output ? sourceEvidence(item.id,item.manager,output) : undefined;
     console.log(item.id,'·',evidence ?? 'source unknown (query failed or unrecognized response)');
     if (!evidence || evidence === noCandidate) process.exitCode = 1;
   }

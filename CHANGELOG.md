@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.7.0 · 2027-01-01
+
+- Compare the running WCAI version with the latest stable GitHub release
+  using `wcai update --check` after terminal confirmation.
+- Check package versions or revisions for one detected tool or the saved
+  selection. Display metadata commands for approval and flag uncertain
+  results for manual review. No upgrades are applied.
+- Preview the source, versions, potential impact and manual recovery
+  options with `wcai update --preview [tool|--profile]`.
+- Verify local archives and require separate approval to upgrade unlinked
+  global npm installations of WCAI or Codex. Record interrupted WCAI
+  upgrades for explicit recovery from an independent checkout.
+- Transfer selected language and integration preferences with local review.
+- Windows to Ubuntu WSL2 transfer passed. Testing on a second physical
+  computer remains open. Recovery after a missing manifest was simulated.
+
 ## 0.6.0 · 2027-01-01
 
 - Recognize the Gemini CLI npm bundle and standard Windows installation

@@ -1,6 +1,6 @@
 {
   "name": "whitecastle-ai",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "repository": {
     "type": "git",
@@ -30,6 +30,10 @@
     "install.js",
     "diagnostics.js",
     "versions.js",
+    "updates.js",
+    "tool-updates.js",
+    "upgrade.js",
+    "preferences.js",
     "migrate.js",
     "vault.js",
     "catalog.json",

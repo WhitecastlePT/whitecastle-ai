@@ -4,6 +4,10 @@ import {inside, checkProject} from './projects.js';
 import {configure, interactive, languageTag, validateProfile} from './setup.js';
 import {report,disableColor} from './diagnostics.js';
 import {checkVersions} from './versions.js';
+import {checkUpdate} from './updates.js';
+import {checkToolUpdates} from './tool-updates.js';
+import {upgrade} from './upgrade.js';
+import {preferences} from './preferences.js';
 import {isDeepStrictEqual} from 'node:util';
 import {providerCommand, execute} from './providers.js';
 import {buildContext} from './context.js';
@@ -47,6 +51,13 @@ wcai install [missing|tool] [--dry-run]  Plan or approve installation
 wcai install --profile --dry-run         Preview saved integrations only
 wcai install --profile --check-sources   Review and check package metadata
 wcai install --profile --apply           Review and approve the profile plan
+wcai update --check                      Compare WCAI with the latest stable release
+wcai update --check <tool|--profile>     Check installed packages without upgrading
+wcai update --preview [tool|--profile]   Review source, impact and recovery
+wcai update --apply TARGET TGZ SHA256    Upgrade wcai or codex via global npm
+wcai update --recover wcai TGZ SHA256    Restore an interrupted global npm update
+wcai preferences export FILE FIELDS      Choose language, integrations or both
+wcai preferences import FILE             Preview and approve portable preferences
 wcai setup "Name"                        Set your local display name
 wcai language <en|pt-PT|...>             Set the assistant response language
 wcai init [short-name]                   Register this folder and create a vault
@@ -104,6 +115,17 @@ function notes(folder){
 async function main(){
  if(['-h','--help','help'].includes(requested))return console.log(help);
  if(['--version','-v'].includes(requested))return console.log(version);
+ if(requested==='update'){
+   const [mode,target]=args;
+   if(mode==='--apply'||mode==='--recover'){
+     if(inside(packageDir,home))fail('Keep the private home outside this repository.');
+     return upgrade(args,state);
+   }
+   if(!['--check','--preview'].includes(mode)||args.length>2)
+     fail('Use wcai update --check|--preview [tool|--profile]');
+   if(args.length===1)return checkUpdate(mode,version);
+   if(target!=='--profile')return checkToolUpdates(mode,target);
+ }
  if(inside(packageDir,home))fail('Keep the private home outside this repository.');
  if(requested==='legacy')return console.log(vaultOperation(args));
  safe(state);safe(vaults);
@@ -112,6 +134,7 @@ async function main(){
  const original=json(profile,undefined);
  let person=validateProfile(original===undefined?{name:defaultName(),language:'en'}:
    {language:'en',...original});
+ if(command==='update')return checkToolUpdates(args[0],'--profile',person.integrations);
  function persist(value){
    withLock(state,'profile',()=>{
      if(JSON.stringify(json(profile,undefined))!==JSON.stringify(original))
@@ -125,6 +148,7 @@ async function main(){
  if(command==='doctor'&&args[0]==='--versions')
    return checkVersions(args.slice(1),person.integrations,engines.node);
  if(command==='install')return install(args,person);
+ if(command==='preferences')return preferences(args,person,persist,packageDir);
  if(command==='configure'||command==='setup'){
    if(command==='setup'&&args.length&&!args[0].startsWith('--')){
      if(args.some(arg=>arg.startsWith('--')))fail('Use --name when combining a display name with setup options.');
@@ -248,7 +272,7 @@ async function main(){
    }
  }
  const choices=['setup','configure','providers','provider','switch','chat','ask','context','dashboard',
-   'install','language','init','projects','status','doctor','session','resume','vault','memory','agents',
+   'install','update','preferences','language','init','projects','status','doctor','session','resume','vault','memory','agents',
    'skills','stack','migrate','legacy','help'];
  const guess=choices.sort((a,b)=>distance(command,a)-distance(command,b))[0];
  fail('Unknown command or arguments. '+(distance(command,guess)<=3?'Try wcai '+guess+' or ':'Try ')+'wcai --help.');

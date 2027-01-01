@@ -1,9 +1,116 @@
 # Assisted installation
 
+## Check for a newer WCAI release
+
+Run `node cli.js update --check` from the checkout or `wcai update --check`
+from a matching linked installation. Review the displayed GitHub address.
+Confirm once to compare with the latest stable release. A development
+build can be ahead of the published version. The stable release with the
+same numeric version supersedes its development build. An unknown result
+leaves the installed version untouched. This command checks WCAI only.
+
+## Check installed tools
+
+Use `wcai update --check git` for one package, or `wcai update --check --profile`
+for your saved integrations. Replace `wcai` with `node cli.js` in the
+checkout. Review the manager paths and arguments. Press Enter to cancel,
+or enter `yes` to approve this batch once. Managers can access their
+configured sources and write caches. WCAI skips missing launchers and
+never starts an installation or upgrade during these checks.
+
+| Manager | Evidence and limits |
+| --- | --- |
+| WinGet | One exact package ID from the winget source. A missing candidate means no update was listed. |
+| npm | A global package record for Codex or Gemini followed by a matching registry result. Linked or missing records stop the registry lookup. |
+| APT | Installed and candidate versions from local policy, using [Debian version ordering](https://www.debian.org/doc/debian-policy/ch-controlfields.html#version). The cache may be stale. |
+| Homebrew | One installed Ollama formula and a stable version consistent with the outdated flag. |
+| Flatpak | Compare the [installed and remote commits](https://docs.flatpak.org/en/latest/flatpak-command-reference.html) for the user installation of Obsidian from Flathub. Different revisions require manual review. |
+
+These are package records. For example, Docker Desktop and the Docker CLI
+have separate version numbers. Use `wcai doctor --versions docker` to check
+the active CLI. An available update alone gives no compatibility guarantee.
+When the manager cannot identify a package, check how it was installed.
+Keep existing installations in place until you have reviewed the result.
+
+Cancellation, an unavailable required manager, unsupported launcher or
+failed comparison returns a nonzero exit code. Other approved checks can
+still finish after a failed comparison. A successful exit can include
+available updates, skipped tools and entries managed separately.
+
+## Preview an update
+
+Choose a preview directly. It includes the comparison, so you can skip
+the separate check. Each invocation asks before looking up fresh metadata.
+
+| Command | What to review |
+| --- | --- |
+| `wcai update --preview` | Running and stable WCAI versions, GitHub release page and how to return to the current installation |
+| `wcai update --preview docker` | Package source, installed and candidate versions, possible container interruption and manual recovery |
+| `wcai update --preview --profile` | One result per selected integration, including skips and cases requiring manual review |
+
+For a newer candidate, review the possible impact and confirm that the
+current version can be restored. For WCAI, keep the current checkout or
+installation. Back up the profile, project registry and vaults separately.
+For managed tools, verify which installer owns the active executable and
+whether it still offers the previous version. Different Flatpak commits
+require manual review of the revision history.
+
+Impact guidance is specific to the tool. WCAI does not inspect active
+workloads or test recovery. A preview never downloads a release artifact,
+creates a backup or applies changes.
+
+## Upgrade a global npm package
+
+Use the 0.7.0 CLI in a separate trusted checkout. This flow targets
+an existing stable global npm installation of `whitecastle-ai` or
+`@openai/codex`. A linked checkout, WinGet installation or standalone
+binary must be maintained separately. Check the global npm root and
+the active command path first. They can refer to different installations.
+
+1. Keep a working checkout, the previous trusted npm archive and its
+   independently verified SHA-256 digest. Back up your private profile,
+   project registry and vaults. Finish active sessions.
+2. Obtain the new stable npm archive and trusted checksum separately.
+   The command accepts a local `.tgz` up to 128 MiB. Do not use a checksum
+   calculated only from an untrusted download. Stop if evidence is missing.
+3. Run `node cli.js update --apply wcai FILE.tgz SHA256` or
+   `node cli.js update --apply codex FILE.tgz SHA256` with the actual
+   file path and 64 hexadecimal digits. Review the offline inspection
+   commands and confirm. Check the global directory, versions and exact
+   commands before confirming replacement. Press Enter to decline.
+4. WCAI checks the package manifest and runs its installed entry point
+   with `--version`. Confirm the active command resolves to that installation.
+   Run `wcai status` in an existing project and inspect its vault.
+
+WCAI installation uses offline npm. Codex may need registry downloads for
+platform dependencies. npm manages their integrity. If Codex fails, inspect
+the installation and restore the previous trusted package manually.
+
+### Restore an interrupted WCAI upgrade
+
+Wait for npm to exit. Check [stale locks](SECURITY.md) before retrying.
+From the separate checkout, run
+`node cli.js update --recover wcai OLD.tgz SHA256`. Supply the trusted
+archive and digest for the recorded previous version. Verify the destination
+and approve both prompts. The recovery record is cleared after successful
+version verification. Repeat the project and vault checks. If npm, the
+manifest or the journal is damaged, preserve backups and repair manually.
+
+## Transfer preferences
+
+From a private directory outside the package, state and vaults, run
+`wcai preferences export portable.json language,integrations`. Select one
+field by omitting the other. Copy the new file to the destination privately.
+Run `wcai preferences import portable.json` there and review the local plan.
+Press Enter to cancel or type `yes` to save. An imported selection replaces
+the current list with a custom profile. Linux skips the Windows-only WSL
+entry. The destination keeps its local identity and provider. No packages
+are installed. Export excludes credentials, projects, paths and notes.
+
 ## First launch from source
 
 Use a trusted checkout or extract a reviewed source archive into a new
-folder. These launchers belong to the 0.6.0 source. They are
+folder. These launchers belong to the 0.7.0 source. They are
 absent from 0.5.0. Open a terminal in the folder containing `cli.js`.
 
 | Platform | Start or resume |
@@ -12,19 +119,19 @@ absent from 0.5.0. Open a terminal in the folder containing `cli.js`.
 | Linux or Ubuntu inside WSL2 | `bash ./start.sh` |
 
 If Git is already available, the following commands combine download
-and first launch from the 0.6.0 tag. Use a parent folder
+and first launch from the 0.7.0 tag. Use a parent folder
 without an existing `whitecastle-ai` directory.
 
 Windows PowerShell
 
 ```powershell
-git clone --depth 1 --branch v0.6.0 https://github.com/WhitecastlePT/whitecastle-ai.git whitecastle-ai; if ($LASTEXITCODE -eq 0) { .\whitecastle-ai\start.cmd }
+git clone --depth 1 --branch v0.7.0 https://github.com/WhitecastlePT/whitecastle-ai.git whitecastle-ai; if ($LASTEXITCODE -eq 0) { .\whitecastle-ai\start.cmd }
 ```
 
 Linux and WSL2
 
 ```bash
-git clone --depth 1 --branch v0.6.0 https://github.com/WhitecastlePT/whitecastle-ai.git whitecastle-ai && bash ./whitecastle-ai/start.sh
+git clone --depth 1 --branch v0.7.0 https://github.com/WhitecastlePT/whitecastle-ai.git whitecastle-ai && bash ./whitecastle-ai/start.sh
 ```
 
 The launcher checks Node.js before loading the CLI. If the check fails,
@@ -48,7 +155,7 @@ run `node /absolute/path/to/cli.js init demo` in your project once.
 
 ## Preview and apply a saved profile
 
-The 0.6.0 build shows a read-only plan after interactive setup
+The 0.7.0 build shows a read-only plan after interactive setup
 or configuration. To repeat the preview without saving preferences, run
 `wcai install --profile --dry-run`. From the checkout, use
 `node cli.js install --profile --dry-run`.

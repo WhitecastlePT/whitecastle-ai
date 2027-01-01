@@ -122,6 +122,20 @@ transcripts are automatically attached. See [memory](MEMORY.md) for scope.
 
 ## Local integrations
 
+The 0.7.0 command `update --check` displays a fixed public
+GitHub API address. An affirmative terminal response permits one GET.
+CI, redirection or refusal prevent the request. GitHub receives the
+network address and a generic client identifier. WCAI supplies no token,
+local version, project data or profile. Redirects are refused. The request
+has a ten-second timeout and a 256 KiB response limit. Only stable numeric
+tags are compared. Metadata never authorizes or verifies a download.
+
+`update --preview` uses the same approval and metadata limits as
+`update --check` for WCAI, one tool or the saved selection. It displays
+local guidance and validated version or revision identifiers. The release
+page uses a fixed repository and a validated tag. Remote descriptions,
+commands and supplied links are ignored. WCAI does not open the link.
+
 `vault open` sends an encoded vault name or absolute `Project.md` path to
 the registered [Obsidian URI](https://obsidian.md/help/uri) handler.
 Check the handler and vault plugins first. The handler can see the URI.
@@ -137,13 +151,41 @@ The fixed script checks the `URL Protocol` marker and open command under
 or prove a window appeared. Failures include manual recovery instructions.
 WCAI never retries through Explorer. WSL needs a working Linux desktop handler.
 
-`install --profile --check-sources` asks once before executing the displayed
-metadata commands from the home directory. Managers inherit the user
+`install --profile --check-sources` and `update --check <tool|--profile>`
+each ask once before executing the displayed metadata commands from the
+home directory. Managers inherit the user
 environment and may disclose package IDs, use native credentials or write
 caches and logs. Review the source configuration first. WCAI closes stdin,
 limits each direct process to 15 seconds and caps each output stream at
-128 KiB. Only fixed result messages are displayed. No query accepts
-agreements or authorizes installation.
+128 KiB. WCAI reports fixed messages and validated version fields. Raw
+manager output stays private. No query accepts agreements or authorizes
+installation. A matching package name does not prove which executable
+is active on PATH.
+
+### Global npm updates and recovery
+
+Only supply a trusted stable archive and an independently trusted SHA-256
+digest. A matching digest alone cannot authenticate a publisher. WCAI
+stages a temporary copy, compares npm's offline package inspection with
+the expected name and SHA-512 integrity and checks SHA-256 again before
+replacement. It refuses linked package directories. npm lifecycle scripts
+are disabled. Verification runs the installed entry point as your user.
+Only WCAI installation is offline. Codex dependency resolution relies on
+npm configuration and registry integrity checks. Reject unexpected paths.
+
+WCAI serializes replacements with `~/.whitecastle-ai/upgrade.lock`.
+`wcai-recovery.json` in the same directory records the npm root and old
+and proposed versions before WCAI replacement. Recovery requires an
+independently verified previous archive and a separate working checkout.
+If interrupted, ensure no updater or npm process is active. Back up
+private state, inspect the lock and move a confirmed stale lock aside
+before recovery. Keep the recovery record. Incomplete temporary directories
+named `wcai-upgrade-*` may remain after forced termination. Inspect them
+before manual cleanup. See [recovery](INSTALL.md).
+
+Preference files contain only schema 1 and selected language or integration
+IDs. Export requires a new file. Treat imported JSON as untrusted data.
+Review the resolved selection before saving. Keep exports outside repositories.
 
 `install` can change the system after explicit terminal approval. Profile
 setup, version checks and previews never grant installation permission.

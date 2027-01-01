@@ -1,14 +1,14 @@
 # Roadmap
 
-**Whitecastle AI 0.6.0** adds profile-based installation, version checks
-and recovery of interrupted project registration. The next milestone
-covers maintenance, updates and preference portability.
+**Whitecastle AI 0.7.0** adds update checks, verified local npm archive
+upgrades for WCAI and Codex, WCAI recovery and portable preferences.
+The next milestone covers knowledge retrieval and local models.
 
 | Version | What a user can demonstrate | Status |
 | --- | --- | --- |
 | 0.5.0 | Start an assistant, review context and resume work with another provider | Released |
 | 0.6.0 | Set up a new computer and install only the tools selected for it | Released |
-| 0.7.0 | Update WCAI and supported tools, recover from failure and reuse preferences on a second computer | Planned |
+| 0.7.0 | Update WCAI and supported tools, recover from failure and reuse preferences on a second computer | Released |
 | 0.8.0 | Retrieve relevant sources and use a local model or another provider | Planned |
 | 0.9.0 | Run a workflow with scoped permissions and inspect each action | Planned |
 | 1.0.0 | Reproduce and recover the environment across supported platforms | Planned |
@@ -90,22 +90,34 @@ the tool. Local model execution belongs to 0.8.0.
 
 ## 0.7.0 · Maintain and reproduce the environment
 
-- [ ] Compare installed and available versions of WCAI and supported tools.
-  Show what is compatible, what needs an update and what requires manual
-  intervention. Leave unrelated tools untouched.
-- [ ] Preview sources, versions, impact and recovery options. Require approval
-  and verify downloads before applying changes. Refuse an invalid artifact.
-- [ ] Upgrade WCAI and a selected tool from older supported versions. Verify
-  the new versions and open an existing project. Declining either upgrade
-  must leave that installation unchanged.
-- [ ] Interrupt an update and demonstrate recovery of WCAI with the profile,
-  registry and older vaults intact. Explain manual recovery when a third-party
-  manager cannot roll back. Verify the repaired environment before reporting
-  success.
-- [ ] Export selected preferences and import them on a second computer.
+- [x] Compare the running WCAI version to the latest stable GitHub release
+  with `wcai update --check`. Require terminal consent for each lookup.
+- [x] Compare installed and candidate package versions or revisions for a
+  named tool or saved integrations. Report known compatibility evidence
+  and manual review cases. Skip missing tools and unrelated packages.
+- [x] Preview sources, versions, potential impact and manual recovery options
+  with `wcai update --preview [tool|--profile]` in a single approved lookup.
+- [x] Require separate approval and verify supplied npm archives before
+  applying changes. Refuse an invalid artifact.
+- [x] Exercise WCAI and Codex upgrades, refusals, interrupted WCAI recovery,
+  project continuity and repeat checks with synthetic npm installations.
+- [x] Transfer selected preferences between isolated homes and preview the
+  destination plan. Keep local identity and provider selection.
+
+Manual acceptance with real installations and separate machines
+
+- [x] Upgrade WCAI 0.5.0 to 0.6.0 and Codex 0.179.0 to 0.180.0 in
+  an isolated global npm prefix on Windows. Verify refusal, versions
+  and access to an existing project.
+- [x] Interrupt the WCAI updater after journal creation, restore the prior
+  version and compare the profile, project registry and vault contents.
+  See [acceptance evidence and limits](docs/DEVELOPMENT.md).
+- [x] Transfer a Windows export to a separate Ubuntu WSL2 profile.
+- [ ] Deferred acceptance. Repeat transfer on a second physical computer.
   Exclude credentials, transcripts, vault contents and machine-specific
   paths. Resolve local prerequisites again and preview the new plan.
-- [ ] Repeat the update check on a current machine and show no pending work.
+- [x] Repeat the update checks for the two tested packages and confirm no
+  pending upgrade against the reviewed archives and public sources.
 
 ## 0.8.0 · Knowledge and local models
 

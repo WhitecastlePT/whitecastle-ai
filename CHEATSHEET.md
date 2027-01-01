@@ -1,6 +1,33 @@
 # wcai cheat sheet
 
-Quick reference for Whitecastle AI 0.6.0 · Linux and WSL2 (Bash) and Windows (PowerShell) · Node.js 22+
+Quick reference for Whitecastle AI 0.7.0 · Linux and WSL2 (Bash) and Windows (PowerShell) · Node.js 22+
+
+Use `wcai update --check` to compare the running WCAI version with the
+latest stable GitHub release. Review the URL and confirm once. Enter
+cancels. The check never installs an update.
+
+- `wcai update --check git` checks the Git package alone.
+- `wcai update --check --profile` checks detected tools in your saved selection.
+- `wcai update --preview` reviews a WCAI release and recovery options.
+- `wcai update --preview docker` reviews the Docker package and service impact.
+- `wcai update --preview --profile` reviews the saved selection in one batch.
+
+Choose either a check or a preview. Both request fresh metadata.
+Review the displayed commands before approving. Managers can contact their
+sources and update caches. If a result is unknown, check the original installer.
+
+### Maintenance in 0.7.0
+
+- `wcai preferences export portable.json language,integrations` writes a new file.
+- `wcai preferences import portable.json` previews and confirms local changes.
+- `wcai update --apply wcai FILE.tgz SHA256` upgrades a global npm package.
+  Use `codex` for the supported tool. Replace both placeholders with the
+  reviewed archive path and independently trusted digest.
+- `node cli.js update --recover wcai OLD.tgz SHA256` restores the recorded
+  prior stable version from an independent checkout.
+
+Read [the upgrade procedure](docs/INSTALL.md)
+before making changes. Keep backups and a working checkout.
 
 For first launch from the extracted source use `.\start.cmd` on Windows
 or `bash ./start.sh` on Linux and WSL2. Without a global install, use

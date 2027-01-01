@@ -1,13 +1,39 @@
-# Architecture · 0.6.0
+# Architecture · 0.7.0
 
 The [vision and traceability matrix](VISION.md) maps the original
 architecture to current modules, technical debt and planned milestones.
 
-Both npm binaries start cli.js under Node.js 22+. Each invocation resolves
-the physical working directory and reads the OS user's local profile and
-registry. There is no daemon, hosted WCAI service or background index.
+Both npm binaries start cli.js under Node.js 22+. Commands resolve the
+physical working directory and load local state as needed. WCAI and named
+tool update checks bypass private state. Only the profile variant reads
+the saved selection. There is no daemon, hosted WCAI service or background index.
 [The repository diagram](https://github.com/WhitecastlePT/whitecastle-ai/blob/main/architecture.png) uses solid teal for implemented features
 and dashed gold for planned work.
+
+## Maintenance in 0.7.0
+
+The original overview is supplemented by these maintenance paths.
+
+```mermaid
+flowchart LR
+  CLI[wcai] --> Check[Approved metadata check]
+  Check --> Preview[Version comparison and preview]
+  CLI --> Archive[Local npm archive and trusted checksum]
+  Archive --> Inspect[Verify and review]
+  Inspect --> Consent[Replacement approval]
+  Consent -->|Codex| Install[Global npm replacement]
+  Consent -->|WCAI| Journal[WCAI recovery record]
+  Journal --> Install
+  Install --> Verify[Check manifest and CLI version]
+  Journal --> Restore[Approved restore from previous archive]
+  Restore --> Verify
+  CLI --> Import[Review preference file and local plan]
+  Import --> Save[Confirm and save local profile]
+  CLI --> Export[Export selected preferences]
+```
+
+WCAI writes the recovery record before replacing its own installation
+and clears it after successful verification. Codex recovery is manual.
 
 ## Implemented boundaries
 
@@ -27,6 +53,10 @@ and dashed gold for planned work.
 | execution.js | Terminal dialogue, command lookup, AbortSignal cancellation and shell-free process I/O |
 | diagnostics.js | Passive PATH, PATHEXT, alias and npm entry checks, terminal color policy and platform information |
 | versions.js | Node.js and tool requirements, one-time minimums, approved version checks and limits of CLI readiness evidence |
+| updates.js | Approved WCAI release metadata lookup and local comparison without loading private state |
+| upgrade.js | Verify a supplied archive, serialize global npm changes, record WCAI recovery state and verify the installed entry point |
+| preferences.js | Transfer allowlisted fields and preview destination integrations before profile persistence |
+| tool-updates.js | Scope package queries to detected integrations, request consent and compare manager records using the metadata reader in install.js |
 | install.js | Profile and catalog plans, separate metadata and installation recipes, terminal approval and post-install detection |
 | migrate.js | Discover, preview and stage reviewed snapshots with manifests and content checks |
 
@@ -72,6 +102,12 @@ Source checks reuse the selection and package IDs but resolve query
 commands separately. Only the displayed query arguments enter the bounded
 metadata reader. Results are transient and never trigger installation.
 
+Update checks and previews share the same consent and lookup paths.
+`updates.js` builds a GitHub release link from a validated stable version.
+`tool-updates.js` combines the selected recipe and parsed manager records
+with local impact and recovery guidance. Previews never repeat the lookup
+or persist an executable plan.
+
 `vault open` resolves a registered WCAI folder and checks `Project.md`.
 Windows uses the vault name only when Obsidian's local list confirms a
 unique folder match and the name cannot be mistaken for a vault ID.
@@ -84,7 +120,7 @@ observes only the launcher result.
 
 Further provider adapters will reuse the preparation and launch boundary.
 Rebuildable indexing, workflow execution, orchestration, MCP, plugins,
-editor extensions, migration rollback and verified updates remain planned.
+editor extensions, migration rollback and upgrades through other package managers remain planned.
 Each needs scoped permissions, denial tests and an offline path.
 
 See [security](SECURITY.md), [memory](MEMORY.md), [providers](PROVIDERS.md),

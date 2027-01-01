@@ -1,5 +1,18 @@
 # Whitecastle AI
 
+The latest stable release is [0.7.0](https://github.com/WhitecastlePT/whitecastle-ai/releases/tag/v0.7.0).
+Version 0.7.0 adds [update checks](docs/INSTALL.md).
+`wcai update --check` compares WCAI with the latest stable GitHub release.
+Use `wcai update --check git` for one package or `wcai update --check --profile`
+for selected integrations. Replace `--check` with `--preview` to see the
+source, likely impact and recovery steps in the same lookup. Each check
+requires confirmation. Existing installations stay in place.
+
+The CLI also supports [verified archive upgrades and portable
+preferences](docs/INSTALL.md). Upgrade support
+is limited to stable, unlinked global npm installations of WCAI and Codex.
+Use a separate trusted checkout for recovery.
+
 Whitecastle AI keeps your identity, project notes and reviewed handoffs on your computer. Start Codex or Claude Code from the current directory and choose what background to share. All notebook commands work offline without a provider or Obsidian.
 
 See the [architecture diagram in the repository](https://github.com/WhitecastlePT/whitecastle-ai/blob/main/architecture.png) or open `architecture.png` in your checkout for the matching revision.
@@ -8,7 +21,7 @@ See the [architecture diagram in the repository](https://github.com/WhitecastleP
 
 See the [command cheat sheet](https://github.com/WhitecastlePT/whitecastle-ai/blob/main/CHEATSHEET.md) for Bash and PowerShell examples.
 
-From the [0.6.0 source](https://github.com/WhitecastlePT/whitecastle-ai/releases/tag/v0.6.0), run `.\start.cmd`
+From the [0.7.0 source](https://github.com/WhitecastlePT/whitecastle-ai/releases/tag/v0.7.0), run `.\start.cmd`
 on Windows or `bash ./start.sh` on Linux and WSL2. If Node.js 22+ is
 missing, follow the recovery instructions and repeat the same command.
 With Node.js available, first launch starts guided setup in a terminal.

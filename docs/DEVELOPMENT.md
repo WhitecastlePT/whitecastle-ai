@@ -22,6 +22,7 @@ Windows. Simulate a missing value after startup in an isolated child.
 | assistant.test.js | Synthetic provider processes, cancellation, consent, handoffs, locking, dashboard, installation, Linux terminal and Windows and Linux URI behavior |
 | redaction.test.js | Credential, filename and control character screening |
 | context.test.js | Context byte limits, file size boundaries and ranking ties |
+| updates.test.js | Synthetic GitHub responses, package queries and manager-specific comparison rules |
 
 GitHub Actions runs npm test and a package dry run on Windows and Ubuntu with
 Node 22, 24 and 26. Check `npm pack --dry-run --ignore-scripts` against the
@@ -82,6 +83,78 @@ line interactively with `node cli.js session save` and verify it with
 `node cli.js session resume`. Closing chat, switching providers and drafting
 a summary never save a WCAI session. Saving grants no permission to share.
 See [memory](MEMORY.md) for selection rules and legacy storage.
+
+## 0.7.0 acceptance
+
+Run `node --test updates.test.js` with synthetic HTTP responses. Verify
+that invalid arguments, refusal, EOF, CI and redirected streams make
+no network request. Cover numeric version ordering, development builds,
+invalid releases, network failures and the response size limit.
+
+Run `node --test --test-name-pattern="tool update" assistant.test.js`
+to check the preview against actual arguments to a synthetic npm executable.
+Cover refusal, missing launchers, partial failures, private output, unchanged
+profile data and suppression of remote queries for unmatched npm records.
+Parser fixtures alone do not verify live manager output on either platform.
+
+Include `--preview` coverage with `node --test updates.test.js assistant.test.js`.
+Verify a single approved lookup per target, ignored remote links, unchanged
+profile data, refusal and partial failures. Check guidance for each supported
+package and ensure current, newer and unknown installations have no proposed
+upgrade. Flatpak revision differences require manual review.
+
+The portable preferences test uses two independent disposable homes.
+The upgrade test simulates global npm metadata, installation and an
+interruption after the old manifest disappears. It exercises separate
+prompts, invalid hashes, version probes, prior-version recovery and
+reopening a registered project. The installed fixture reuses the checkout
+runtime with synthetic manifest versions. No published release, actual
+installer or live provider runs in that test.
+
+For final manual acceptance, use separate approved global npm installations
+and independently trusted archives. Follow [installation](INSTALL.md).
+Verify decline, successful replacement, interrupted recovery, project
+access and a repeat check on a current machine. Test preference transfer
+between machines. Record real results separately from fixture evidence.
+
+### Compatibility evidence for 6796b22
+
+On Windows, the package files from tags v0.5.0 and v0.6.0 and the
+0.7.0-dev.0 checkout passed offline npm packing and integrity inspection.
+Their packages contained 29, 36 and 40 files respectively. A disposable
+project created with 0.5.0 opened in 0.6.0 and the development CLI, then
+in both earlier versions again. All 19 compared profile, registry and
+vault files remained byte-identical. This exercised the actual source
+versions without replacing a global installation.
+
+The Windows transfer fixture captures a synthetic export from that
+development build. The Windows test verifies export contents. Ubuntu
+imports the captured data, excludes WSL, resolves Linux managers and
+keeps the destination identity. This covers the platform boundary in CI.
+
+### Manual acceptance with the ae66a58 updater
+
+On Windows, a disposable npm prefix hosted real packages. WCAI archives
+were packed offline from the v0.5.0 and v0.6.0 tags. Codex archives were
+checked against npm registry integrity metadata. Neither upgrade changed
+its installed version when declined at the replacement prompt.
+
+- Stopping the updater after journal creation left 0.5.0 installed. After
+  checking for active processes and moving the empty stale lock aside,
+  recovery from a separate checkout verified 0.5.0 and cleared the journal.
+  The next upgrade verified 0.6.0. Project status resolved the original
+  vault and all 19 compared files remained byte-identical. The real stop
+  preceded package replacement. The missing-manifest case remains synthetic.
+- Codex upgraded from 0.179.0 to 0.180.0. Its version probe warned about
+  helper aliases under a temporary home. No model or login was exercised.
+  Repeating both archive comparisons yielded current. The npm check
+  reported 0.180.0 as current. GitHub returned 0.6.0 as latest stable,
+  behind the running 0.7.0-dev.0 checkout. No stable 0.7.0 was installed.
+- A Windows export imported into Ubuntu WSL2 using temporary Node 22.16.0
+  had matching SHA-256 digests on both sides. The destination retained
+  its name, adopted pt-PT, skipped WSL, detected Git and flagged missing
+  npm for Codex. The preview installed nothing. This used one physical
+  computer. Independent hardware acceptance remains open.
 
 ## 0.6.0 acceptance
 
