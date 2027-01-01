@@ -117,6 +117,21 @@ Verify decline, successful replacement, interrupted recovery, project
 access and a repeat check on a current machine. Test preference transfer
 between machines. Record real results separately from fixture evidence.
 
+### Compatibility evidence for 6796b22
+
+On Windows, the package files from tags v0.5.0 and v0.6.0 and the
+0.7.0-dev.0 checkout passed offline npm packing and integrity inspection.
+Their packages contained 29, 36 and 40 files respectively. A disposable
+project created with 0.5.0 opened in 0.6.0 and the development CLI, then
+in both earlier versions again. All 19 compared profile, registry and
+vault files remained byte-identical. This exercised the actual source
+versions without replacing a global installation.
+
+The Windows transfer fixture captures a synthetic export from that
+development build. The Windows test verifies export contents. Ubuntu
+imports the captured data, excludes WSL, resolves Linux managers and
+keeps the destination identity. This covers the platform boundary in CI.
+
 ## 0.6.0 acceptance
 
 On Windows 11 the Full profile installed missing tools, then a repeat

@@ -741,6 +741,36 @@ test('portable preferences transfer only selected data and resolve the destinati
   assert.deepEqual(JSON.parse(fs.readFileSync(profile)),{...JSON.parse(saved),language:'fr'});
 });
 
+test('Windows preference export resolves only destination platform prerequisites', t => {
+  const {home,run,invoke} = fixture(t);
+  const file = path.join(home,'portable.json');
+  // Captured from a disposable Windows profile. Keep this transfer case independent of the importer.
+  const exported = `{
+  "schema": 1,
+  "language": "pt-PT",
+  "integrations": [
+    "git",
+    "codex",
+    "wsl"
+  ]
+}
+`;
+  if (windows) {
+    run('configure','--integrations','git,codex,wsl');
+    run('preferences','export',file,'language,integrations');
+    assert.deepEqual(JSON.parse(fs.readFileSync(file)),JSON.parse(exported));
+  } else fs.writeFileSync(file,exported);
+  run('configure','--name','Destination','--language','fr','--integrations','gh');
+  const result = invoke(['preferences','import',file],{tty:true,input:'yes\n'});
+  const profile = JSON.parse(fs.readFileSync(path.join(home,'.whitecastle-ai','profile.json')));
+  assert.equal(profile.name,'Destination');
+  assert.equal(profile.language,'pt-PT');
+  assert.deepEqual(profile.integrations,windows ? ['git','codex','wsl'] : ['git','codex']);
+  assert.match(result.stdout,/Required manager: npm unavailable/);
+  assert.match(result.stdout,windows ? /Required manager: winget unavailable/ : /Required manager: apt-get unavailable/);
+  if (!windows) assert.match(result.stdout,/Skipping Windows-only integration wsl/);
+});
+
 test('verified npm upgrades reject bad inputs, recover interrupted WCAI and preserve a project', t => {
   const {home,project,vault,invoke,run,mock,env} = fixture(t);
   // Respond only when each separate approval prompt is visible.
