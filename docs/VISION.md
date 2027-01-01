@@ -46,7 +46,8 @@ The preview in `install.js` checks for local files and supported launchers.
 skips detected tools on retry. Separately, `versions.js` checks Node.js,
 the Python 3 target and user-specified minimums. Other tools can still
 have unknown compatibility. A CLI version response is separate from
-sign-in, service and model readiness. Source checks remain open. An
+sign-in, service and model readiness. Approved profile source checks
+look for package metadata. Real installation tests remain open. An
 installation decision never authorizes a model request or sharing context.
 
 ## Architecture traceability matrix

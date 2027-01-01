@@ -102,6 +102,8 @@ Claude print mode skips workspace trust prompts. Review [security](docs/SECURITY
 ## Local tools
 
 Use `wcai install --profile --dry-run` to preview only the saved selection.
+Use `wcai install --profile --check-sources` to approve metadata queries
+for missing selections. Managers may access the network.
 Use `wcai install --profile --apply` to review and approve the current plan.
 The dashboard and the first two commands below cover the entire catalog.
 

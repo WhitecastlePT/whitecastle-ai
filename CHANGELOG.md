@@ -2,6 +2,8 @@
 
 ## 0.6.0 · Unreleased
 
+- Check package listings for missing profile tools with a separate
+  terminal confirmation. Identify APT results as local cache evidence.
 - Start a source copy with `start.cmd` or `bash ./start.sh`. Explain how
   to recover missing Node.js and keep local setup usable without npm.
 - Keep the existing profile file when setup repeats the same choices.

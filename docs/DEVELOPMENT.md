@@ -101,6 +101,11 @@ exact arguments, failed probes and suppression of raw output.
 Check numeric minimums and unknown versions separately. Test profile apply
 with a synthetic manager that fails on the second package. On retry only
 the missing package should run. Never use a real installer in these tests.
+For `install --profile --check-sources`, verify the package IDs against
+the installation recipes. Use synthetic metadata to cover refusal,
+redirection, unsupported tools, missing managers, failures, excessive
+output and a missing APT candidate. Check that the exact approved query
+runs and that raw output stays private.
 
 ## 0.5.0 acceptance
 

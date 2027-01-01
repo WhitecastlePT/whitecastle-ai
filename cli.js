@@ -44,6 +44,7 @@ wcai context [preview|explain] [query]   Preview background or explain ranking
 wcai dashboard [--no-color] [--ascii]    Show local project and provider status
 wcai install [missing|tool] [--dry-run]  Plan or approve installation
 wcai install --profile --dry-run         Preview saved integrations only
+wcai install --profile --check-sources   Review and check package metadata
 wcai install --profile --apply           Review and approve the profile plan
 wcai setup "Name"                        Set your local display name
 wcai language <en|pt-PT|...>             Set the assistant response language

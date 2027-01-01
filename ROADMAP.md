@@ -64,8 +64,11 @@ the tool. Local model execution belongs to 0.8.0.
   target and named tools against explicit minimums. Preserve unknown results.
 - [x] Preview fixed recipes and manager paths. Apply only the approved plan,
   recheck launchers and demonstrate safe retries using synthetic managers.
-- [ ] Check package source availability with consent. Validate the complete
-  flow on clean machines with real packages after implementation is complete
+- [x] Check package listings for missing selections with separate consent
+  using `wcai install --profile --check-sources`. Distinguish cached APT
+  evidence from a live download and preserve unknown results.
+- [ ] Validate source queries and the complete installation flow on clean
+  machines with real packages after implementation is complete
   and the user explicitly approves the installation test.
 - [x] Distinguish file presence, a supported launcher and a successful
   CLI version response. Report unchecked authentication, models and daemon

@@ -49,6 +49,9 @@ In the 0.6.0 development build, interactive setup shows a read-only plan
 for the integrations you chose. Repeat it with `wcai install --profile --dry-run`.
 An empty selection stays empty. The standalone `wcai install --dry-run`
 still checks all nine tools. Neither preview runs a package manager.
+Optionally run `wcai install --profile --check-sources` to review and
+approve metadata queries for missing selections. Managers may use the
+network. A listing does not guarantee a successful installation.
 When ready to install, use `wcai install --profile --apply`. Review the
 fresh plan and confirm in the terminal. Detected tools are skipped.
 

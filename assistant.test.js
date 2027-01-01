@@ -5,7 +5,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { recipe } from './install.js';
+import { recipe, sourceRecipe, sourceEvidence } from './install.js';
 import { nodeCompatibility, parseVersion, toolCompatibility } from './versions.js';
 import { windowsObsidianUri } from './workspace.js';
 import { testEnv } from './fixtures.js';
@@ -497,6 +497,105 @@ test('profile preview and invalid flag combinations never start a manager', t =>
     assert.match(invoke(['install',...args],{...options,code:1}).stderr,/--profile --dry-run/);
   }
   assert.equal(fs.existsSync(marker),false);
+});
+
+test('source checks use the installation catalog and recognize package-specific evidence', () => {
+  for (const platform of ['win32','linux']) {
+    for (const id of ['git','gh','claude','codex','gemini','ollama','obsidian','python','docker']) {
+      const source = sourceRecipe(id,platform);
+      const install = recipe(id,platform);
+      const pkg = install[0] === 'winget' ? install[3] : install.at(-1);
+      assert.ok(source.includes(pkg));
+      assert.ok(!source.includes('install'));
+      assert.equal(sourceEvidence(id,source[0],'untrusted private output'),undefined);
+    }
+  }
+  assert.equal(sourceRecipe('npm','linux'),undefined);
+  assert.equal(sourceRecipe('constructor','win32'),undefined);
+  assert.equal(sourceRecipe('git','other'),undefined);
+  assert.deepEqual(sourceRecipe('git','win32'),
+    ['winget','show','--id','Git.Git','--exact','--source','winget','--disable-interactivity']);
+  assert.match(sourceEvidence('git','winget','Found Git [Git.Git]\r\nVersion: 1.0'),/listing found/);
+  assert.equal(sourceEvidence('git','winget','Found Git [Git.GitOther]'),undefined);
+  assert.deepEqual(sourceRecipe('gh','linux'),['apt-cache','policy','gh']);
+  assert.match(sourceEvidence('gh','apt-cache','gh:\n  Candidate: 2:2.1-1+deb12\n'),/^candidate in local/);
+  assert.match(sourceEvidence('gh','apt-cache','gh:\n  Candidate: (none)\n'),/^no candidate/);
+  assert.equal(sourceEvidence('gh','apt-cache','git:\n  Candidate: 2.1\n'),undefined);
+  assert.deepEqual(sourceRecipe('obsidian','linux'),
+    ['flatpak','remote-info','--user','--show-ref','flathub','md.obsidian.Obsidian']);
+  assert.match(sourceEvidence('obsidian','flatpak','app/md.obsidian.Obsidian/x86_64/stable\n'),/reference found/);
+  assert.equal(sourceEvidence('obsidian','flatpak','app/other/x86_64/stable'),undefined);
+  assert.deepEqual(sourceRecipe('ollama','linux'),['brew','info','--formula','--json=v2','ollama']);
+  const brew = JSON.stringify({formulae:[{name:'ollama',versions:{stable:'1.0'}}]});
+  assert.match(sourceEvidence('ollama','brew',brew),/formula found/);
+  assert.equal(sourceEvidence('ollama','brew','{"formulae":[]}'),undefined);
+});
+
+test('profile source checks require separate consent and never invoke install', t => {
+  const {run,invoke,mock,home,bin} = fixture(t);
+  const args = ['install','--profile','--check-sources'];
+  const log = path.join(home,'queries');
+  const tty = {tty:true,input:'yes\n'};
+  assert.match(run(...args),/No source queries/);
+  run('configure','--integrations','codex,gemini');
+  assert.match(invoke(args,{code:1}).stdout,/manager unavailable/);
+  fs.writeFileSync(path.join(bin,windows?'gemini.exe':'gemini'),'fixture',{mode:0o700});
+  mock('npm',[
+    'require("fs").appendFileSync('+JSON.stringify(log)+',JSON.stringify(process.argv.slice(2))+"\\n");',
+    'console.error("private-stderr");',
+    'console.log(JSON.stringify({name:"@openai/codex",version:"1.2.3",other:"private-value"}));'
+  ].join('\n'));
+  for (const extra of ['--dry-run','--apply','git','--check-sources']) {
+    invoke([...args,extra],{...tty,code:1});
+  }
+  invoke(['install','--check-sources'],{...tty,code:1});
+  run('install','--profile','--dry-run');
+  for (const options of [{input:'y\n'},{tty:true,input:'n\n'},{tty:true,input:'\n'},{tty:true,input:''}]) {
+    assert.match(invoke(args,{...options,code:1}).stderr,/No queries started/);
+  }
+  assert.ok(!fs.existsSync(log));
+  const result = invoke(args,tty);
+  const query = ['view','--json','--ignore-scripts','--registry=https://registry.npmjs.org/','@openai/codex','name','version'];
+  assert.deepEqual(JSON.parse(fs.readFileSync(log,'utf8')),query);
+  const argv = JSON.parse(result.stderr.match(/^codex (\[.+\])$/m)[1]);
+  assert.deepEqual(argv.slice(-query.length),query);
+  assert.match(result.stdout,/codex .*registry metadata found/);
+  assert.match(result.stdout,/gemini already detected/);
+  assert.doesNotMatch(result.stdout+result.stderr,/private-|npm install|@google/);
+  run('configure','--integrations','git,codex');
+  const partial = invoke(args,{...tty,code:1});
+  assert.match(partial.stdout,/git .*manager unavailable/);
+  assert.match(partial.stdout,/codex .*registry metadata found/);
+});
+
+test('source check errors remain private, fail closed and allow independent checks', t => {
+  const {run,invoke,mock} = fixture(t);
+  run('configure','--integrations','codex,gemini');
+  const args = ['install','--profile','--check-sources'];
+  for (const response of ['process.exit(1)','console.log("private-data".repeat(15000))',
+      'console.log(JSON.stringify({name:"other",version:"1.0.0"}))']) {
+    mock('npm','console.error("private-error"); if (process.argv.includes("@openai/codex")) {'+response+
+      '} else console.log(JSON.stringify({name:"@google/gemini-cli",version:"1.0.0"}))');
+    const result = invoke(args,{tty:true,input:'y\n',code:1});
+    assert.match(result.stdout,/codex .*source unknown/);
+    assert.match(result.stdout,/gemini .*registry metadata found/);
+    assert.doesNotMatch(result.stdout+result.stderr,/private-/);
+  }
+});
+
+test('APT checks use only cached policy and report when no candidate exists', {skip:process.platform!=='linux'}, t => {
+  const {run,invoke,mock} = fixture(t);
+  run('configure','--integrations','git,gh');
+  mock('apt-get','process.exit(42)');
+  mock('apt-cache',[
+    'const [cmd,id]=process.argv.slice(2);',
+    'if (process.env.LC_ALL!=="C" || cmd!=="policy") process.exit(44);',
+    'console.log(id+":\\n  Candidate: "+(id==="git"?"1.2.3":"(none)"));'
+  ].join('\n'));
+  const result = invoke(['install','--profile','--check-sources'],{tty:true,input:'yes\n',code:1});
+  assert.match(result.stdout,/git .*candidate in local APT cache/);
+  assert.match(result.stdout,/gh .*no candidate in local APT cache/);
+  assert.doesNotMatch(result.stdout+result.stderr,/apt-get/);
 });
 
 test('profile apply requires consent for the displayed selection and skips completed work', t => {

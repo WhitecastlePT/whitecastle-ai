@@ -1,4 +1,5 @@
 import os from 'node:os';
+import { execFile } from 'node:child_process';
 import { inspectTools, inspectTool, tools as knownTools } from './diagnostics.js';
 import { confirm, run } from './execution.js';
 
@@ -15,21 +16,63 @@ const packages = {
 };
 
 export const dependencies = Object.keys(packages);
+const npmRegistry = '--registry=https://registry.npmjs.org/';
+const noCandidate = 'no candidate in local APT cache';
 
 export function recipe(id, platform) {
   if (!Object.hasOwn(packages, id) || !['win32','linux'].includes(platform)) return;
   const pkg = packages[id];
-  if (pkg.npm) return ['npm','install','--global','--ignore-scripts','--registry=https://registry.npmjs.org/',pkg.npm];
+  if (pkg.npm) return ['npm','install','--global','--ignore-scripts',npmRegistry,pkg.npm];
   if (platform === 'win32') return ['winget','install','--id',pkg.winget,'--exact','--source','winget','--no-upgrade'];
   if (pkg.apt) return ['apt-get','install','--no-remove','--no-upgrade',pkg.apt];
   if (pkg.flatpak) return ['flatpak','install','--user','flathub',pkg.flatpak];
   if (pkg.brew) return ['brew','install',pkg.brew];
 }
 
-function showPlan(targets, profileMode = false) {
+export function sourceRecipe(id, platform) {
+  const command = recipe(id,platform);
+  if (!command) return;
+  const pkg = packages[id];
+  switch (command[0]) {
+    case 'npm': return ['npm','view','--json','--ignore-scripts',npmRegistry,pkg.npm,'name','version'];
+    case 'winget': return ['winget','show','--id',pkg.winget,'--exact','--source','winget','--disable-interactivity'];
+    case 'apt-get': return ['apt-cache','policy',pkg.apt];
+    case 'flatpak': return ['flatpak','remote-info','--user','--show-ref','flathub',pkg.flatpak];
+    case 'brew': return ['brew','info','--formula','--json=v2',pkg.brew];
+  }
+}
+
+// Require package-specific evidence. Never echo manager output or error text.
+export function sourceEvidence(id, manager, output) {
+  if (!Object.hasOwn(packages,id)) return;
+  const pkg = packages[id];
+  try {
+    if (manager === 'npm' && pkg.npm) {
+      const data = JSON.parse(output);
+      if (data.name === pkg.npm && typeof data.version === 'string' && data.version.trim()) return 'registry metadata found';
+    } else if (manager === 'winget' && pkg.winget) {
+      if (output.includes('['+pkg.winget+']')) return 'WinGet listing found';
+    } else if (manager === 'apt-cache' && pkg.apt) {
+      if (!output.trimStart().startsWith(pkg.apt+':')) return;
+      const candidate = output.match(/^[ \t]*Candidate:[ \t]*(\S+)[ \t]*$/m)?.[1];
+      if (candidate === '(none)') return noCandidate;
+      if (candidate && /^[0-9][a-zA-Z0-9.+:~-]*$/.test(candidate)) return 'candidate in local APT cache';
+    } else if (manager === 'flatpak' && pkg.flatpak) {
+      const [type,name,arch,branch,...rest] = output.trim().split('/');
+      if (type === 'app' && name === pkg.flatpak && arch && branch && !rest.length) return 'Flathub reference found';
+    } else if (manager === 'brew' && pkg.brew) {
+      const data = JSON.parse(output);
+      if (data.formulae?.some(f => f.name === pkg.brew && f.versions?.stable)) return 'Homebrew formula found';
+    }
+  } catch { /* Unrecognized metadata leaves availability unknown. */ }
+}
+
+function showPlan(targets, mode = 'catalog') {
+  const profileMode = mode !== 'catalog';
+  const lookup = mode === 'sources' ? sourceRecipe : recipe;
   const plan = [];
   let unavailable = false;
-  const recipes = targets.map(id => recipe(id, process.platform));
+  const recipes = targets.map(id => lookup(id, process.platform));
   const managers = recipes.filter(Boolean).map(command => command[0]);
   const tools = inspectTools([...targets, ...managers]);
   if (profileMode) {
@@ -62,14 +105,15 @@ function showPlan(targets, profileMode = false) {
     if (profileMode && prefix) console.log(id, '·', command.join(' '));
     else console.log(id, '·', command.join(' '), prefix ? JSON.stringify(prefix) : reason);
     if (!prefix) { unavailable = true; continue; }
-    plan.push({id, argv:[...prefix,...params]});
+    plan.push({id, manager, argv:[...prefix,...params]});
   }
   return {plan, unavailable};
 }
 
-function profilePlan({profile, integrations}) {
+function profilePlan({profile, integrations}, mode = 'profile') {
   if (!integrations) throw Error('No saved integration list. Run wcai setup to choose tools.');
-  console.log('Profile plan (' + (profile ?? 'saved selections') + ')');
+  const heading = mode === 'sources' ? 'Profile source checks' : 'Profile plan';
+  console.log(heading + ' (' + (profile ?? 'saved selections') + ')');
   if (!integrations.length) console.log('No integrations selected.');
   const selected = new Set(integrations);
   const targets = [];
@@ -77,7 +121,7 @@ function profilePlan({profile, integrations}) {
     if (Object.hasOwn(knownTools, id)) targets.push(id);
     else console.log(id, '· unsupported integration, skipped');
   }
-  const result = showPlan(targets,true);
+  const result = showPlan(targets,mode);
   if (targets.length !== selected.size) result.unavailable = true;
   if (result.unavailable) console.log('Incomplete plan. Review unavailable tools and managers manually.');
   return result;
@@ -91,8 +135,11 @@ export function previewProfile(person) {
 export async function install(args, person) {
   const dry = args.includes('--dry-run');
   if (args.includes('--profile')) {
+    if (args.length === 2 && args.includes('--check-sources')) {
+      return checkSources(profilePlan(person,'sources'));
+    }
     if (args.length !== 2 || (!dry && !args.includes('--apply'))) {
-      throw Error('Use wcai install --profile --dry-run or wcai install --profile --apply');
+      throw Error('Use wcai install --profile --dry-run, --check-sources or --apply');
     }
     if (dry) return previewProfile(person);
     return applyPlan(profilePlan(person),true);
@@ -105,6 +152,34 @@ export async function install(args, person) {
   const result = showPlan(target === 'missing' ? dependencies : [target]);
   if (dry) return console.log('Dry run. No changes made. Runtime health unchecked.');
   return applyPlan(result);
+}
+
+function querySource({id,manager,argv:[file,...args]}) {
+  return new Promise(resolve => {
+    const child = execFile(file,args,{
+      cwd:os.homedir(), shell:false, windowsHide:true, timeout:15000,
+      killSignal:'SIGKILL', maxBuffer:131072, encoding:'utf8',
+      env:{...process.env, LC_ALL:'C', NO_COLOR:'1', HOMEBREW_NO_AUTO_UPDATE:'1',
+        HOMEBREW_NO_ANALYTICS:'1', npm_config_update_notifier:'false', npm_config_fetch_retries:'0'}
+    }, (error,stdout) => resolve(error ? undefined : sourceEvidence(id,manager,stdout)));
+    child.stdin?.end();
+  });
+}
+
+async function checkSources({plan,unavailable}) {
+  if (unavailable) process.exitCode = 1;
+  if (!plan.length) return console.log('No source queries to run.');
+  console.error('Metadata only. Managers may contact sources, send package names and update caches. No installation.');
+  for (const {id,argv} of plan) console.error(id,JSON.stringify(argv));
+  if (!process.stdout.isTTY || !await confirm('Run these source checks once?')) {
+    console.error('Source checks require terminal approval. No queries started.');
+    return process.exitCode ||= 1;
+  }
+  for (const item of plan) {
+    const evidence = await querySource(item);
+    console.log(item.id,'·',evidence ?? 'source unknown (query failed or unrecognized response)');
+    if (!evidence || evidence === noCandidate) process.exitCode = 1;
+  }
 }
 
 async function applyPlan({plan, unavailable}, profileMode = false) {

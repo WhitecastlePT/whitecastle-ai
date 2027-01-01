@@ -110,6 +110,14 @@ The fixed script checks the `URL Protocol` marker and open command under
 or prove a window appeared. Failures include manual recovery instructions.
 WCAI never retries through Explorer. WSL needs a working Linux desktop handler.
 
+`install --profile --check-sources` asks once before executing the displayed
+metadata commands from the home directory. Managers inherit the user
+environment and may disclose package IDs, use native credentials or write
+caches and logs. Review the source configuration first. WCAI closes stdin,
+limits each direct process to 15 seconds and caps each output stream at
+128 KiB. Only fixed result messages are displayed. No query accepts
+agreements or authorizes installation.
+
 `install` can change the system after explicit terminal approval. Profile
 setup, version checks and previews never grant installation permission.
 `install --profile --apply` requests approval for the current plan. Inspect

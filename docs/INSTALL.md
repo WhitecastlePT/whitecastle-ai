@@ -69,7 +69,7 @@ WCAI reads the current selection again. Review the required managers and
 the commands for selected integrations before approving. Only the displayed
 actions with available managers can run. Enter, refusal, EOF, CI or redirected
 input cannot approve the plan. Profile mode requires exactly one of
-`--dry-run` and `--apply`. A tool name or `missing` cannot be combined with it.
+`--dry-run`, `--check-sources` or `--apply`. A tool name or `missing` cannot be combined with it.
 
 An incomplete plan returns a nonzero status on apply, even if some tools
 were installed. Check unsupported entries and missing managers manually.
@@ -77,6 +77,31 @@ If a manager fails, execution stops. After resolving the cause, refresh
 PATH and preview again. A new approved run skips detected tools. A supported
 launcher is required for verification. A separate version check can help
 identify incompatible installations. WCAI never upgrades them in this flow.
+
+## Check sources before installing
+
+Run `wcai install --profile --check-sources` to review the package queries
+for missing selections. Check the executable paths and package IDs in
+the terminal. Approval runs those queries once. It grants no permission
+to install anything. Refusal, EOF, CI or redirected streams prevent queries.
+An empty selection or a profile with all tools detected needs no query.
+
+| Manager | Evidence from a successful query |
+| --- | --- |
+| WinGet | Exact package ID in the listing from the winget source |
+| npm | Expected package name and version from `npm view` |
+| APT | Candidate in the local `apt-cache policy` output, which may be stale |
+| [Flatpak](https://docs.flatpak.org/en/latest/flatpak-command-reference.html) | App reference from the user's Flathub remote |
+| [Homebrew](https://docs.brew.sh/Manpage) | Matching formula with a stable version |
+
+Managers may use their own configuration, credentials, network and
+caches. WCAI does not refresh APT indexes or accept source agreements.
+A listing cannot establish current connectivity, permissions, package
+integrity or installability. Review the manager and source configuration
+if a result is unknown. A failed or unrecognized query, missing candidate,
+incomplete plan or declined prompt returns a nonzero status. Independent
+queries continue after individual failures. Installation always requires
+its own fresh plan and approval.
 
 ## All tools or one named tool
 
