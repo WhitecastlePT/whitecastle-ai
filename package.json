@@ -23,6 +23,7 @@
     "workspace.js",
     "install.js",
     "diagnostics.js",
+    "versions.js",
     "migrate.js",
     "vault.js",
     "catalog.json",

@@ -3,6 +3,7 @@ import {migrate} from './migrate.js';
 import {inside, checkProject} from './projects.js';
 import {configure, interactive, languageTag, validateProfile} from './setup.js';
 import {report,disableColor} from './diagnostics.js';
+import {checkVersions} from './versions.js';
 import {providerCommand, execute} from './providers.js';
 import {buildContext} from './context.js';
 import {dashboard, sessionCommand, vaultCommand} from './workspace.js';
@@ -26,7 +27,7 @@ if(argv[0]==='--no-color' || (['dashboard','providers','provider','doctor','vaul
  disableColor();
 }
 const [requested, ...args]=argv;
-const version=JSON.parse(fs.readFileSync(path.join(packageDir,'package.json'),'utf8')).version;
+const {version,engines}=JSON.parse(fs.readFileSync(path.join(packageDir,'package.json'),'utf8'));
 const help=`Whitecastle AI ${version}
 wcai setup | configure                   Choose preferences (supports --non-interactive)
   --profile minimal|developer|researcher|full|custom
@@ -46,6 +47,7 @@ wcai setup "Name"                        Set your local display name
 wcai language <en|pt-PT|...>             Set the assistant response language
 wcai init [short-name]                   Register this folder and create a vault
 wcai projects | status | doctor          Inspect local state
+wcai doctor --versions [tool]            Check profile or tool versions
 wcai session "summary"                   Save a handoff
 wcai session save "summary"              Save a reviewed handoff
 wcai session list | show [filename]      Inspect project handoffs
@@ -168,6 +170,8 @@ async function main(){
  }
  if(command==='provider'||command==='providers')return providerCommand(args,person,persist);
  if(command==='switch')return providerCommand(['use',...args],person,persist);
+ if(command==='doctor'&&args[0]==='--versions')
+   return checkVersions(args.slice(1),person.integrations,engines.node);
  if(command==='install')return install(args,person);
  if(command==='configure'||command==='setup'){
    if(command==='setup'&&args.length&&!args[0].startsWith('--')){

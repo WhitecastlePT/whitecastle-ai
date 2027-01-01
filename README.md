@@ -58,6 +58,11 @@ then checks registered vaults. CLI detection cannot confirm login or runtime
 health. Use `wcai install --dry-run` to check package manager options.
 See [providers](docs/PROVIDERS.md) and [installation](docs/INSTALL.md).
 
+In the development build, run `wcai doctor --versions` for saved integrations
+or `wcai doctor --versions git` for one tool. Review the resolved commands
+before approving any launch. WCAI checks the running Node.js version against
+its package requirement. Tool versions alone cannot establish readiness.
+
 English is the default. For example, `pt-PT` asks assistants to respond in European Portuguese. Commands, terminal messages and shared templates stay in English. Changing language affects future context and newly generated instructions. To change an existing vault, edit the response preference in its AGENTS.md, CLAUDE.md and agent files.
 
 ## Start a project
@@ -133,7 +138,7 @@ Search includes personal notes and the current project by default. Use `--all` f
 
 - Each OS user has a profile, registry and personal notes under `~/.whitecastle-ai`.
 - Project notes and assistant instructions live in `~/WhitecastleWorkspaces/<id>`. Keep these folders outside public repositories. Notes are plain text.
-- Only `chat` and `ask` start AI providers. External assistants and sync tools may transmit data according to their settings. Review notes before sharing.
+- `chat` and `ask` start model sessions or requests. Approved version checks can also start native CLIs with `--version`. External tools may transmit data according to their settings. Review notes before sharing.
 - `install` can start package managers after approval. `vault open` starts a desktop launcher. WCAI cannot verify that Obsidian received the request.
 - Stack detection uses filenames and extensions. Add custom mappings in `~/.whitecastle-ai/stack.json` using the format of [stack.json](stack.json). Any programming language can use handoffs.
 - Older vaults keep their existing files and instructions. The CLI can search their original notes and sessions. Full structure validation applies to new vaults.

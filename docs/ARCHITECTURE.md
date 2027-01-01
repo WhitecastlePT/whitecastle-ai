@@ -23,6 +23,7 @@ and dashed gold for planned work.
 | providers.js | Provider registry, adapter preparation, preference and per-call authorization |
 | execution.js | Terminal dialogue, command lookup and shell-free process I/O |
 | diagnostics.js | Passive PATH, PATHEXT, alias and npm entry checks, terminal color policy and platform information |
+| versions.js | Node.js requirement comparison and terminal-approved version probes using resolved launchers |
 | install.js | Shared plan display, read-only profile preview, fixed installation recipes, approval and post-install detection |
 | migrate.js | Discover, preview and stage reviewed snapshots with manifests and content checks |
 

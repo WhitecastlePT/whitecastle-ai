@@ -90,6 +90,8 @@ In a disposable home with synthetic tools, compare interactive setup with
 in the [roadmap](../ROADMAP.md). Check that an absent selection prompts
 for setup, an explicit empty list stays empty and neither preview launches
 a manager. Check that the standalone preview leaves the profile unchanged.
+For `doctor --versions`, use synthetic launchers to check denial, redirection,
+exact arguments, failed probes and suppression of raw output.
 
 ## 0.5.0 acceptance
 

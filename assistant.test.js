@@ -6,6 +6,7 @@ import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { recipe } from './install.js';
+import { nodeCompatibility, parseVersion } from './versions.js';
 import { windowsObsidianUri } from './workspace.js';
 import { testEnv } from './fixtures.js';
 
@@ -337,6 +338,79 @@ test('both locks survive contention and report recovery steps', t => {
   }
   invoke(['init','demo'],{code:1});
   assert.ok(!fs.existsSync(path.join(home,'.whitecastle-ai','init.lock')));
+});
+
+test('versions report known formats and compare Node against the declared minimum', () => {
+  for (const [id,banner,version] of [
+    ['git','git version 2.56.1.windows.2','2.56.1.windows.2'],
+    ['git','git version 2.43.0','2.43.0'],
+    ['gh','gh version 2.108.0 (2026-12-16)\nhttps://example.test','2.108.0'],
+    ['npm','12.2.3','12.2.3'], ['python','Python 3.13.2','3.13.2'],
+    ['docker','Docker version 27.1.1, build abc123','27.1.1'],
+    ['gemini','0.22.1','0.22.1'],
+    ['claude','2.1.358 (Claude Code)','2.1.358'],
+    ['codex','codex-cli 0.180.0','0.180.0']
+  ]) assert.equal(parseVersion(id,banner),version);
+  if (windows) assert.equal(parseVersion('winget','v1.12.3'),'1.12.3');
+  assert.equal(parseVersion('obsidian','1.2.3'),undefined);
+  assert.equal(parseVersion('git','Error 1.2.3'),undefined);
+  assert.equal(nodeCompatibility('v22.0.0','>=22'),'compatible');
+  assert.equal(nodeCompatibility('v20.19.0','>=22'),'incompatible');
+  assert.equal(nodeCompatibility('v22.0.0-rc.1','>=22'),'compatibility unknown');
+  assert.equal(nodeCompatibility('v22.0.0','^22'),'compatibility unknown');
+});
+
+test('only approved version checks launch the exact selected commands', t => {
+  const {run,invoke,home,mock} = fixture(t);
+  const marker = path.join(home,'probes');
+  for (const id of ['npm','codex','claude']) {
+    mock(id,'require("fs").appendFileSync('+JSON.stringify(marker)+',JSON.stringify(['+
+      JSON.stringify(id)+',...process.argv.slice(2)])+"\\n");'+
+      'console.log('+JSON.stringify(id==='codex'?'codex-cli 0.180.0':'12.2.3')+');');
+  }
+  const args = ['doctor','--versions'];
+  assert.match(run(...args),/No integrations selected/);
+  run('configure','--integrations','npm,codex');
+  run('doctor');
+  run('install','--profile','--dry-run');
+  assert.match(invoke(args,{input:'y\n',code:1}).stderr,/interactive terminal/);
+  for (const input of ['n\n','\n','']) {
+    const result = invoke(args,{tty:true,input,code:1});
+    assert.match(result.stderr,/codex .*--version/);
+    assert.doesNotMatch(result.stderr,/^claude /m);
+    assert.match(result.stderr,/Cancelled/);
+  }
+  for (const tail of [['unknown'],['codex','--help'],['constructor']]) {
+    invoke([...args,...tail],{tty:true,input:'y\n',code:1});
+  }
+  assert.ok(!fs.existsSync(marker));
+  const result = invoke(args,{tty:true,input:'y\n'});
+  assert.match(result.stdout,/Node\.js v\d+\.\d+\.\d+ \(requires >=22\) compatible/);
+  assert.match(result.stdout,/npm 12\.2\.3 \(compatibility unknown\)/);
+  assert.match(result.stdout,/codex 0\.180\.0 \(matches adapter reference\)/);
+  assert.deepEqual(fs.readFileSync(marker,'utf8').trim().split('\n').map(s=>JSON.parse(s)),
+    [['npm','--version'],['codex','--version']]);
+});
+
+test('version failures stay private and do not claim readiness', t => {
+  const {invoke,run,mock,bin} = fixture(t);
+  const args = ['doctor','--versions'];
+  assert.match(run(...args,'codex'),/codex not detected/);
+  fs.writeFileSync(path.join(bin,windows?'ollama.exe':'ollama'),'fixture',{mode:0o700});
+  assert.match(run(...args,'ollama'),/no probe/);
+  mock('claude','console.error("private-stderr"); console.log("invalid 1.2.3 private-stdout");');
+  mock('codex','console.log("codex-cli 0.180.0"); process.exitCode=1;');
+  mock('npm','console.log("private-data".repeat(4096));');
+  run('configure','--integrations','claude,codex,npm');
+  const result = invoke(args,{tty:true,input:'y\n'});
+  assert.match(result.stdout,/claude version unknown \(unexpected output\)/);
+  assert.match(result.stdout,/codex version unknown \(probe failed\)/);
+  assert.match(result.stdout,/npm version unknown \(probe failed\)/);
+  assert.doesNotMatch(result.stdout+result.stderr,/private-|0\.180\.0/);
+  mock('claude','console.log("2.1.359 (Claude Code)");');
+  const single = invoke([...args,'claude'],{tty:true,input:'y\n'});
+  assert.match(single.stdout,/claude 2\.1\.359 \(compatibility unknown\)/);
+  assert.doesNotMatch(single.stdout,/codex|npm/);
 });
 
 test('profile dry runs use the saved choices for all five profiles', t => {

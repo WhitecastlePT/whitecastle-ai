@@ -28,8 +28,23 @@ Choose one with `wcai install codex` or preview it with
 The dashboard's missing list covers the same nine tools. A detected file
 is evidence of an installation. An available command has a supported launch
 path. Neither proves the tool is operational. A broken shim, a disabled
-alias or a missing login can still prevent use. Diagnostics and dry runs
-never launch tools to check their health.
+alias or a missing login can still prevent use. Setup, plain `doctor` and
+installation previews never launch tools to check their health.
+
+## Check installed versions
+
+Use `wcai doctor --versions` for the saved list or specify one tool, for
+example `wcai doctor --versions git`. The running Node.js version is checked
+against the package requirement without starting another process. Review
+the exact commands on stderr. Only an affirmative terminal response starts
+the listed checks. CI and redirected streams cannot approve them.
+
+Supported checks cover Git, GitHub CLI, npm, Codex, Claude Code, Gemini CLI,
+Python, Docker and Windows WinGet where a supported launcher exists. Obsidian,
+Ollama and WSL remain detection-only. A missing command, failure or unfamiliar
+banner supplies no version. Matching a [provider reference](PROVIDERS.md)
+only identifies a previously checked CLI version. Other tool compatibility,
+authentication, available updates and model readiness remain unchecked.
 
 ### Windows discovery
 

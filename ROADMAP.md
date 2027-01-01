@@ -30,8 +30,8 @@ without checking their versions. There is no upgrade service.
 
 The development build previews the saved selection during interactive
 setup and with `wcai install --profile --dry-run`. The examples below
-describe the target behavior. Version checks and applying a profile plan
-still need implementation.
+describe the target behavior. Version checks run separately from setup.
+Applying a profile plan still needs implementation.
 
 | Example on the same empty machine | Expected plan after the runtime is ready |
 | --- | --- |
@@ -53,8 +53,10 @@ the tool. Local model execution belongs to 0.8.0.
 - [x] Save the user's language, profile and edited selections. Preview the
   selected integrations during first-run setup and on demand. Cover all
   five profiles, including overrides and empty selections, in isolated tests.
+- [x] Check the running Node.js requirement and offer terminal-approved
+  version checks for supported tools with `wcai doctor --versions`.
 - [ ] Show required prerequisites separately from optional tools. Report
-  versions, compatibility, missing managers and unavailable sources. An
+  tool compatibility, missing managers and unavailable sources. An
   unknown version stays unknown. Flag incompatible tools for manual action.
 - [ ] Preview the exact packages, sources and manager paths. Declining or
   cancelling starts no installation. Apply only the approved plan, recheck

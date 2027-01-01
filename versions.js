@@ -1,0 +1,86 @@
+import {execFile} from 'node:child_process';
+import os from 'node:os';
+import {inspectTools, tools} from './diagnostics.js';
+import {confirm} from './execution.js';
+import {interactive} from './setup.js';
+
+// Only parse a known version banner. Never print raw output from a launcher.
+const banners = {
+  npm: /^(\d+\.\d+\.\d+)$/,
+  git: /^git version (\d+\.\d+\.\d+(?:\.windows\.\d+)?)(?: \(Apple Git-\d+\))?$/,
+  gh: /^gh version (\d+\.\d+\.\d+)(?: \(\d{4}-\d{2}-\d{2}\))?$/,
+  codex: /^codex-cli (\d+\.\d+\.\d+)$/,
+  claude: /^(\d+\.\d+\.\d+) \(Claude Code\)$/,
+  python: /^Python (\d+\.\d+\.\d+)$/,
+  docker: /^Docker version (\d+\.\d+\.\d+)(?:, build [\w.-]+)?$/,
+  gemini: /^(\d+\.\d+\.\d+)$/,
+  ...(process.platform === 'win32' ? {winget:/^v(\d+\.\d+\.\d+)$/} : {})
+};
+
+// Reference versions record the CLI help checks in docs/PROVIDERS.md.
+const references = {codex:'0.180.0', claude:'2.1.358'};
+
+export function nodeCompatibility(version, requirement) {
+  const minimum = /^>=(\d+)$/.exec(requirement);
+  const current = /^v?(\d+)\.\d+\.\d+$/.exec(version);
+  if (!minimum || !current) return 'compatibility unknown';
+  return Number(current[1]) >= Number(minimum[1]) ? 'compatible' : 'incompatible';
+}
+
+export function parseVersion(id, text) {
+  if (!Object.hasOwn(banners,id)) return;
+  return banners[id].exec(text.trim().split(/\r?\n/,1)[0])?.[1];
+}
+
+function probe(id, [file,...args]) {
+  return new Promise(resolve => {
+    const child = execFile(file,args,{
+      shell:false, windowsHide:true, cwd:os.homedir(), timeout:5000,
+      killSignal:'SIGKILL', maxBuffer:16384, encoding:'utf8',
+      env:{...process.env, NO_COLOR:'1', GH_NO_UPDATE_NOTIFIER:'1',
+        npm_config_update_notifier:'false', CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC:'1'}
+    }, (error,stdout) => {
+      if (error) return resolve('version unknown (probe failed)');
+      const version = parseVersion(id,stdout);
+      if (!version) return resolve('version unknown (unexpected output)');
+      const match = version === references[id];
+      resolve(version + (match ? ' (matches adapter reference)' : ' (compatibility unknown)'));
+    });
+    child.stdin?.end();
+  });
+}
+
+export async function checkVersions(args, integrations, requirement) {
+  const known = id => Object.hasOwn(tools,id) || Object.hasOwn(banners,id);
+  if (args.length > 1 || (args.length && !known(args[0]))) {
+    throw Error('Use wcai doctor --versions [tool]');
+  }
+  const ids = [...new Set(args.length ? args : integrations)];
+  console.log('Node.js',process.version,'(requires ' + requirement + ')',
+    nodeCompatibility(process.version,requirement));
+  if (!ids.length) {
+    return console.log(integrations ? 'No integrations selected.' :
+      'No saved integration list. Run wcai setup or specify a tool.');
+  }
+  const detected = inspectTools(ids.filter(known));
+  const pending = [];
+  for (const id of ids) {
+    const tool = detected.get(id);
+    if (!tool) console.log(id,'unsupported integration');
+    else if (!tool.detected) console.log(id,'not detected');
+    else if (!tool.command) console.log(id,'version unknown (unsupported launcher)');
+    else if (!Object.hasOwn(banners,id)) console.log(id,'version unknown (no probe)');
+    else pending.push([id,[...tool.command,'--version']]);
+  }
+  if (!pending.length) return;
+  if (!interactive() || !process.stderr.isTTY) {
+    throw Error('Version probes require confirmation in an interactive terminal.');
+  }
+  console.error('These commands run with your permissions and may access the network.');
+  for (const [id,command] of pending) console.error(id,JSON.stringify(command));
+  if (!await confirm('Run these version checks once?')) {
+    console.error('Cancelled. No tools started.');
+    return process.exitCode ||= 1;
+  }
+  for (const [id,command] of pending) console.log(id,await probe(id,command));
+}

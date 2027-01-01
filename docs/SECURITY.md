@@ -13,9 +13,16 @@ for source development outside node_modules. This is a path guard, not a
 sandbox. Custom mount points, hard links and concurrent file replacement
 require a trusted filesystem. A profile edited by another user is unsafe.
 
-Diagnostics inspect filenames and file accessibility. They do not execute
-candidate tools, inspect credentials, start services or install packages.
+Default diagnostics inspect filenames and file accessibility. They do not
+execute candidate tools, inspect credentials, start services or install packages.
 A matching file can be a shim or an unrelated executable.
+
+`doctor --versions` requires separate terminal confirmation before running
+the displayed commands with `--version`. Check the paths first. Native tools
+inherit the user environment, run from the home directory and may access the
+network or change their own state. The CLI supplies no question or project
+context. It limits each direct process to five seconds, caps captured output
+at 16 KiB per stream and prints only recognized version numbers.
 
 Profile writes and registration acquire `~/.whitecastle-ai/profile.lock`
 and `~/.whitecastle-ai/init.lock` respectively by atomic directory creation.

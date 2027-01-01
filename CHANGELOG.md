@@ -2,6 +2,8 @@
 
 ## 0.6.0 · Unreleased
 
+- Add opt-in version checks for saved integrations or a single tool. Compare
+  the running Node.js version with the declared package requirement.
 - Preview saved integrations with `wcai install --profile --dry-run` or
   during interactive setup. The preview respects overrides and empty lists.
   Existing single-tool and all-tools installation commands are unchanged.

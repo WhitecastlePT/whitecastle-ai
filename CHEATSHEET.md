@@ -139,6 +139,8 @@ to specify both.
 | `wcai resume` | Project | Read the latest handoff |
 | `wcai resume demo` | Anywhere | Resume by ID |
 | `wcai doctor` | Anywhere | Inspect environment, tools, paths and vault structure |
+| `wcai doctor --versions` | Terminal | Review and approve version checks for saved integrations |
+| `wcai doctor --versions git` | Terminal | Check one tool without changing the saved selection |
 | `wcai legacy plan demo` | Anywhere | Preview vault files without writing |
 | `wcai --help` or `wcai --version` | Anywhere | Show help or version |
 
