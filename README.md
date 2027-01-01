@@ -1,5 +1,12 @@
 # Whitecastle AI
 
+The latest stable release is [0.6.0](https://github.com/WhitecastlePT/whitecastle-ai/releases/tag/v0.6.0).
+The 0.7.0 development branch adds [update checks](docs/INSTALL.md).
+`wcai update --check` compares WCAI with the latest stable GitHub release.
+Use `wcai update --check git` for one package or `wcai update --check --profile`
+for selected integrations. Each check requires confirmation. Existing
+installations stay in place.
+
 Whitecastle AI keeps your identity, project notes and reviewed handoffs on your computer. Start Codex or Claude Code from the current directory and choose what background to share. All notebook commands work offline without a provider or Obsidian.
 
 See the [architecture diagram in the repository](https://github.com/WhitecastlePT/whitecastle-ai/blob/main/architecture.png) or open `architecture.png` in your checkout for the matching revision.

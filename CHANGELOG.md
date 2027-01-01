@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0 · Unreleased
+
+- Compare the running WCAI version with the latest stable GitHub release
+  using `wcai update --check` after terminal confirmation.
+- Check package versions or revisions for one detected tool or the saved
+  selection. Display metadata commands for approval and flag uncertain
+  results for manual review. No upgrades are applied.
+
 ## 0.6.0 · 2027-01-01
 
 - Recognize the Gemini CLI npm bundle and standard Windows installation

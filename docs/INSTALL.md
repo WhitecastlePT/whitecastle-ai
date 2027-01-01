@@ -1,5 +1,42 @@
 # Assisted installation
 
+## Check for a newer WCAI release in the 0.7.0 development build
+
+Run `node cli.js update --check` from the checkout or `wcai update --check`
+from a matching linked installation. Review the displayed GitHub address.
+Confirm once to compare with the latest stable release. A development
+build can be ahead of the published version. The stable release with the
+same numeric version supersedes its development build. An unknown result
+leaves the installed version untouched. This command checks WCAI only.
+
+## Check installed tools in the 0.7.0 development build
+
+Use `wcai update --check git` for one package, or `wcai update --check --profile`
+for your saved integrations. Replace `wcai` with `node cli.js` in the
+checkout. Review the manager paths and arguments. Press Enter to cancel,
+or enter `yes` to approve this batch once. Managers can access their
+configured sources and write caches. WCAI skips missing launchers and
+never starts an installation or upgrade during these checks.
+
+| Manager | Evidence and limits |
+| --- | --- |
+| WinGet | One exact package ID from the winget source. A missing candidate means no update was listed. |
+| npm | A global package record for Codex or Gemini followed by a matching registry result. Linked or missing records stop the registry lookup. |
+| APT | Installed and candidate versions from local policy, using [Debian version ordering](https://www.debian.org/doc/debian-policy/ch-controlfields.html#version). The cache may be stale. |
+| Homebrew | One installed Ollama formula and a stable version consistent with the outdated flag. |
+| Flatpak | Compare the [installed and remote commits](https://docs.flatpak.org/en/latest/flatpak-command-reference.html) for the user installation of Obsidian from Flathub. Different revisions require manual review. |
+
+These are package records. For example, Docker Desktop and the Docker CLI
+have separate version numbers. Use `wcai doctor --versions docker` to check
+the active CLI. An available update alone gives no compatibility guarantee.
+When the manager cannot identify a package, check how it was installed.
+Keep existing installations in place until you have reviewed the result.
+
+Cancellation, an unavailable required manager, unsupported launcher or
+failed comparison returns a nonzero exit code. Other approved checks can
+still finish after a failed comparison. A successful exit can include
+available updates, skipped tools and entries managed separately.
+
 ## First launch from source
 
 Use a trusted checkout or extract a reviewed source archive into a new

@@ -22,6 +22,7 @@ Windows. Simulate a missing value after startup in an isolated child.
 | assistant.test.js | Synthetic provider processes, cancellation, consent, handoffs, locking, dashboard, installation, Linux terminal and Windows and Linux URI behavior |
 | redaction.test.js | Credential, filename and control character screening |
 | context.test.js | Context byte limits, file size boundaries and ranking ties |
+| updates.test.js | Synthetic GitHub responses, package queries and manager-specific comparison rules |
 
 GitHub Actions runs npm test and a package dry run on Windows and Ubuntu with
 Node 22, 24 and 26. Check `npm pack --dry-run --ignore-scripts` against the
@@ -82,6 +83,19 @@ line interactively with `node cli.js session save` and verify it with
 `node cli.js session resume`. Closing chat, switching providers and drafting
 a summary never save a WCAI session. Saving grants no permission to share.
 See [memory](MEMORY.md) for selection rules and legacy storage.
+
+## 0.7.0 development checks
+
+Run `node --test updates.test.js` with synthetic HTTP responses. Verify
+that invalid arguments, refusal, EOF, CI and redirected streams make
+no network request. Cover numeric version ordering, development builds,
+invalid releases, network failures and the response size limit.
+
+Run `node --test --test-name-pattern="tool update" assistant.test.js`
+to check the preview against actual arguments to a synthetic npm executable.
+Cover refusal, missing launchers, partial failures, private output, unchanged
+profile data and suppression of remote queries for unmatched npm records.
+Parser fixtures alone do not verify live manager output on either platform.
 
 ## 0.6.0 acceptance
 

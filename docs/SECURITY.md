@@ -122,6 +122,14 @@ transcripts are automatically attached. See [memory](MEMORY.md) for scope.
 
 ## Local integrations
 
+The 0.7.0 development command `update --check` displays a fixed public
+GitHub API address. An affirmative terminal response permits one GET.
+CI, redirection or refusal prevent the request. GitHub receives the
+network address and a generic client identifier. WCAI supplies no token,
+local version, project data or profile. Redirects are refused. The request
+has a ten-second timeout and a 256 KiB response limit. Only stable numeric
+tags are compared. Metadata never authorizes or verifies a download.
+
 `vault open` sends an encoded vault name or absolute `Project.md` path to
 the registered [Obsidian URI](https://obsidian.md/help/uri) handler.
 Check the handler and vault plugins first. The handler can see the URI.
@@ -137,13 +145,16 @@ The fixed script checks the `URL Protocol` marker and open command under
 or prove a window appeared. Failures include manual recovery instructions.
 WCAI never retries through Explorer. WSL needs a working Linux desktop handler.
 
-`install --profile --check-sources` asks once before executing the displayed
-metadata commands from the home directory. Managers inherit the user
+`install --profile --check-sources` and `update --check <tool|--profile>`
+each ask once before executing the displayed metadata commands from the
+home directory. Managers inherit the user
 environment and may disclose package IDs, use native credentials or write
 caches and logs. Review the source configuration first. WCAI closes stdin,
 limits each direct process to 15 seconds and caps each output stream at
-128 KiB. Only fixed result messages are displayed. No query accepts
-agreements or authorizes installation.
+128 KiB. WCAI reports fixed messages and validated version fields. Raw
+manager output stays private. No query accepts agreements or authorizes
+installation. A matching package name does not prove which executable
+is active on PATH.
 
 `install` can change the system after explicit terminal approval. Profile
 setup, version checks and previews never grant installation permission.

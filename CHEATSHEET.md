@@ -1,6 +1,16 @@
 # wcai cheat sheet
 
-Quick reference for Whitecastle AI 0.6.0 · Linux and WSL2 (Bash) and Windows (PowerShell) · Node.js 22+
+Quick reference for Whitecastle AI 0.7.0 development · Linux and WSL2 (Bash) and Windows (PowerShell) · Node.js 22+
+
+Use `wcai update --check` to compare the running WCAI version with the
+latest stable GitHub release. Review the URL and confirm once. Enter
+cancels. The check never installs an update.
+
+- `wcai update --check git` checks the Git package alone.
+- `wcai update --check --profile` checks detected tools in your saved selection.
+
+Review the displayed commands before approving. Managers can contact their
+sources and update caches. If a result is unknown, check the original installer.
 
 For first launch from the extracted source use `.\start.cmd` on Windows
 or `bash ./start.sh` on Linux and WSL2. Without a global install, use

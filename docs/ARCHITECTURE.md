@@ -1,11 +1,12 @@
-# Architecture · 0.6.0
+# Architecture · 0.7.0 development
 
 The [vision and traceability matrix](VISION.md) maps the original
 architecture to current modules, technical debt and planned milestones.
 
-Both npm binaries start cli.js under Node.js 22+. Each invocation resolves
-the physical working directory and reads the OS user's local profile and
-registry. There is no daemon, hosted WCAI service or background index.
+Both npm binaries start cli.js under Node.js 22+. Commands resolve the
+physical working directory and load local state as needed. WCAI and named
+tool update checks bypass private state. Only the profile variant reads
+the saved selection. There is no daemon, hosted WCAI service or background index.
 [The repository diagram](https://github.com/WhitecastlePT/whitecastle-ai/blob/main/architecture.png) uses solid teal for implemented features
 and dashed gold for planned work.
 
@@ -27,6 +28,8 @@ and dashed gold for planned work.
 | execution.js | Terminal dialogue, command lookup, AbortSignal cancellation and shell-free process I/O |
 | diagnostics.js | Passive PATH, PATHEXT, alias and npm entry checks, terminal color policy and platform information |
 | versions.js | Node.js and tool requirements, one-time minimums, approved version checks and limits of CLI readiness evidence |
+| updates.js | Approved WCAI release metadata lookup and local comparison without loading private state |
+| tool-updates.js | Scope package queries to detected integrations, request consent and compare manager records using the metadata reader in install.js |
 | install.js | Profile and catalog plans, separate metadata and installation recipes, terminal approval and post-install detection |
 | migrate.js | Discover, preview and stage reviewed snapshots with manifests and content checks |
 

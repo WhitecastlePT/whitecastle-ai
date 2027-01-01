@@ -8,7 +8,7 @@ covers maintenance, updates and preference portability.
 | --- | --- | --- |
 | 0.5.0 | Start an assistant, review context and resume work with another provider | Released |
 | 0.6.0 | Set up a new computer and install only the tools selected for it | Released |
-| 0.7.0 | Update WCAI and supported tools, recover from failure and reuse preferences on a second computer | Planned |
+| 0.7.0 | Update WCAI and supported tools, recover from failure and reuse preferences on a second computer | In development |
 | 0.8.0 | Retrieve relevant sources and use a local model or another provider | Planned |
 | 0.9.0 | Run a workflow with scoped permissions and inspect each action | Planned |
 | 1.0.0 | Reproduce and recover the environment across supported platforms | Planned |
@@ -90,9 +90,11 @@ the tool. Local model execution belongs to 0.8.0.
 
 ## 0.7.0 · Maintain and reproduce the environment
 
-- [ ] Compare installed and available versions of WCAI and supported tools.
-  Show what is compatible, what needs an update and what requires manual
-  intervention. Leave unrelated tools untouched.
+- [x] Compare the running WCAI version to the latest stable GitHub release
+  with `wcai update --check`. Require terminal consent for each lookup.
+- [x] Compare installed and candidate package versions or revisions for a
+  named tool or saved integrations. Report known compatibility evidence
+  and manual review cases. Skip missing tools and unrelated packages.
 - [ ] Preview sources, versions, impact and recovery options. Require approval
   and verify downloads before applying changes. Refuse an invalid artifact.
 - [ ] Upgrade WCAI and a selected tool from older supported versions. Verify

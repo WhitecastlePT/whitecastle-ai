@@ -4,6 +4,8 @@ import {inside, checkProject} from './projects.js';
 import {configure, interactive, languageTag, validateProfile} from './setup.js';
 import {report,disableColor} from './diagnostics.js';
 import {checkVersions} from './versions.js';
+import {checkUpdate} from './updates.js';
+import {checkToolUpdates} from './tool-updates.js';
 import {isDeepStrictEqual} from 'node:util';
 import {providerCommand, execute} from './providers.js';
 import {buildContext} from './context.js';
@@ -47,6 +49,8 @@ wcai install [missing|tool] [--dry-run]  Plan or approve installation
 wcai install --profile --dry-run         Preview saved integrations only
 wcai install --profile --check-sources   Review and check package metadata
 wcai install --profile --apply           Review and approve the profile plan
+wcai update --check                      Compare WCAI with the latest stable release
+wcai update --check <tool|--profile>     Check installed packages without upgrading
 wcai setup "Name"                        Set your local display name
 wcai language <en|pt-PT|...>             Set the assistant response language
 wcai init [short-name]                   Register this folder and create a vault
@@ -104,6 +108,8 @@ function notes(folder){
 async function main(){
  if(['-h','--help','help'].includes(requested))return console.log(help);
  if(['--version','-v'].includes(requested))return console.log(version);
+ if(requested==='update'&&args.length!==2)return checkUpdate(args,version);
+ if(requested==='update'&&args[1]!=='--profile')return checkToolUpdates(args);
  if(inside(packageDir,home))fail('Keep the private home outside this repository.');
  if(requested==='legacy')return console.log(vaultOperation(args));
  safe(state);safe(vaults);
@@ -112,6 +118,7 @@ async function main(){
  const original=json(profile,undefined);
  let person=validateProfile(original===undefined?{name:defaultName(),language:'en'}:
    {language:'en',...original});
+ if(command==='update')return checkToolUpdates(args,person.integrations);
  function persist(value){
    withLock(state,'profile',()=>{
      if(JSON.stringify(json(profile,undefined))!==JSON.stringify(original))
@@ -248,7 +255,7 @@ async function main(){
    }
  }
  const choices=['setup','configure','providers','provider','switch','chat','ask','context','dashboard',
-   'install','language','init','projects','status','doctor','session','resume','vault','memory','agents',
+   'install','update','language','init','projects','status','doctor','session','resume','vault','memory','agents',
    'skills','stack','migrate','legacy','help'];
  const guess=choices.sort((a,b)=>distance(command,a)-distance(command,b))[0];
  fail('Unknown command or arguments. '+(distance(command,guess)<=3?'Try wcai '+guess+' or ':'Try ')+'wcai --help.');

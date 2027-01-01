@@ -705,6 +705,60 @@ test('source checks use the installation catalog and recognize package-specific 
   assert.equal(sourceEvidence('ollama','brew','{"formulae":[]}'),undefined);
 });
 
+test('tool update checks respect scope and approval and skip unmatched local packages', t => {
+  const {run,invoke,mock,home,bin,env} = fixture(t);
+  const args = ['update','--check','--profile'];
+  const named = ['update','--check','codex'];
+  const log = path.join(home,'queries');
+  const profile = path.join(home,'.whitecastle-ai','profile.json');
+  const tty = {tty:true,input:'yes\n'};
+  assert.match(run(...args),/No integrations selected/);
+  assert.match(run(...named),/not detected, skipped/);
+  for (const id of ['codex','gemini']) {
+    fs.writeFileSync(path.join(bin,windows?id+'.exe':id),'fixture',{mode:0o700});
+  }
+  assert.match(invoke(named,{code:1}).stdout,/manager unavailable/);
+  run('configure','--integrations','codex,gemini,git,npm');
+  const before = fs.readFileSync(profile);
+  mock('npm',[
+    'const args=process.argv.slice(2), name=args.find(value=>value.startsWith("@"));',
+    'require("fs").appendFileSync('+JSON.stringify(log)+',JSON.stringify(args)+"\\n");',
+    'console.error("private-stderr");',
+    'if(name==="@google/gemini-cli") console.log("private-data");',
+    'else if(args[0]==="ls") console.log(JSON.stringify({dependencies:{[name]:{version:"0.9.9"}}}));',
+    'else if(process.env.FAIL_QUERY) process.exit(1);',
+    'else console.log(JSON.stringify({name,version:"0.10.0"}));'
+  ].join('\n'));
+  for (const flags of [[...args,'--apply'],['update','--apply','codex'],[...named,'gemini']]) {
+    invoke(flags,{...tty,code:1});
+  }
+  for (const options of [{input:'y\n'},{tty:true,input:'n\n'},{tty:true,input:'\n'},{tty:true,input:''}]) {
+    assert.match(invoke(args,{...options,code:1}).stderr,/No queries started/);
+  }
+  assert.ok(!fs.existsSync(log));
+  const result = invoke(named,tty);
+  const calls = () => fs.readFileSync(log,'utf8').trim().split('\n').map(line=>JSON.parse(line));
+  const expected = [
+    ['ls','--global','--depth=0','--json','--ignore-scripts','@openai/codex'],
+    ['view','--json','--ignore-scripts','--registry=https://registry.npmjs.org/','@openai/codex','name','version']
+  ];
+  assert.deepEqual(calls(),expected);
+  const preview = [...result.stderr.matchAll(/^codex (\[.+\])$/gm)].map(match=>JSON.parse(match[1]));
+  assert.deepEqual(preview.map((argv,i)=>argv.slice(-expected[i].length)),expected);
+  assert.match(result.stdout,/installed 0\.9\.9 .*candidate 0\.10\.0 .*update available/);
+  assert.doesNotMatch(result.stdout+result.stderr,/gemini|private-|github\.com/);
+  const partial = invoke(args,{...tty,code:1});
+  assert.match(partial.stdout,/codex .*update available/);
+  assert.match(partial.stdout,/gemini .*unknown/);
+  assert.match(partial.stdout,/git .*not detected/);
+  assert.match(partial.stdout,/npm .*manage separately/);
+  assert.doesNotMatch(partial.stdout+partial.stderr,/private-/);
+  assert.deepEqual(calls().slice(2),[...expected,[...expected[0].slice(0,-1),'@google/gemini-cli']]);
+  env.FAIL_QUERY='1';
+  assert.match(invoke(named,{...tty,code:1}).stdout,/unknown/);
+  assert.deepEqual(fs.readFileSync(profile),before);
+});
+
 test('profile source checks require separate consent and never invoke install', t => {
   const {run,invoke,mock,home,bin} = fixture(t);
   const args = ['install','--profile','--check-sources'];
