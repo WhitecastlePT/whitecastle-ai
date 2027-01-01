@@ -1,9 +1,13 @@
 {
   "name": "whitecastle-ai",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/WhitecastlePT/whitecastle-ai.git"
+  },
   "type": "module",
-  "description": "Local project memory and Markdown session handoffs",
+  "description": "Local project memory, approved handoffs and AI CLI adapters",
   "bin": {
     "wcai": "cli.js",
     "whitecastle-ai": "cli.js"
@@ -13,13 +17,20 @@
     "projects.js",
     "setup.js",
     "providers.js",
+    "execution.js",
+    "context.js",
+    "redaction.js",
+    "workspace.js",
+    "install.js",
     "diagnostics.js",
     "migrate.js",
     "vault.js",
     "catalog.json",
     "stack.json",
+    "docs/VISION.md",
     "docs/ARCHITECTURE.md",
     "docs/DEVELOPMENT.md",
+    "docs/INSTALL.md",
     "docs/MEMORY.md",
     "docs/PROVIDERS.md",
     "docs/SECURITY.md",
@@ -28,8 +39,7 @@
     "CLAUDE.md",
     "CONTRIBUTING.md",
     "ROADMAP.md",
-    "CHANGELOG.md",
-    "architecture.png"
+    "CHANGELOG.md"
   ],
   "engines": {
     "node": ">=22"

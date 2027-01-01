@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
+import {testEnv} from './fixtures.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 const home=fs.mkdtempSync(path.join(os.tmpdir(),'wc test '));
 const vault=path.join(home,'WhitecastleWorkspaces','demo');
 function run(...args){
- const r=spawnSync(process.execPath,['vault.js',...args],{env:{...process.env,HOME:home,USERPROFILE:home},encoding:'utf8'});
+ const r=spawnSync(process.execPath,['vault.js',...args],{env:testEnv(home),encoding:'utf8'});
  assert.equal(r.error,undefined);
  return r.status;
 }

@@ -1,0 +1,63 @@
+# Assisted installation
+
+`wcai install --dry-run` reports local evidence, fixed commands and manager
+availability. `wcai install` and `wcai install missing` consider all nine tools.
+Choose one with `wcai install codex` or preview it with
+`wcai install codex --dry-run`. Setup profile selections do not restrict this list.
+
+The dashboard's missing list covers the same nine tools. A detected file
+is evidence of an installation. An available command has a supported launch
+path. Neither proves the tool is operational. A broken shim, a disabled
+alias or a missing login can still prevent use. Diagnostics and dry runs
+never launch tools to check their health.
+
+### Windows discovery
+
+WCAI searches absolute local PATH entries in order, then checks
+`%LOCALAPPDATA%\Microsoft\WindowsApps`. Quoted directories and mixed-case
+PATHEXT entries are supported. A WinGet App Execution Alias can launch
+even when following its protected package target returns EACCES. WCAI
+inspects the link metadata and passes the original alias path to Windows.
+It ignores Store redirects to the Python installer. If a manager is missing,
+compare `wcai doctor` with `Get-Command winget -All` and check your Windows
+App Execution Aliases settings. Only run `winget --version` after confirming
+the resolved path is trusted.
+
+### Packages
+
+| Tool | Windows | Linux and WSL2 |
+| --- | --- | --- |
+| git | WinGet Git.Git | APT git |
+| gh | WinGet GitHub.cli | APT gh |
+| claude | WinGet Anthropic.ClaudeCode | APT claude-code |
+| codex | npm @openai/codex | npm @openai/codex |
+| gemini | npm @google/gemini-cli | npm @google/gemini-cli |
+| ollama | WinGet Ollama.Ollama | Homebrew ollama |
+| obsidian | WinGet Obsidian.Obsidian | User Flatpak md.obsidian.Obsidian |
+| python | WinGet Python.Python.3.13 | APT python3 |
+| docker | WinGet Docker.DockerDesktop | APT docker.io |
+
+A terminal confirmation approves only displayed, available commands.
+Review the paths, package sources and any native prompts. WCAI runs managers
+from the OS home directory without a shell or sudo. System packages may
+require permissions you already have or an OS approval dialog. WCAI does
+not add repositories, install managers or download shell scripts. Use
+trusted package sources. The managers and installers can change the system,
+install dependencies or run package code. npm uses its public registry with
+lifecycle scripts disabled. Some tools may require additional setup.
+
+[WinGet](https://learn.microsoft.com/en-us/windows/package-manager/winget/install)
+uses exact IDs and skips upgrades. [APT](https://manpages.ubuntu.com/manpages/noble/en/man8/apt-get.8.html)
+refuses removals and skips direct upgrades. Availability depends on configured
+repositories. Linux Claude needs the [Anthropic repository](https://code.claude.com/docs/en/setup),
+Ollama needs [Homebrew](https://formulae.brew.sh/formula/ollama) and the
+Obsidian recipe needs a user Flathub remote. Other platforms have no recipes.
+The macOS URI launcher is best effort. The supported targets for this release
+are Windows 11, Linux and WSL2.
+
+Detected tools are skipped. Missing managers cause an incomplete plan and
+nonzero status outside dry runs. A failed command or missing executable
+after installation stops the batch. Check the manager output, refresh PATH
+and run `wcai doctor`. Detection cannot verify login, a running daemon,
+the correct binary version or a registered desktop application. No automatic
+rollback or removal runs.

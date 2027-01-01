@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.5.0 · 2027-01-01
+
+- Documented the [architectural vision](docs/VISION.md), component maturity
+  and the shared development handoff procedure for Codex and Claude Code.
+- Preserved option-like text in questions and aligned terminal color handling.
+- Fixed `wcai vault open` opening Documents on Windows. The command now
+  checks the protocol, uses PowerShell Start-Process and reports failed
+  dispatches. Duplicate vault names use an absolute note path.
+- Unified credential screening for migration and context. Preview sources
+  again before applying earlier migration plans.
+- Reused tool discovery within each report or plan. Verification after
+  installation always reads fresh filesystem evidence.
+- Kept memory search available when a vault is missing. Added recovery
+  guidance for concurrent profile writes and project registration.
+- Added one-shot cancellation and an optional ask timeout. Chat retains
+  native terminal control and has no deadline.
+- Isolated test environments and excluded the repository diagram from
+  the private npm package.
+- Added native Codex and Claude Code chat and one-shot execution with explicit
+  provider selection and per-call approval for sharing local context.
+- Added deterministic context preview, explanations and a UTF-8 byte budget.
+- Added session browsing and reviewed handoffs across providers.
+- Added a terminal dashboard, command suggestions and vault opening.
+- Added assisted installation plans with terminal confirmation and detection
+  after installation. Setup and diagnostics remain passive.
+- Fixed WinGet detection for Windows App Execution Aliases. Discovery
+  respects PATHEXT, rejects the working directory and distinguishes
+  detected files from supported launchers. Runtime health stays unchecked.
+- Expanded the dashboard with stack, note and session counts, vault state,
+  provider availability, missing tools, narrow layouts and ASCII separators.
+- Added a consent summary with full review, one-time approval, continuation
+  without context and cancellation by default.
+- Moved approved Claude chat background to stdin on Linux and WSL2.
+  Codex and Windows Claude chat warn about process argument visibility.
+- Preserved existing registry, Markdown storage and redirected status output.
+  Use `wcai session -- "list"` for a literal summary matching a new subcommand.
+
 ## 0.4.0
 
 - Added local setup profiles, non-interactive options and tool diagnostics.

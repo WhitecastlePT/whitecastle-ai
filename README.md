@@ -1,14 +1,15 @@
 # Whitecastle AI
 
-Keep a local project notebook across terminal sessions. Run `wcai` inside a registered project or its vault to see your profile, active project and latest handoff. From anywhere else, use `wcai resume demo` to retrieve a saved summary by name.
+Whitecastle AI 0.5.0 keeps your identity, project notes and reviewed handoffs on your computer. Start Codex or Claude Code from the current directory and choose what background to share. All notebook commands work offline without a provider or Obsidian.
 
-![Whitecastle AI architecture with local components in teal and planned integrations in gold](architecture.png)
+See the [architecture diagram in the repository](https://github.com/WhitecastlePT/whitecastle-ai/blob/main/architecture.png) or open `architecture.png` in your checkout for the matching revision.
 
 ## Install on Windows 11, Linux and WSL2
 
 See the [command cheat sheet](https://github.com/WhitecastlePT/whitecastle-ai/blob/main/CHEATSHEET.md) for Bash and PowerShell examples.
 
-Use Node.js 22 or newer. From a checkout of this repository, run these commands in Bash or PowerShell.
+Use Node.js 22 or newer. The npm package is private and intended for local
+installation from a checkout. Run these commands in Bash or PowerShell.
 
 ```powershell
 npm test
@@ -18,9 +19,16 @@ wcai language pt-PT
 ```
 
 In an interactive terminal, running `wcai` without a profile starts setup.
-Later runs show status. Use `wcai configure` to change preferences or
+Later runs show the dashboard. Use `wcai configure` to change preferences or
 `wcai setup "Your name"` to update just the name. Use `wcai status` to
 skip setup. Without a terminal or with CI set, bare `wcai` only shows status.
+
+Run `wcai dashboard` for the version, identity, language, current project,
+stack, vault status, note and session counts, catalog totals, preferred
+provider, CLI availability and missing tools. The dashboard wraps to the
+terminal width. Use `--no-color` for plain output and `--ascii` for simple
+separators. WCAI also disables styling for `TERM=dumb` or a nonempty
+`NO_COLOR`. Names and notes keep their original language.
 
 ### Profiles and providers
 
@@ -41,9 +49,10 @@ wcai provider status
 
 Doctor reports platform, free memory, Node.js and available command files,
 then checks registered vaults. CLI detection cannot confirm login or runtime
-health. Provider selection stores a preference only. See [providers](docs/PROVIDERS.md).
+health. Use `wcai install --dry-run` to check package manager options.
+See [providers](docs/PROVIDERS.md) and [installation](docs/INSTALL.md).
 
-English is the default. Choose a language tag before creating a vault. For example, `pt-PT` asks assistants to respond in European Portuguese. Commands, terminal messages and shared templates stay in English. Your notes retain their original wording. Changing language affects newly generated instructions only. To change an existing vault, edit the response preference in its AGENTS.md, CLAUDE.md and agent files.
+English is the default. For example, `pt-PT` asks assistants to respond in European Portuguese. Commands, terminal messages and shared templates stay in English. Changing language affects future context and newly generated instructions. To change an existing vault, edit the response preference in its AGENTS.md, CLAUDE.md and agent files.
 
 ## Start a project
 
@@ -59,7 +68,45 @@ wcai session "CSV export implemented. Next, test accented names."
 wcai vault
 ```
 
-Open the printed folder as an Obsidian vault. Edit Project.md to describe the actual task. Start Claude Code or Codex inside that folder to use its local instructions. In Claude Code, try `/recap` or `/handoff`. Review the draft and save it with `wcai session`.
+Optionally open the printed folder as an Obsidian vault once. Use `wcai vault open`
+to request it again. Edit Project.md in the vault to describe the actual task.
+In Claude Code inside the vault, try `/recap` or `/handoff`.
+
+On Windows, WCAI checks the `obsidian://` registration and uses Windows
+PowerShell to request the vault. When several vaults share a name or the
+local list cannot confirm the folder, WCAI requests the absolute path to
+`Project.md`. A successful request cannot confirm which window appeared.
+If the vault does not appear, use `wcai vault path` and choose **Open folder
+as vault** in Obsidian. For a missing protocol, start Obsidian once and
+check the `OBSIDIAN` link type in Windows Settings under **Apps → Default apps**.
+
+## Move a task between providers
+
+Install and sign in to each CLI separately. Use trusted working directories.
+The following example makes real provider requests that may incur charges.
+After the Claude session, review the summary yourself before saving it.
+
+```sh
+wcai switch claude
+wcai chat
+wcai session save "CSV export complete. Test Unicode columns next."
+wcai switch codex
+wcai session resume
+wcai context preview "Which tests should I run?"
+wcai ask "Which tests should I run?"
+```
+
+Interactive calls summarize the selected sources, project, provider, byte
+budget and privacy risks. Press **V** to inspect the exact background,
+**Y** to share it once, **W** to continue without it or **N** to cancel.
+Enter cancels. Use `--no-context` to skip retrieval. Redirected and CI calls
+omit WCAI context by default. `--share-context` approves one invocation,
+including in scripts. Shared Codex chat context and shared Claude chat
+context on Windows are visible in process arguments. Claude chat on Linux
+and WSL2 and both providers' `ask` commands use stdin for shared context.
+Provider-native project access, instructions,
+permissions and retention still apply. Claude print mode skips its workspace
+trust dialog. See [security](docs/SECURITY.md) before use.
 
 ## Find earlier work
 
@@ -74,21 +121,23 @@ wcai skills
 wcai doctor
 ```
 
-Search includes personal notes and the current project by default. Use `--all` for every registered vault. Search returns up to 25 matching lines. The CLI records explicit notes and summaries. It does not import past chats or monitor your computer.
+Search includes personal notes and the current project by default. Use `--all` for every registered vault. Search warns about missing vaults and returns up to 25 matching lines from available sources. The CLI records explicit notes and summaries. It does not import past chats or monitor your computer.
 
 ## Storage and privacy
 
 - Each OS user has a profile, registry and personal notes under `~/.whitecastle-ai`.
 - Project notes and assistant instructions live in `~/WhitecastleWorkspaces/<id>`. Keep these folders outside public repositories. Notes are plain text.
-- The CLI makes no model requests. External assistants and sync tools may transmit data according to their settings. Review notes before sharing.
+- Only `chat` and `ask` start AI providers. External assistants and sync tools may transmit data according to their settings. Review notes before sharing.
+- `install` can start package managers after approval. `vault open` starts a desktop launcher. WCAI cannot verify that Obsidian received the request.
 - Stack detection uses filenames and extensions. Add custom mappings in `~/.whitecastle-ai/stack.json` using the format of [stack.json](stack.json). Any programming language can use handoffs.
 - Older vaults keep their existing files and instructions. The CLI can search their original notes and sessions. Full structure validation applies to new vaults.
 
 ## Scope
 
-Version 0.4.0 generates five role descriptions and five skills. An external assistant interprets these files. Automated orchestration, MCP connections, editor extensions, model execution and SQLite indexing are planned. The diagram shows the intended integration points.
+WCAI generates five role descriptions and five skills. An external assistant interprets these files. Automated orchestration, MCP connections, editor extensions, further execution adapters and SQLite indexing are planned.
 
-See [architecture](docs/ARCHITECTURE.md), [memory](docs/MEMORY.md),
+See the [vision and traceability matrix](docs/VISION.md),
+[architecture](docs/ARCHITECTURE.md), [memory](docs/MEMORY.md),
 [security](docs/SECURITY.md), [development](docs/DEVELOPMENT.md),
 [contributing](CONTRIBUTING.md), [roadmap](ROADMAP.md) and [changes](CHANGELOG.md).
 

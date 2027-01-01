@@ -4,18 +4,32 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import {spawnSync} from 'node:child_process';
+import {testEnv} from './fixtures.js';
 const base=fs.mkdtempSync(path.join(os.tmpdir(),'whitecastle á '));
 const a=path.join(base,'one'), b=path.join(base,'two'), sub=path.join(a,'src');
 fs.mkdirSync(sub,{recursive:true});fs.mkdirSync(b);
 const cli=path.resolve('cli.js');
 function run(cwd,...args){
- const r=spawnSync(process.execPath,[cli,...args],{cwd,encoding:'utf8',env:{...process.env,HOME:base,USERPROFILE:base}});
+ const r=spawnSync(process.execPath,[cli,...args],{cwd,encoding:'utf8',env:testEnv(base)});
  assert.equal(r.status,0,r.stderr);
  return r.stdout.trim();
 }
 test('persistent memory',async t=>{
  t.after(()=>fs.rmSync(base,{recursive:true,force:true}));
  await t.test('global profile',()=>{run(a,'setup','Sample User');assert.match(run(b),/Sample User/)});
+ await t.test('help describes each command in the same column',()=>{
+   const commands=run(base,'--help').split(/\r?\n/).filter(line=>line.startsWith('wcai '));
+   assert.ok(commands.some(line=>line.startsWith('wcai install ')));
+   assert.ok(commands.some(line=>line.startsWith('wcai context ')));
+   for(const line of commands)assert.match(line,/^.{39}  \S/,line);
+ });
+ await t.test('doctor uses only fixture launch paths',()=>{
+   assert.match(run(base,'doctor'),/codex not detected/);
+   const {PATH}=testEnv(base);
+   fs.mkdirSync(PATH);
+   fs.writeFileSync(path.join(PATH,process.platform==='win32'?'codex.exe':'codex'),'fixture',{mode:0o700});
+   assert.match(run(base,'doctor'),/codex detected \(available\)/);
+ });
  await t.test('registry outside source',()=>{run(a,'init','alfa');run(b,'init','beta');assert.deepEqual(fs.readdirSync(a),['src']);assert.match(run(base,'projects'),/beta/);assert.match(run(base,'doctor'),/alfa/)});
  await t.test('subdirectory and vault context',()=>{assert.match(run(sub),/alfa/);assert.match(run(run(a,'vault')),/alfa/)});
  await t.test('stack detection',()=>{fs.writeFileSync(path.join(sub,'pom.xml'),'');fs.writeFileSync(path.join(a,'data.sql'),'');assert.match(run(sub,'stack'),/Java\/Maven, SQL/)});
@@ -28,7 +42,7 @@ test('local language persists across directories and drives new vaults', t=>{
  const home=fs.mkdtempSync(path.join(os.tmpdir(),'language-'));
  t.after(()=>fs.rmSync(home,{recursive:true,force:true}));
  function invoke(...args){
-   const r=spawnSync(process.execPath,[cli,...args],{cwd:home,env:{...process.env,HOME:home,USERPROFILE:home},encoding:'utf8'});
+   const r=spawnSync(process.execPath,[cli,...args],{cwd:home,env:testEnv(home),encoding:'utf8'});
    assert.equal(r.status,0,r.stderr);
    return r.stdout;
  }
@@ -36,7 +50,7 @@ test('local language persists across directories and drives new vaults', t=>{
  invoke('language','pt-PT');
  invoke('setup','Sample');
  fs.mkdirSync(path.join(home,'app'));
- const r=spawnSync(process.execPath,[cli,'init','demo'],{cwd:path.join(home,'app'),env:{...process.env,HOME:home,USERPROFILE:home}});
+ const r=spawnSync(process.execPath,[cli,'init','demo'],{cwd:path.join(home,'app'),env:testEnv(home)});
  assert.equal(r.status,0);
  for(const file of ['AGENTS.md','CLAUDE.md','.claude/agents/architect.md']){
    assert.match(fs.readFileSync(path.join(home,'WhitecastleWorkspaces','demo',file),'utf8'),/Respond in pt-PT/);

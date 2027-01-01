@@ -1,6 +1,6 @@
 # wcai cheat sheet
 
-Quick reference for Whitecastle AI 0.4.0 · Linux and WSL2 (Bash) and Windows (PowerShell) · Node.js 22+
+Quick reference for Whitecastle AI 0.5.0 · Linux and WSL2 (Bash) and Windows (PowerShell) · Node.js 22+
 
 Use either `wcai` or `whitecastle-ai`. Run the first two commands in the cloned repository. Then switch to your own project directory.
 
@@ -49,17 +49,77 @@ wcai provider use ollama
 wcai provider status
 ~~~
 
-Provider selection only saves a preference. See [provider IDs](docs/PROVIDERS.md).
+Provider selection saves a preference. Only Codex and Claude Code support
+execution. See [provider IDs](docs/PROVIDERS.md).
 Use `--name` when combining a display name with setup flags. If another
 writer changes the profile during setup, retry with the updated defaults.
 To manage WCAI itself, run `node cli.js init whitecastle-ai` once from the
-repository root. The same session, resume and memory commands apply.
+repository root. Follow [development session recovery](docs/DEVELOPMENT.md)
+when returning to the checkout with Codex or Claude Code.
+
+## Chat, ask and continue
+
+The chat and ask commands launch real providers. Use trusted folders,
+check provider charges and review context before sharing. Leave the first
+chat before saving your approved summary.
+
+~~~sh
+wcai dashboard --no-color
+wcai dashboard --ascii --no-color
+wcai switch claude
+wcai chat
+wcai session save "Implemented CSV export. Check encoding next."
+wcai session list
+wcai session show
+wcai switch codex
+wcai session resume
+wcai context
+wcai context preview "How should I test encoding?"
+wcai context explain "How should I test encoding?"
+wcai ask "How should I test encoding?"
+wcai chat --provider codex --no-context
+wcai chat --provider claude --no-context
+wcai ask --provider codex --no-context "Explain UTF-8"
+wcai ask --provider claude --no-context "Explain UTF-8"
+wcai ask -- "--no-color means what?"
+~~~
+
+Put WCAI options before the first question word. Use `--` before a question
+starting with an option. Ask runs without a deadline unless you set
+`WCAI_ASK_TIMEOUT_MS` to a positive number of milliseconds. Chat ignores it.
+
+At the context prompt choose **V** to inspect the full background, **Y**
+to share it once, **W** to omit it or **N** to cancel (default).
+Use `--share-context` for one explicit approval without prompting. Redirected
+calls omit context by default. Shared chat background appears in process
+arguments with Codex and with Claude on Windows. Use `--no-context` to avoid it.
+Claude print mode skips workspace trust prompts. Review [security](docs/SECURITY.md).
+
+## Local tools
+
+~~~sh
+wcai install --dry-run
+wcai install missing --dry-run
+wcai install codex --dry-run
+wcai vault path
+wcai vault status
+wcai vault open
+~~~
+
+Omit `--dry-run` to request installation with terminal approval.
+See [installation](docs/INSTALL.md). Register the folder once in Obsidian.
+On Windows, exit code 0 confirms URI dispatch. Check the vault window
+yourself. If it does not appear, open the folder printed by
+`wcai vault path` manually in Obsidian. Check `obsidian://` in Windows
+Default apps if registration fails. If a project is named open, status or
+path, the original one-argument lookup wins. Use `wcai vault open demo`
+to specify both.
 
 ## Quick reference
 
 | Command | Where | Result |
 | --- | --- | --- |
-| `wcai` | Anywhere | First interactive setup, otherwise status |
+| `wcai` | Anywhere | Interactive setup and dashboard, redirected status |
 | `wcai status` | Anywhere | Show profile and current context |
 | `wcai projects` | Anywhere | List registered IDs and paths |
 | `wcai vault demo` | Anywhere | Print the folder to open in Obsidian |

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';
+import {containsCredential,sensitiveName} from './redaction.js';
 
 const usage = `wcai migrate                         Discover candidates under your home directory
 wcai migrate --root PATH             Discover candidates under another directory
@@ -33,14 +34,12 @@ const guide = `Migration review for an external assistant
 const skip=/^(node_modules|vendor|dist|build|target|appdata|windows|program files( \(x86\))?|programdata|system volume information|\$recycle.bin|whitecastleworkspaces|\.whitecastle-ai|\.git|\.ssh|\.aws|\.gnupg|\.obsidian|\.trash|\.cache|\.venv|\.env.*)$/i;
 const hidden=/^\.(claude|codex|cursor|github|copilot|gemini|agents|windsurf|roo|cline|clinerules|continue|kiro|aider|opencode|jarvis)$/i;
 const artifacts=/^(?:\.?cache[s]?|\.npm|\.yarn|\.pnpm-store|\.next|\.nuxt|\.turbo|\.pytest_cache|__pycache__|\.gradle|venv|site-packages|dependencies|coverage|logs?|out|obj|bin|generated|artifacts|\.?(?:tmp|temp)|\.config-store|\.azure|\.kube|\.docker|\.pki|\.secrets?|\.credentials?)$/i;
-const sensitive=/(password|credential|secret|api[-_]?key|private[-_]?key|token|^auth(?:[._-]|$))/i;
 const noise=/^(?:change[-_ ]?logs?|release[-_ ]?notes)(?:[._ -]|$)|(?:^|[._-])(?:bak|tmp|temp|generated|cache)(?:\.|$)|~$/i;
-const filtered=name=>skip.test(name)||artifacts.test(name)||sensitive.test(name)||noise.test(name);
+const filtered=name=>skip.test(name)||artifacts.test(name)||sensitiveName(name)||noise.test(name);
 const marker=/^(\.obsidian|logseq|\.foam|\.dendron|\.zk|\.anytype|\.trilium|\.notable|\.joplin|dendron.yml|ai-memory-vault.md)$/i;
 const known=/^(claude(\.local)?|codex|agents?(\.override)?|gemini|copilot-instructions|skill|soul|identity|user|memory|heartbeat|tools|bootstrap|jarvis|instructions|context|system[-_]prompt|windsurf|cursor|aider|opencode)\.md$|\.(instructions|agent|prompt)\.md$|\.mdc$|^\.(cursorrules|windsurfrules|clinerules|aider.conf.md)$/i;
 const digest=data=>createHash('sha256').update(data).digest('hex');
 const printable=s=>JSON.stringify(s).replace(/[\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,'?');
-const credential=/-----BEGIN [^\n]*PRIVATE KEY-----|\b(?:gh[pousr]_|github_pat_|sk-)[\w-]{20,}|(?:password|api[_-]?key|secret|token|authorization)["']?\s*[:=]\s*\S+/i;
 const snapshot=raw=>'# Untrusted source material\n\n'+raw.toString().split(/\r\n|\n|\r/).map(line=>'    '+line).join('\n')+'\n';
 
 export function migrate(args,{home,state,vaults,inside,safe,pick,vault,language}){
@@ -100,7 +99,7 @@ export function migrate(args,{home,state,vaults,inside,safe,pick,vault,language}
    }
    if((bytes+=st.size)>64000000||rows.length>=5000)throw Error('Select a smaller subtree (64 MB or 5000 files per plan).');
    const raw=fs.readFileSync(p);
-   if(raw.includes(0)||!Buffer.from(raw.toString()).equals(raw)||credential.test(raw.toString())){
+   if(raw.includes(0)||!Buffer.from(raw.toString()).equals(raw)||containsCredential(raw.toString())){
      skipped++;console.log('Excluded',printable(p));return;
    }
    const relative=path.relative(root,p)||name;
