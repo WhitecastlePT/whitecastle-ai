@@ -54,6 +54,8 @@ approve metadata queries for missing selections. Managers may use the
 network. A listing does not guarantee a successful installation.
 When ready to install, use `wcai install --profile --apply`. Review the
 fresh plan and confirm in the terminal. Detected tools are skipped.
+If a Windows installer succeeds but detection fails, reopen PowerShell
+and check the [Windows discovery notes](docs/INSTALL.md) before retrying.
 
 ```sh
 wcai setup --non-interactive --profile developer --integrations git,codex --language en

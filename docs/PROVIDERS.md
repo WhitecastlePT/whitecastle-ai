@@ -97,7 +97,8 @@ directory, including paths resolving to it. Windows also skips UNC and
 drive-relative entries. PATHEXT controls filename discovery. An unsupported
 script can be detected while a later native launcher remains available.
 Windows execution accepts .exe and .com files and known adjacent npm entry
-points for Codex, Claude and npm. It never evaluates shim scripts.
+points for Codex, Claude, Gemini CLI and npm. It never evaluates shim scripts.
+Gemini CLI supports discovery and approved version checks only.
 On WSL use Linux-native tools inside the distribution. GUI-only installs
 may be missed. Empty WindowsApps Python aliases are ignored.
 

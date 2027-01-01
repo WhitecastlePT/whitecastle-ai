@@ -6,7 +6,10 @@ export function validateLaunchers(data) {
   const record = (obj,keys) => obj && typeof obj === 'object' && !Array.isArray(obj) &&
     Object.keys(obj).every(key => keys.includes(key));
   if (!record(data,['providers','npmEntries']) || !Array.isArray(data.providers) ||
-      !record(data.npmEntries,['codex','claude','npm'])) invalid();
+      !record(data.npmEntries,['codex','claude','gemini','npm'])) invalid();
+  const gemini = data.npmEntries.gemini;
+  if (!Array.isArray(gemini) || gemini.length !== 1 || gemini[0] !== '@google/gemini-cli/bundle/gemini.js') invalid();
+  Object.freeze(gemini);
   const ids = new Set();
   for (const entry of data.providers) {
     if (!record(entry,['id','name','tool','adapter'])) invalid();

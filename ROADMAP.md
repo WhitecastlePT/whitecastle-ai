@@ -70,6 +70,11 @@ the tool. Local model execution belongs to 0.8.0.
 - [ ] Validate source queries and the complete installation flow on clean
   machines with real packages after implementation is complete
   and the user explicitly approves the installation test.
+  On an existing Windows 11 installation, the Full profile found four
+  missing packages. Source checks succeeded and npm installed Gemini CLI.
+  WinGet installed Ollama, Docker Desktop and Python 3.13. After launcher
+  discovery fixes, repeating apply exited successfully with no changes.
+  A first pass on a clean machine remains unverified.
 - [x] Distinguish file presence, a supported launcher and a successful
   CLI version response. Report unchecked authentication, models and daemon
   status. Keep discovery passive and ask before version checks.

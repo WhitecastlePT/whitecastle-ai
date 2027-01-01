@@ -2,6 +2,9 @@
 
 ## 0.6.0 · Unreleased
 
+- Recognize the Gemini CLI npm bundle and standard Windows installation
+  paths for Ollama, Docker Desktop and Python 3.13 before PATH refresh.
+
 - Validate packaged provider and npm launcher data. Add versioned JSON
   for passive provider inspection while keeping native request output.
 - Share provider action and resource checks, structured request results

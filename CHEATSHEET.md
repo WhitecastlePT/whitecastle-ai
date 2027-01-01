@@ -108,6 +108,7 @@ Use `wcai install --profile --dry-run` to preview only the saved selection.
 Use `wcai install --profile --check-sources` to approve metadata queries
 for missing selections. Managers may access the network.
 Use `wcai install --profile --apply` to review and approve the current plan.
+On Windows, reopen PowerShell after installation to refresh PATH.
 The dashboard and the first two commands below cover the entire catalog.
 
 ~~~sh

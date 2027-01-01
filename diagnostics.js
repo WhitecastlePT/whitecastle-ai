@@ -51,6 +51,11 @@ function searchPath(ids) {
   }
   for (const dir of new Set(dirs)) add(dir);
   if (aliases && ids.has('obsidian')) add(path.join(appData, 'Programs', 'Obsidian'), 'obsidian');
+  if (aliases && ids.has('ollama')) add(path.join(appData, 'Programs', 'Ollama'), 'ollama');
+  if (aliases && ids.has('python')) add(path.join(appData, 'Programs', 'Python', 'Python313'), 'python');
+  if (windows && ids.has('docker') && process.env.ProgramFiles) {
+    add(path.join(process.env.ProgramFiles, 'Docker', 'Docker', 'resources', 'bin'), 'docker');
+  }
   if (windows && ids.has('wsl') && process.env.SystemRoot) add(path.join(process.env.SystemRoot, 'System32'), 'wsl');
   return {paths, suffixes:extensions(), cwd:fs.realpathSync.native('.')};
 }

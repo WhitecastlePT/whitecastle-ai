@@ -149,6 +149,15 @@ Docker daemon on purpose. Native tools may have their own network behavior.
 
 ### Windows discovery
 
+After WinGet finishes, the installing terminal can still have its old
+PATH. WCAI also checks the standard per-user Ollama and Python 3.13 folders
+under LocalAppData and the Docker Desktop CLI under Program Files. Each
+fallback applies only to its own tool. The npm launcher for Gemini CLI must
+have the expected adjacent `@google/gemini-cli/bundle/gemini.js` entry.
+If verification fails, reopen PowerShell and repeat
+`node cli.js install --profile --dry-run` from the source directory.
+Review the remaining packages before approving another run.
+
 WCAI searches absolute local PATH entries in order, then checks
 `%LOCALAPPDATA%\Microsoft\WindowsApps`. Quoted directories and mixed-case
 PATHEXT entries are supported. A WinGet App Execution Alias can launch
