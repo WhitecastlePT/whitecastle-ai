@@ -83,7 +83,18 @@ line interactively with `node cli.js session save` and verify it with
 a summary never save a WCAI session. Saving grants no permission to share.
 See [memory](MEMORY.md) for selection rules and legacy storage.
 
-## 0.6.0 development checks
+## 0.6.0 acceptance
+
+On Windows 11 the Full profile installed missing tools, then a repeat
+run exited successfully with no changes. The global CLI resolved to the
+checkout. All eight supported version probes in the profile responded.
+Codex and Claude reported signed-in sessions through their native status
+commands. The local Docker engine reported 29.10.2 and Ollama 0.40.26
+answered the version and model inventory queries with no models installed.
+No inference was requested. Clean-machine acceptance was waived for this
+release. Hosted Ubuntu testing does not validate WSL2 desktop integration.
+
+### Regression checks
 
 Run the platform launcher from the packaged file list with an isolated
 PATH. Check missing Node.js and a simulated old version, then start with

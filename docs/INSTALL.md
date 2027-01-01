@@ -3,7 +3,7 @@
 ## First launch from source
 
 Use a trusted checkout or extract a reviewed source archive into a new
-folder. These launchers belong to the 0.6.0 development source. They are
+folder. These launchers belong to the 0.6.0 source. They are
 absent from 0.5.0. Open a terminal in the folder containing `cli.js`.
 
 | Platform | Start or resume |
@@ -12,20 +12,19 @@ absent from 0.5.0. Open a terminal in the folder containing `cli.js`.
 | Linux or Ubuntu inside WSL2 | `bash ./start.sh` |
 
 If Git is already available, the following commands combine download
-and first launch from a trusted revision. Replace `REVISION` with a
-reviewed tag or branch containing the launchers. Use a parent folder
+and first launch from the 0.6.0 tag. Use a parent folder
 without an existing `whitecastle-ai` directory.
 
 Windows PowerShell
 
 ```powershell
-git clone --depth 1 --branch REVISION https://github.com/WhitecastlePT/whitecastle-ai.git whitecastle-ai; if ($LASTEXITCODE -eq 0) { .\whitecastle-ai\start.cmd }
+git clone --depth 1 --branch v0.6.0 https://github.com/WhitecastlePT/whitecastle-ai.git whitecastle-ai; if ($LASTEXITCODE -eq 0) { .\whitecastle-ai\start.cmd }
 ```
 
 Linux and WSL2
 
 ```bash
-git clone --depth 1 --branch REVISION https://github.com/WhitecastlePT/whitecastle-ai.git whitecastle-ai && bash ./whitecastle-ai/start.sh
+git clone --depth 1 --branch v0.6.0 https://github.com/WhitecastlePT/whitecastle-ai.git whitecastle-ai && bash ./whitecastle-ai/start.sh
 ```
 
 The launcher checks Node.js before loading the CLI. If the check fails,
@@ -49,7 +48,7 @@ run `node /absolute/path/to/cli.js init demo` in your project once.
 
 ## Preview and apply a saved profile
 
-The 0.6.0 development build shows a read-only plan after interactive setup
+The 0.6.0 build shows a read-only plan after interactive setup
 or configuration. To repeat the preview without saving preferences, run
 `wcai install --profile --dry-run`. From the checkout, use
 `node cli.js install --profile --dry-run`.

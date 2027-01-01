@@ -1,13 +1,13 @@
 # Roadmap
 
-**Whitecastle AI 0.5.0** supports a local Markdown notebook, Codex and
-Claude Code, reviewed handoffs and assisted installation. The next goal is
-to set up a new computer from a profile and keep it working over time.
+**Whitecastle AI 0.6.0** adds profile-based installation, version checks
+and recovery of interrupted project registration. The next milestone
+covers maintenance, updates and preference portability.
 
 | Version | What a user can demonstrate | Status |
 | --- | --- | --- |
 | 0.5.0 | Start an assistant, review context and resume work with another provider | Released |
-| 0.6.0 | Set up a new computer and install only the tools selected for it | In development |
+| 0.6.0 | Set up a new computer and install only the tools selected for it | Released |
 | 0.7.0 | Update WCAI and supported tools, recover from failure and reuse preferences on a second computer | Planned |
 | 0.8.0 | Retrieve relevant sources and use a local model or another provider | Planned |
 | 0.9.0 | Run a workflow with scoped permissions and inspect each action | Planned |
@@ -18,23 +18,15 @@ Future versions are planning targets without delivery dates. The
 remaining work for all 27 goals. The [installation guide](docs/INSTALL.md)
 describes the commands available today.
 
-## Where setup stops in 0.5.0
-
-A new computer needs Node.js 22+ and the WCAI source. The first interactive
-run of `node cli.js` saves preferences. `wcai install --dry-run` considers
-all nine tools even when the profile selects none. A targeted plan such as
-`wcai install git --dry-run` checks one tool. Detection skips existing tools
-without checking their versions. There is no upgrade service.
-
 ## 0.6.0 · Set up a new computer
 
-The development build starts from a source copy with `.\start.cmd` or
+WCAI starts from a source copy with `.\start.cmd` or
 `bash ./start.sh` and explains how to recover a missing runtime.
 It previews the saved selection during interactive
 setup and with `wcai install --profile --dry-run`. The examples below
 describe the target behavior. Version checks run separately from setup.
 `wcai install --profile --apply` requests terminal approval before starting
-any manager. Real end-to-end installation testing remains deferred.
+any manager. Detected tools are skipped. There is no upgrade service.
 
 | Example on the same empty machine | Expected plan after the runtime is ready |
 | --- | --- |
@@ -47,13 +39,13 @@ any manager. Real end-to-end installation testing remains deferred.
 These examples assume supported package sources. Installing Ollama prepares
 the tool. Local model execution belongs to 0.8.0.
 
-### Acceptance on a clean machine
+### Release acceptance
 
 - [x] Start guided setup from a source copy on Windows 11, Linux and WSL2
   with Node.js 22+ and no global install. Provide recovery instructions
   for missing or incompatible Node.js and keep npm optional.
-- [ ] Verify the documented download and launch commands against a published
-  revision on clean Windows 11, Linux and WSL2 machines.
+- **Skipped by release decision.** Download and first installation on clean
+  Windows 11, Linux and WSL2 machines remain unverified. Revisit for 1.0.0.
 - [x] Save the user's language, profile and edited selections. Preview the
   selected integrations during first-run setup and on demand. Cover all
   five profiles, including overrides and empty selections, in isolated tests.
@@ -67,10 +59,8 @@ the tool. Local model execution belongs to 0.8.0.
 - [x] Check package listings for missing selections with separate consent
   using `wcai install --profile --check-sources`. Distinguish cached APT
   evidence from a live download and preserve unknown results.
-- [ ] Validate source queries and the complete installation flow on clean
-  machines with real packages after implementation is complete
-  and the user explicitly approves the installation test.
-  On an existing Windows 11 installation, the Full profile found four
+- [x] Validate source queries, installation and retry on an existing
+  Windows 11 installation. The Full profile found four
   missing packages. Source checks succeeded and npm installed Gemini CLI.
   WinGet installed Ollama, Docker Desktop and Python 3.13. After launcher
   discovery fixes, repeating apply exited successfully with no changes.
@@ -78,8 +68,9 @@ the tool. Local model execution belongs to 0.8.0.
 - [x] Distinguish file presence, a supported launcher and a successful
   CLI version response. Report unchecked authentication, models and daemon
   status. Keep discovery passive and ask before version checks.
-- [ ] Verify actual service and provider readiness during final acceptance.
-  Leave sign-in to the provider. A real model request needs separate approval.
+- [x] Check the local Docker engine and Ollama API, and confirm Codex
+  and Claude sign-in through their native status commands. No model was
+  downloaded or queried.
 - [x] Exercise project registration, a note and a reviewed handoff in an
   isolated home. Repeat minimal setup and verify the profile is unchanged.
 

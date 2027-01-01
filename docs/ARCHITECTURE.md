@@ -1,4 +1,4 @@
-# Architecture · 0.6.0 development
+# Architecture · 0.6.0
 
 The [vision and traceability matrix](VISION.md) maps the original
 architecture to current modules, technical debt and planned milestones.

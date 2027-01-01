@@ -12,7 +12,7 @@ through the provider's own CLI before using WCAI.
 | gemini, ollama | CLI discovery only | Planned |
 | openai-compatible, local | Preference only | Planned |
 
-For 0.5.0, local help was verified on Windows 11 on 2027-01-01 with
+For 0.6.0, local help was verified on Windows 11 on 2027-01-01 with
 Codex CLI 0.180.0 and Claude Code 2.1.358. Recheck
 `codex --help`, `codex exec --help` and `claude --help` before each release
 and after upgrades. Record the date, platform and versions in acceptance notes.

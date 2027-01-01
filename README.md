@@ -8,7 +8,7 @@ See the [architecture diagram in the repository](https://github.com/WhitecastleP
 
 See the [command cheat sheet](https://github.com/WhitecastlePT/whitecastle-ai/blob/main/CHEATSHEET.md) for Bash and PowerShell examples.
 
-From a trusted copy of the 0.6.0 development source, run `.\start.cmd`
+From the [0.6.0 source](https://github.com/WhitecastlePT/whitecastle-ai/releases/tag/v0.6.0), run `.\start.cmd`
 on Windows or `bash ./start.sh` on Linux and WSL2. If Node.js 22+ is
 missing, follow the recovery instructions and repeat the same command.
 With Node.js available, first launch starts guided setup in a terminal.
@@ -45,7 +45,7 @@ Codex and Docker, Researcher for Obsidian, Python and Ollama, Full for every
 listed tool or Custom for your own list. Override any list with comma-separated
 IDs or `none`. For automation, use explicit flags.
 
-In the 0.6.0 development build, interactive setup shows a read-only plan
+Interactive setup shows a read-only plan
 for the integrations you chose. Repeat it with `wcai install --profile --dry-run`.
 An empty selection stays empty. The standalone `wcai install --dry-run`
 still checks all nine tools. Neither preview runs a package manager.
@@ -75,7 +75,7 @@ then checks registered vaults. CLI detection cannot confirm login or runtime
 health. Use `wcai install --dry-run` to check package manager options.
 See [providers](docs/PROVIDERS.md) and [installation](docs/INSTALL.md).
 
-In the development build, run `wcai doctor --versions` for saved integrations
+Run `wcai doctor --versions` for saved integrations
 or `wcai doctor --versions git` for one tool. Review the resolved commands
 before approving any launch. WCAI checks the running Node.js version against
 its package requirement. To check a requirement of your own, use

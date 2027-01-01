@@ -1,6 +1,6 @@
 # wcai cheat sheet
 
-Quick reference for Whitecastle AI 0.6.0 development · Linux and WSL2 (Bash) and Windows (PowerShell) · Node.js 22+
+Quick reference for Whitecastle AI 0.6.0 · Linux and WSL2 (Bash) and Windows (PowerShell) · Node.js 22+
 
 For first launch from the extracted source use `.\start.cmd` on Windows
 or `bash ./start.sh` on Linux and WSL2. Without a global install, use

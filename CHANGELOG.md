@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.6.0 · Unreleased
+## 0.6.0 · 2027-01-01
 
 - Recognize the Gemini CLI npm bundle and standard Windows installation
   paths for Ollama, Docker Desktop and Python 3.13 before PATH refresh.
@@ -27,6 +27,11 @@
 - Preview saved integrations with `wcai install --profile --dry-run` or
   during interactive setup. The preview respects overrides and empty lists.
   Existing single-tool and all-tools installation commands are unchanged.
+
+Windows 11 acceptance used an existing installation. The Full profile
+installed four missing tools and a repeat run made no changes. Docker
+Engine and the Ollama API responded. Fresh-machine setup was skipped.
+No model download or live inference was part of this acceptance run.
 
 ## 0.5.0 · 2027-01-01
 
