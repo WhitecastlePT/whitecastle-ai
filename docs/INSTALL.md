@@ -1,5 +1,52 @@
 # Assisted installation
 
+## First launch from source
+
+Use a trusted checkout or extract a reviewed source archive into a new
+folder. These launchers belong to the 0.6.0 development source. They are
+absent from 0.5.0. Open a terminal in the folder containing `cli.js`.
+
+| Platform | Start or resume |
+| --- | --- |
+| Windows 11, PowerShell or Command Prompt | `.\start.cmd` |
+| Linux or Ubuntu inside WSL2 | `bash ./start.sh` |
+
+If Git is already available, the following commands combine download
+and first launch from a trusted revision. Replace `REVISION` with a
+reviewed tag or branch containing the launchers. Use a parent folder
+without an existing `whitecastle-ai` directory.
+
+Windows PowerShell
+
+```powershell
+git clone --depth 1 --branch REVISION https://github.com/WhitecastlePT/whitecastle-ai.git whitecastle-ai; if ($LASTEXITCODE -eq 0) { .\whitecastle-ai\start.cmd }
+```
+
+Linux and WSL2
+
+```bash
+git clone --depth 1 --branch REVISION https://github.com/WhitecastlePT/whitecastle-ai.git whitecastle-ai && bash ./whitecastle-ai/start.sh
+```
+
+The launcher checks Node.js before loading the CLI. If the check fails,
+obtain a stable Node.js 22 or newer with npm from the
+[Node.js download page](https://nodejs.org/en/download) for your system.
+In WSL2 use the Linux distribution's own runtime. Reopen the terminal,
+check `node --version` and retry the launcher from the source folder.
+If several versions exist, check PATH order. No launcher downloads a
+runtime, changes PATH or requires administrator privileges.
+
+The notebook works without npm. If npm is missing, unsupported or fails
+its version check, repair it through the matching Node.js distribution
+before using npm packages. Reopen the terminal and review the command
+shown by `node cli.js doctor --versions npm` before approving a check.
+
+First interactive launch asks for preferences and previews the selected
+tools. Later launches show the dashboard. With CI set or redirected input
+or output, the CLI shows status without creating a profile. To work in
+another folder, invoke `node /absolute/path/to/cli.js` there. For example,
+run `node /absolute/path/to/cli.js init demo` in your project once.
+
 ## Preview and apply a saved profile
 
 The 0.6.0 development build shows a read-only plan after interactive setup
@@ -66,6 +113,14 @@ Git for Windows build suffix. The result is informational, applies once
 and never authorizes or triggers an upgrade. Without a known requirement,
 compatibility stays unknown. Authentication, update availability and model
 readiness remain unchecked.
+
+Read the result in stages. A detected file may have no supported launcher.
+A supported launcher can still fail its check. `CLI responded` means that
+the approved version command succeeded with a recognized banner. A failed
+command or unfamiliar banner leaves the runtime unverified. Check the
+installation and PATH before retrying. Verify sign-in through the native
+tool separately. This check neither tests model access nor contacts the
+Docker daemon on purpose. Native tools may have their own network behavior.
 
 ### Windows discovery
 

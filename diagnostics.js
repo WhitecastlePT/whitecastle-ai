@@ -151,5 +151,9 @@ export function report() {
   console.log('Node.js', process.version, '| Tool presence only (no runtime checks)');
   const ids = Object.keys(tools);
   if (windows) ids.push('winget');
-  for (const [id, result] of inspectTools(ids)) console.log(id, detection(id, result));
+  const found = inspectTools(ids);
+  for (const [id, result] of found) console.log(id, detection(id, result));
+  if (!found.get('npm').command) {
+    console.log('The local notebook works without npm. For npm packages, repair npm with your Node.js distribution and reopen the terminal.');
+  }
 }

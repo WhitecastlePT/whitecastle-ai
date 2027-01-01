@@ -56,10 +56,10 @@ function probe(id, [file,...args], minimum) {
       env:{...process.env, NO_COLOR:'1', GH_NO_UPDATE_NOTIFIER:'1',
         npm_config_update_notifier:'false', CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC:'1'}
     }, (error,stdout) => {
-      if (error) return resolve('version unknown (probe failed)');
+      if (error) return resolve('version unknown (probe failed) | CLI check failed');
       const version = parseVersion(id,stdout);
-      if (!version) return resolve('version unknown (unexpected output)');
-      resolve(version + ' (' + toolCompatibility(id,version,minimum) + ')');
+      if (!version) return resolve('version unknown (unexpected output) | CLI unverified');
+      resolve(version + ' (' + toolCompatibility(id,version,minimum) + ') | CLI responded');
     });
     child.stdin?.end();
   });
@@ -80,14 +80,24 @@ export async function checkVersions(args, integrations, requirement) {
       'No saved integration list. Run wcai setup or specify a tool.');
   }
   const detected = inspectTools(ids.filter(known));
+  if (ids.some(id => ['codex','claude','gemini','ollama'].includes(id))) {
+    console.log('Model readiness unchecked. No model request is made by WCAI.');
+  }
+  if (ids.some(id => ['codex','claude','gemini','gh'].includes(id))) {
+    console.log('Authentication unchecked. Verify sign-in in the native CLI.');
+  }
+  if (ids.includes('docker')) console.log('Docker daemon unchecked.');
   const pending = [];
   for (const id of ids) {
     const tool = detected.get(id);
     if (!tool) console.log(id,'unsupported integration');
-    else if (!tool.detected) console.log(id,'not detected');
-    else if (!tool.command) console.log(id,'version unknown (unsupported launcher)');
-    else if (!Object.hasOwn(banners,id)) console.log(id,'version unknown (no probe)');
-    else pending.push([id,[...tool.command,'--version']]);
+    else if (!tool.detected) console.log(id,'not detected | check PATH');
+    else if (!tool.command) console.log(id,'version unknown (unsupported launcher) | file detected, runtime unchecked');
+    else if (!Object.hasOwn(banners,id)) console.log(id,'version unknown (no probe) | launcher detected, runtime unchecked');
+    else {
+      console.log(id,'launcher detected | runtime unchecked until approval');
+      pending.push([id,[...tool.command,'--version']]);
+    }
   }
   if (!pending.length) return;
   if (!interactive() || !process.stderr.isTTY) {

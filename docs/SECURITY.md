@@ -13,6 +13,10 @@ for source development outside node_modules. This is a path guard, not a
 sandbox. Custom mount points, hard links and concurrent file replacement
 require a trusted filesystem. A profile edited by another user is unsafe.
 
+Before using a source launcher, review the checkout and trust the local
+Node.js executable, PATH and Node.js environment settings. The launcher
+runs a fixed Node.js version check. It never downloads or installs software.
+
 Default diagnostics inspect filenames and file accessibility. They do not
 execute candidate tools, inspect credentials, start services or install packages.
 A matching file can be a shim or an unrelated executable.

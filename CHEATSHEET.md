@@ -2,7 +2,11 @@
 
 Quick reference for Whitecastle AI 0.6.0 development · Linux and WSL2 (Bash) and Windows (PowerShell) · Node.js 22+
 
-Use either `wcai` or `whitecastle-ai`. Run the first two commands in the cloned repository. Then switch to your own project directory.
+For first launch from the extracted source use `.\start.cmd` on Windows
+or `bash ./start.sh` on Linux and WSL2. Without a global install, use
+`node /path/to/whitecastle-ai/cli.js` in place of `wcai` from your project.
+
+The optional global install provides both `wcai` and `whitecastle-ai`. Run the first two commands in the cloned repository. Then switch to your own project directory.
 
 ## Linux · Bash
 

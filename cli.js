@@ -4,6 +4,7 @@ import {inside, checkProject} from './projects.js';
 import {configure, interactive, languageTag, validateProfile} from './setup.js';
 import {report,disableColor} from './diagnostics.js';
 import {checkVersions} from './versions.js';
+import {isDeepStrictEqual} from 'node:util';
 import {providerCommand, execute} from './providers.js';
 import {buildContext} from './context.js';
 import {dashboard, sessionCommand, vaultCommand} from './workspace.js';
@@ -167,7 +168,8 @@ async function main(){
    withLock('profile',()=>{
      if(JSON.stringify(json(profile,undefined))!==JSON.stringify(original))
        fail('Profile changed during setup. Retry with the latest settings.');
-     save(profile,validateProfile(value));
+     validateProfile(value);
+     if(!isDeepStrictEqual(original,value))save(profile,value);
    });
  }
  if(command==='provider'||command==='providers')return providerCommand(args,person,persist);

@@ -28,7 +28,9 @@ without checking their versions. There is no upgrade service.
 
 ## 0.6.0 · Set up a new computer
 
-The development build previews the saved selection during interactive
+The development build starts from a source copy with `.\start.cmd` or
+`bash ./start.sh` and explains how to recover a missing runtime.
+It previews the saved selection during interactive
 setup and with `wcai install --profile --dry-run`. The examples below
 describe the target behavior. Version checks run separately from setup.
 `wcai install --profile --apply` requests terminal approval before starting
@@ -47,10 +49,11 @@ the tool. Local model execution belongs to 0.8.0.
 
 ### Acceptance on a clean machine
 
-- [ ] Let a new user download WCAI and start guided setup with one documented
-  command per platform. Cover Windows 11, Linux and WSL2. If Node.js or npm
-  is missing or incompatible, provide a recovery path that works before the
-  CLI can start. Keep a working path without a global install.
+- [x] Start guided setup from a source copy on Windows 11, Linux and WSL2
+  with Node.js 22+ and no global install. Provide recovery instructions
+  for missing or incompatible Node.js and keep npm optional.
+- [ ] Verify the documented download and launch commands against a published
+  revision on clean Windows 11, Linux and WSL2 machines.
 - [x] Save the user's language, profile and edited selections. Preview the
   selected integrations during first-run setup and on demand. Cover all
   five profiles, including overrides and empty selections, in isolated tests.
@@ -64,12 +67,13 @@ the tool. Local model execution belongs to 0.8.0.
 - [ ] Check package source availability with consent. Validate the complete
   flow on clean machines with real packages after implementation is complete
   and the user explicitly approves the installation test.
-- [ ] Distinguish file presence, a supported launcher, a working runtime,
-  authentication and model readiness. Keep passive discovery available.
-  Ask before active probes, leave sign-in to the provider and report any
-  unchecked state. A real model request needs separate approval.
-- [ ] Register a project, save a note and resume a handoff. Run setup again
-  with the same choices and verify that no completed action repeats.
+- [x] Distinguish file presence, a supported launcher and a successful
+  CLI version response. Report unchecked authentication, models and daemon
+  status. Keep discovery passive and ask before version checks.
+- [ ] Verify actual service and provider readiness during final acceptance.
+  Leave sign-in to the provider. A real model request needs separate approval.
+- [x] Exercise project registration, a note and a reviewed handoff in an
+  isolated home. Repeat minimal setup and verify the profile is unchanged.
 
 ### Engineering work behind setup
 

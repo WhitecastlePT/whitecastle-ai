@@ -85,6 +85,12 @@ See [memory](MEMORY.md) for selection rules and legacy storage.
 
 ## 0.6.0 development checks
 
+Run the platform launcher from the packaged file list with an isolated
+PATH. Check missing Node.js and a simulated old version, then start with
+only the test runtime available. Verify CI status, interactive setup,
+unchanged profile on repeat, registration, note search and session recovery.
+Keep both launcher checks aligned with `engines.node`.
+
 In a disposable home with synthetic tools, compare interactive setup with
 `node cli.js install --profile --dry-run`. Exercise the five profile cases
 in the [roadmap](../ROADMAP.md). Check that an absent selection prompts

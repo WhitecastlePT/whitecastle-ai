@@ -2,6 +2,11 @@
 
 ## 0.6.0 · Unreleased
 
+- Start a source copy with `start.cmd` or `bash ./start.sh`. Explain how
+  to recover missing Node.js and keep local setup usable without npm.
+- Keep the existing profile file when setup repeats the same choices.
+- Distinguish launcher discovery, failed CLI checks and recognized version
+  responses. Report unchecked authentication, models and Docker service.
 - Apply the saved profile plan with explicit terminal approval. Show the
   required managers, verify launchers and skip detected tools on retry.
 - Compare a named tool with a one-time numeric minimum and flag Python

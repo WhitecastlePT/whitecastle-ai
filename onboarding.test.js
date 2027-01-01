@@ -214,8 +214,7 @@ test('package and system roots stay protected across path conventions', t=>{
   }
 });
 
-test('npm allowlist covers runtime and local documentation without private state', t=>{
-  const {home,env}=fixture(t);
+function distribution(home) {
   const pkg=JSON.parse(fs.readFileSync('package.json'));
   const files=new Set([...pkg.files,'package.json','README.md']);
   assert.equal(pkg.private,true);
@@ -235,9 +234,78 @@ test('npm allowlist covers runtime and local documentation without private state
       }
     }
   }
+  return {dest,pkg};
+}
+
+test('npm allowlist covers runtime and local documentation without private state', t=>{
+  const {home,env}=fixture(t);
+  const {dest,pkg}=distribution(home);
   for(const entry of new Set(Object.values(pkg.bin))){
     assert.ok(fs.readFileSync(path.join(dest,entry),'utf8').startsWith('#!/usr/bin/env node\n'));
     const version=spawnSync(process.execPath,[entry,'--version'],{cwd:dest,env,encoding:'utf8'});
     assert.equal(version.stdout.trim(),pkg.version,version.stderr);
   }
+});
+
+test('source launcher handles absent and old Node, then starts and resumes without npm', t=>{
+  const {home,file}=fixture(t);
+  const {dest,pkg}=distribution(home);
+  assert.equal(pkg.engines.node,'>=22');
+  const windows=process.platform==='win32';
+  const shell=windows ? path.join(process.env.SystemRoot,'System32','cmd.exe') : '/bin/bash';
+  const args=windows ? ['/d','/c','start.cmd'] : ['./start.sh'];
+  const bin=path.join(home,'runtime only');
+  fs.mkdirSync(bin);
+  const env=testEnv(home,bin);
+  function launch(code,input) {
+    const r=spawnSync(shell,args,{cwd:dest,env,input,encoding:'utf8',timeout:15000});
+    assert.equal(r.status,code,r.error?.message || r.stderr || r.stdout);
+    return r;
+  }
+  assert.match(launch(1).stderr,/Node\.js 22\+.*No setup started/);
+  const runtime=path.join(bin,windows?'node.exe':'node');
+  if(windows) fs.copyFileSync(process.execPath,runtime);
+  else fs.symlinkSync(process.execPath,runtime);
+  const preload=path.join(home,'terminal.cjs');
+  fs.writeFileSync(preload,[
+    'if (process.env.OLD_NODE) {',
+    '  Object.defineProperty(process,"version",{value:"v20.0.0"});',
+    '  Object.defineProperty(process.versions,"node",{value:"20.0.0"});',
+    '}',
+    'for (const stream of [process.stdin,process.stdout,process.stderr]) stream.isTTY=true;'
+  ].join('\n'));
+  env.NODE_OPTIONS='--require "'+preload.replaceAll('\\','/')+'"';
+  env.OLD_NODE='1';
+  assert.match(launch(1).stderr,/nodejs\.org/);
+  delete env.OLD_NODE;
+  launch(0);
+  assert.ok(!fs.existsSync(file));
+  delete env.CI;
+  const first=launch(0,'Reader\npt-PT\nminimal\nnone\n');
+  assert.match(first.stdout,/local notebook works without npm/);
+  assert.match(first.stdout,/No integrations selected/);
+  const saved=fs.readFileSync(file,'utf8');
+  assert.equal(JSON.parse(saved).language,'pt-PT');
+  const project=path.join(home,'sample project');
+  fs.mkdirSync(project);
+  function run(...args) {
+    const r=spawnSync(process.execPath,[path.join(dest,'cli.js'),...args],
+      {env,cwd:project,encoding:'utf8',timeout:10000});
+    assert.equal(r.status,0,r.error?.message || r.stderr || r.stdout);
+    return r.stdout;
+  }
+  run('init','sample');
+  run('memory','add','Local notebook test');
+  run('session','save','Reviewed startup test');
+  const before=fs.statSync(file,{bigint:true});
+  const repeated=run('setup','--non-interactive');
+  assert.match(repeated,/Saved profile: minimal/);
+  assert.equal(fs.statSync(file,{bigint:true}).ino,before.ino);
+  const again=launch(0);
+  assert.match(again.stdout,/Reader/);
+  assert.doesNotMatch(again.stdout,/Display name|Saved profile/);
+  assert.equal(fs.readFileSync(file,'utf8'),saved);
+  assert.match(run('memory','search','notebook'),/Local notebook test/);
+  assert.match(run('session','resume'),/Reviewed startup test/);
+  assert.match(run('install','--profile','--dry-run'),/No integrations selected/);
 });

@@ -13,6 +13,7 @@ and dashed gold for planned work.
 
 | Module | Responsibility |
 | --- | --- |
+| start.cmd and start.sh | Check the local Node.js runtime and start the source CLI without npm |
 | cli.js | Command routing, input validation, private file access, profile and registry locks, project lookup, stack detection and Markdown search |
 | setup.js | Profile validation, default integrations and interactive setup |
 | projects.js | Canonical path containment and registration checks |
@@ -23,11 +24,16 @@ and dashed gold for planned work.
 | providers.js | Provider registry, adapter preparation, preference and per-call authorization |
 | execution.js | Terminal dialogue, command lookup and shell-free process I/O |
 | diagnostics.js | Passive PATH, PATHEXT, alias and npm entry checks, terminal color policy and platform information |
-| versions.js | Node.js and tool requirements, one-time minimums and terminal-approved version probes |
+| versions.js | Node.js and tool requirements, one-time minimums, approved version checks and limits of CLI readiness evidence |
 | install.js | Profile and catalog plans, fixed installation recipes, terminal approval and post-install detection |
 | migrate.js | Discover, preview and stage reviewed snapshots with manifests and content checks |
 
 ## Request flow
+
+Source launchers resolve Node.js without invoking a package manager.
+They run a fixed version check before loading ESM. Bare CLI startup owns
+the choice between setup, dashboard and non-interactive status. Profile
+writes compare validated values under the lock and skip unchanged data.
 
 1. Resolve the deepest registered project or matching vault. Outside a
    project the profile and packaged catalog are available globally.

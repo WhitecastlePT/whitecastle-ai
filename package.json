@@ -13,6 +13,8 @@
     "whitecastle-ai": "cli.js"
   },
   "files": [
+    "start.cmd",
+    "start.sh",
     "cli.js",
     "projects.js",
     "setup.js",

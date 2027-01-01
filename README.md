@@ -8,8 +8,15 @@ See the [architecture diagram in the repository](https://github.com/WhitecastleP
 
 See the [command cheat sheet](https://github.com/WhitecastlePT/whitecastle-ai/blob/main/CHEATSHEET.md) for Bash and PowerShell examples.
 
-Use Node.js 22 or newer. The npm package is private and intended for local
-installation from a checkout. Run these commands in Bash or PowerShell.
+From a trusted copy of the 0.6.0 development source, run `.\start.cmd`
+on Windows or `bash ./start.sh` on Linux and WSL2. If Node.js 22+ is
+missing, follow the recovery instructions and repeat the same command.
+With Node.js available, first launch starts guided setup in a terminal.
+Later launches open the dashboard. No npm or global install is needed.
+See [first launch and recovery](docs/INSTALL.md) for a new computer.
+
+The npm package is private. For optional global commands from a checkout
+with Node.js 22+ and npm, run the following in Bash or PowerShell.
 
 ```powershell
 npm test
@@ -65,7 +72,8 @@ or `wcai doctor --versions git` for one tool. Review the resolved commands
 before approving any launch. WCAI checks the running Node.js version against
 its package requirement. To check a requirement of your own, use
 `wcai doctor --versions git --min 2.40.0`. The minimum applies to that
-invocation only. Tool versions alone cannot establish readiness.
+invocation only. A recognized response confirms that the CLI answered.
+Authentication, model readiness and Docker daemon status remain unchecked.
 
 English is the default. For example, `pt-PT` asks assistants to respond in European Portuguese. Commands, terminal messages and shared templates stay in English. Changing language affects future context and newly generated instructions. To change an existing vault, edit the response preference in its AGENTS.md, CLAUDE.md and agent files.
 

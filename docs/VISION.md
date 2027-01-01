@@ -37,13 +37,16 @@ A minimal installation must keep working without an AI account.
 | What needs updating? | Detected tools are skipped. There is no update service. | 0.7.0 plans approved upgrades, verifies downloads and supports recovery. |
 | What moves to a second computer? | Markdown can be copied manually. Project paths are local. | 0.7.0 transfers selected preferences. 1.0.0 demonstrates recovery of a backed-up project and handoff. |
 
-**0.6.0 development progress.** Interactive setup and
+**0.6.0 development progress.** Source launchers check Node.js before
+loading the CLI and provide recovery instructions. The local notebook
+works without npm. Interactive setup and
 `wcai install --profile --dry-run` now preview only saved integrations.
 The preview in `install.js` checks for local files and supported launchers.
 `wcai install --profile --apply` requests approval for a fresh plan and
 skips detected tools on retry. Separately, `versions.js` checks Node.js,
 the Python 3 target and user-specified minimums. Other tools can still
-have unknown compatibility. Source availability and readiness remain open. An
+have unknown compatibility. A CLI version response is separate from
+sign-in, service and model readiness. Source checks remain open. An
 installation decision never authorizes a model request or sharing context.
 
 ## Architecture traceability matrix

@@ -386,6 +386,10 @@ test('only approved version checks launch the exact selected commands', t => {
   assert.ok(!fs.existsSync(marker));
   const result = invoke(args,{tty:true,input:'y\n'});
   assert.match(result.stdout,/Node\.js v\d+\.\d+\.\d+ \(requires >=22\) compatible/);
+  assert.match(result.stdout,/Authentication unchecked/);
+  assert.match(result.stdout,/Model readiness unchecked/);
+  assert.match(result.stdout,/codex launcher detected/);
+  assert.match(result.stdout,/codex 0\.180\.0 .*CLI responded/);
   assert.match(result.stdout,/npm 12\.2\.3 \(compatibility unknown\)/);
   assert.match(result.stdout,/codex 0\.180\.0 \(matches adapter reference\)/);
   assert.deepEqual(fs.readFileSync(marker,'utf8').trim().split('\n').map(s=>JSON.parse(s)),
@@ -397,14 +401,19 @@ test('version failures stay private and do not claim readiness', t => {
   const args = ['doctor','--versions'];
   assert.match(run(...args,'codex'),/codex not detected/);
   fs.writeFileSync(path.join(bin,windows?'ollama.exe':'ollama'),'fixture',{mode:0o700});
-  assert.match(run(...args,'ollama'),/no probe/);
+  assert.match(run(...args,'ollama'),/no probe.*runtime unchecked/);
+  assert.match(run(...args,'docker'),/Docker daemon unchecked/);
+  if (windows) {
+    fs.writeFileSync(path.join(bin,'git.cmd'),'@exit /b 44');
+    assert.match(run(...args,'git'),/unsupported launcher.*file detected, runtime unchecked/);
+  }
   mock('claude','console.error("private-stderr"); console.log("invalid 1.2.3 private-stdout");');
   mock('codex','console.log("codex-cli 0.180.0"); process.exitCode=1;');
   mock('npm','console.log("private-data".repeat(4096));');
   run('configure','--integrations','claude,codex,npm');
   const result = invoke(args,{tty:true,input:'y\n'});
-  assert.match(result.stdout,/claude version unknown \(unexpected output\)/);
-  assert.match(result.stdout,/codex version unknown \(probe failed\)/);
+  assert.match(result.stdout,/claude version unknown \(unexpected output\).*CLI unverified/);
+  assert.match(result.stdout,/codex version unknown \(probe failed\).*CLI check failed/);
   assert.match(result.stdout,/npm version unknown \(probe failed\)/);
   assert.doesNotMatch(result.stdout+result.stderr,/private-|0\.180\.0/);
   mock('claude','console.log("2.1.359 (Claude Code)");');
