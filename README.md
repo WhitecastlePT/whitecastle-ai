@@ -1,7 +1,7 @@
 # Whitecastle AI
 
 The 0.9.0 development branch supports local JSON workflow plugins.
-See the [morning plugin example](CHEATSHEET.md#local-workflow-plugins)
+See the [morning plugin example](CHEATSHEET.md)
 to combine project brief, topic recall and Git status with separate grants.
 
 On the 0.9.0 development branch, try
