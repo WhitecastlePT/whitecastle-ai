@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.9.0 · 2027-01-02
+
+- Load local API 1 JSON plugins for ordered brief, recall and Git status
+  operations. Validate each plan and collect all grants before execution.
+
+- Offer Git counts through a bundled MCP server with separate approval
+  for reading status and sharing the result with the first Ollama role.
+
+- Coordinate catalog roles through separate Ollama turns. Preview each
+  transfer, remove the preceding response or cancel before sending.
+
+- Preview and run ordered project-local brief, Git status and topic recall
+  steps. Validate the entire plan and require separate grants before execution.
+
 ## 0.8.0 · 2027-01-02
 
 - Integrate Google Antigravity CLI as a separate provider. Support native

@@ -96,14 +96,19 @@ function search(documents,terms){
   return hits;
 }
 
+export function topicTerms(topic){
+  if(topic.length>512 || blockedContext(topic))throw Error(usage);
+  const terms=words(topic);
+  if(!terms.length || terms.length>32)throw Error(usage);
+  return terms;
+}
+
 export function recall(args,{projects,pick,scope}){
   const all=args[0]==='--all', byId=args[0]==='--project';
   const query=args.slice(byId?2:all?1:0);
   const topic=query.join(' ');
-  if((byId && (!args[1] || args[1].startsWith('-'))) || query.some(arg=>arg.startsWith('-')) ||
-      topic.length>512 || blockedContext(topic))throw Error(usage);
-  const terms=words(topic);
-  if(!terms.length || terms.length>32)throw Error(usage);
+  if((byId && (!args[1] || args[1].startsWith('-'))) || query.some(arg=>arg.startsWith('-')))throw Error(usage);
+  const terms=topicTerms(topic);
   const selected=all?projects:[pick(byId?args[1]:undefined)];
   const results=[];
   let matched=0,skipped=0,unavailable=0;

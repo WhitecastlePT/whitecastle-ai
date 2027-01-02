@@ -73,6 +73,11 @@ wcai language <en|pt-PT|...>             Set the assistant response language
 wcai init [short-name]                   Register this folder and create a vault
 wcai projects | status | doctor          Inspect local state
 wcai brief [project] [--git]             Review handoffs, tasks and Git status
+wcai plugin preview|run ID               Load a local plugin, add --topic for recall
+wcai workflow preview|run steps          Order local brief, git and recall steps
+  --topic "terms"                        Required after steps when using recall
+  --tool git_status                      Preview local MCP access before --task
+  --task "request"                       Use agent roles instead of local steps
 wcai recall [--all|--project ID] topic   Find related decisions, tasks and sessions
 wcai doctor --versions [tool]            Check profile or tool versions
   --min X.Y.Z                            Compare a named tool to your minimum
@@ -226,6 +231,12 @@ async function main(){
    },{git});
  }
  if(command==='brief')return showBrief(args);
+ if(command==='workflow'||command==='plugin'){
+   const {workflow,plugin}=await import('./workflow.js');
+   if(command==='plugin')return plugin(args,state,{project:pick(),showBrief,findTopic});
+   return workflow(args,{project:pick(),showBrief,findTopic,person,
+     agents:json(path.join(packageDir,'catalog.json')).agents});
+ }
  function workspace(forDashboard=false){
    const project=forDashboard?current:current&&pick();
    const root=project&&vault(project.id);
@@ -336,7 +347,7 @@ async function main(){
      return;
    }
  }
- const choices=['setup','configure','providers','provider','switch','chat','ask','context','dashboard','brief','recall',
+ const choices=['setup','configure','providers','provider','switch','chat','ask','context','dashboard','brief','recall','workflow','plugin',
    'install','update','preferences','language','init','projects','status','doctor','session','resume','vault','memory','index','reference','agents',
    'skills','stack','migrate','legacy','help'];
  const guess=choices.sort((a,b)=>distance(command,a)-distance(command,b))[0];

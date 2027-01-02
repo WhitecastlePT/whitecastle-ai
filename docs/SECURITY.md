@@ -1,5 +1,39 @@
 # Security and privacy
 
+Store reviewed plugin manifests under `~/.whitecastle-ai/plugins` with
+private filesystem permissions. No project discovery or automatic loading
+occurs. Use one regular, unlinked JSON file up to 8 KiB per ID. IDs start
+with a lowercase ASCII letter and contain up to 48 lowercase ASCII letters,
+digits or hyphens. Windows device names are reserved on every platform.
+Only `api` (number 1), `id` (matching the filename stem) and `steps`
+(a nonempty ordered subset of brief, recall and git) are accepted.
+Plugins cannot supply arguments, code, paths, prompts or grants. Review
+each run even after a preview. Terminal output may contain private notes.
+Use Git only in trusted repositories. A runtime failure stops later steps
+but cannot retract output from completed steps.
+
+The agent workflow accepts a non-sensitive task of up to 4,000 characters
+on the command line. Shell history may retain it. Review each exact message
+array before sending to a trusted local Ollama service. Only the original
+task and one optional handoff accompany role instructions. With explicit
+`--tool git_status`, the first handoff can contain Git counts. Check the
+displayed root before granting access. Use only trusted repositories and
+a trusted Git installation. The local subprocess is not a sandbox.
+The model cannot invoke tools. No notes or imports are attached.
+Model text is untrusted and may
+repeat earlier input. Removing a handoff excludes it from the next request.
+It cannot recall data already sent. Screening rejects blocked or oversized
+responses (over 16 KiB). It cannot guarantee that private data is absent.
+Declining stops the current and later steps. Ctrl+C aborts the client
+request, but the local service may continue processing.
+
+Non-agent workflow previews display the project ID, ordered steps and any search topic.
+Keep sensitive terms out of shell history. Runs require an interactive
+terminal outside CI. Refusal or EOF during approval prevents all execution.
+Approval lasts one invocation. Only built-in project-local steps are valid.
+No note, imported plan, shell expression or model response defines actions.
+The Git step has the same repository trust assumptions as `brief --git`.
+
 Antigravity CLI uses its own Google sign-in and native permissions.
 Only run it in trusted directories. Session deny rules and disabled slash expansion
 limit one-shot requests but do not isolate the working tree. Interactive

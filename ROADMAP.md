@@ -1,6 +1,6 @@
 # Roadmap
 
-**Whitecastle AI 0.8.0** adds cross-project recall, reviewed documents and local inference. The next milestone covers controlled automation.
+**Whitecastle AI 0.9.0** adds controlled local automation. The next milestone is a reproducible personal environment.
 
 | Version | What a user can demonstrate | Status |
 | --- | --- | --- |
@@ -8,7 +8,7 @@
 | 0.6.0 | Set up a new computer and install only the tools selected for it | Released |
 | 0.7.0 | Update WCAI and supported tools, recover from failure and reuse preferences on a second computer | Released |
 | 0.8.0 | Retrieve relevant sources and use a local model or another provider | Released |
-| 0.9.0 | Run a workflow with scoped permissions and inspect each action | Planned |
+| 0.9.0 | Run a workflow with scoped permissions and inspect each action | Released |
 | 1.0.0 | Reproduce and recover the environment across supported platforms | Planned |
 
 Future versions are planning targets without delivery dates. The
@@ -151,13 +151,14 @@ Manual acceptance with real installations and separate machines
 
 ## 0.9.0 · Automation under user control
 
-- [ ] Validate an ordered workflow and its required permissions. Deny an
-  unapproved step before execution and keep an offline path.
-- [ ] Coordinate agents using explicit handoffs. Demonstrate cancellation
-  and show which agent performed each action.
-- [ ] Add scoped MCP access and plugin loading with manifest compatibility
-  checks. Test denied access for each capability and extract shared core
-  services as consumers appear.
+- [x] Validate an ordered local workflow and require every grant before
+  execution. Support brief, git and recall without a model or network.
+- [x] Coordinate catalog roles through sequential local Ollama requests.
+  Review each transfer, identify each actor and test cancellation.
+- [x] Gate a single bundled MCP Git status call and review its aggregate
+  result before the first local agent request.
+- [x] Load API 1 declarative plugins. Share local workflow execution,
+  validate manifests and test denial of brief, recall and Git access.
 
 ## 1.0.0 · Reproducible personal environment
 

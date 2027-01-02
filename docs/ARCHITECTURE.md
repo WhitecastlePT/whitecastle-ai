@@ -1,4 +1,36 @@
-# Architecture · 0.8.0
+# Architecture · 0.9.0
+
+## Ordered local workflows
+
+`wcai plugin preview|run ID` resolves a single user-selected JSON manifest
+in the private state directory. Its numeric API version is independent
+of the application version. API 1 fixes the allowed steps to brief, recall
+and git. The ordered steps declare all required capabilities. The CLI
+provides the registered project and any topic. The shared local workflow
+runner previews and executes the same in-memory plan within each run.
+
+With `--tool git_status`, the operator selects a single tool before the
+first role. After consent, `mcp.js` starts the packaged `mcp-server.js`
+over stdio in the registered root. The private MCP 2025-11-25 subset
+uses initialization, discovery and one call with empty arguments.
+The server reuses `gitSummary`. The client accepts only a clean state
+or aggregate counts as the first optional handoff. Failure stops the run.
+
+Agent workflows use the same entry point with a separate `--task` grammar.
+Only distinct roles from the packaged catalog are accepted. Each role runs
+as an independent request to the selected Ollama model. The preferred
+chat provider is unchanged. The system message specifies the role and
+response language. The user message contains the task and optionally
+the preceding role's answer as untrusted JSON data. Earlier turns are
+never automatically replayed. Each transfer needs separate approval.
+The terminal shows the acting role and result. No transcript is saved.
+
+`workflow.js` validates the complete sequence, including the recall topic,
+before asking for one grant per step. The CLI resolves the current project
+once and passes its ID to brief and recall. Git status uses its registered
+source root. Each action runs in the requested order after all grants.
+Git failure or a thrown error stops later actions. Brief and recall retain
+their normal handling of missing and filtered notes. No provider is needed.
 
 The [vision and traceability matrix](VISION.md) maps the original
 architecture to current modules, technical debt and planned milestones.
@@ -171,7 +203,7 @@ observes only the launcher result.
 ## Planned interfaces
 
 Further provider adapters will reuse the preparation and launch boundary.
-Semantic retrieval, workflow execution, orchestration, MCP, plugins,
+Semantic retrieval, third-party MCP servers, executable plugins,
 editor extensions, migration rollback and upgrades through other package managers remain planned.
 Each needs scoped permissions, denial tests and an offline path.
 

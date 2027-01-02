@@ -1,5 +1,61 @@
 # wcai cheat sheet
 
+### Local workflow plugins
+
+In 0.9.0, create the `plugins` directory under
+`~/.whitecastle-ai` in your home directory. Save this UTF-8 JSON as
+`morning.json` there after reviewing the steps.
+
+```json
+{"api":1,"id":"morning","steps":["brief","recall","git"]}
+```
+
+In a registered, trusted Git project, run
+
+```sh
+wcai plugin preview morning --topic "exports"
+wcai plugin run morning --topic "exports"
+```
+
+Preview lists operations without running them. Run shows the current
+plan again. Decline any prompt to cancel the whole plan before access.
+Use each step at most once in any order. Remove `git` for a non-Git project.
+Supply `--topic` exactly when using `recall`. To disable the plugin, move
+its JSON file out of the plugins directory.
+
+### Local agent handoffs in 0.9.0
+
+```sh
+wcai agents
+wcai ollama list
+wcai workflow preview architect reviewer tester --task "Review a CSV export"
+wcai workflow run architect reviewer tester --task "Review a CSV export"
+```
+
+Select an installed model first with `wcai ollama use NAME`. Review the
+displayed messages. Y sends once, W removes the preceding answer and
+displays the revised messages, and N or Enter stops the workflow.
+Use Ctrl+C to interrupt an active request.
+
+From a trusted registered Git project, try
+`wcai workflow preview reviewer --tool git_status --task "Assess change counts"`.
+Replace `preview` with `run` to approve one local status check. At the
+second prompt, W removes the counts, Y sends the displayed messages to
+Ollama and N stops before sending. No filenames or diffs are included.
+
+### Local workflows in 0.9.0
+
+Inside a registered project, choose any order of brief, git and recall.
+Use each at most once. Include a topic only for recall.
+
+```sh
+wcai workflow preview brief git recall --topic "export format"
+wcai workflow run brief git recall --topic "export format"
+```
+
+Git requires a trusted repository root. Omit git for a vault-only review.
+Press Enter to decline. All permissions are required before the first step.
+
 ### Google Antigravity CLI
 
 ```sh
@@ -13,7 +69,7 @@ wcai chat --provider antigravity
 Optionally persist the preference with `wcai switch antigravity`.
 Switch back with `wcai switch codex`.
 
-### Gemini and compatible APIs in 0.8.0
+### Gemini and compatible APIs in 0.9.0
 
 After native Gemini sign-in or [API configuration](docs/PROVIDERS.md),
 use a one-time provider override to keep your preferred provider.
@@ -25,7 +81,7 @@ wcai ask --provider openai-compatible --no-context "Hello"
 wcai chat --provider openai-compatible
 ```
 
-### Local Ollama in 0.8.0
+### Local Ollama in 0.9.0
 
 Use `wcai ollama pull smollm2:135m` to request a missing model.
 Review the registry transfer and disk impact before approving.
@@ -42,9 +98,9 @@ wcai chat --provider ollama
 
 Use `/exit` to finish chat. Optionally select it with `wcai switch ollama`.
 
-Quick reference for Whitecastle AI 0.8.0 · Linux and WSL2 (Bash) and Windows (PowerShell) · Node.js 22+
+Quick reference for Whitecastle AI 0.9.0 · Linux and WSL2 (Bash) and Windows (PowerShell) · Node.js 22+
 
-### Daily review in 0.8.0
+### Daily review in 0.9.0
 
 Run `wcai` after setup. At the local prompt use `/projects`, `/use demo`,
 `/all`, `/brief`, `/find export format`, or `/git` for a confirmed Git check.
@@ -80,7 +136,7 @@ wcai recall --all "authentication"
 The decision matches directly. Its shared label also retrieves the task
 in the same project. The last two commands work from any directory.
 
-### Document excerpts in 0.8.0
+### Document excerpts in 0.9.0
 
 Paths are relative to the registered project root. Use your own existing
 Markdown or plain text files. The examples use the installation guide in this repository.

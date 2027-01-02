@@ -1,6 +1,23 @@
 # Whitecastle AI
 
-Google Antigravity CLI is available as `antigravity` in 0.8.0.
+Whitecastle AI 0.9.0 supports local JSON workflow plugins.
+See the [morning plugin example](CHEATSHEET.md)
+to combine project brief, topic recall and Git status with separate grants.
+
+In a registered project, try
+`wcai workflow preview architect reviewer --task "Compare CSV and JSON"`
+and choose an installed model with `wcai ollama use NAME`.
+Replace `preview` with `run` for a local review. Each role receives
+only the reviewed messages. No automatic access to project files is granted.
+
+Add `--tool git_status` before `--task` to offer aggregate Git counts to
+the first role. Approve local MCP access and the model request separately.
+
+Whitecastle AI 0.9.0 adds ordered, local workflows. From a registered
+project run `wcai workflow preview brief recall --topic "exports"`.
+Replace `preview` with `run` in a terminal to approve each step once.
+
+Google Antigravity CLI is available as `antigravity` in 0.9.0.
 Install the official `agy` executable, then run `wcai antigravity login`
 and `wcai antigravity status`. Try `wcai chat --provider antigravity`.
 See [provider setup and permissions](docs/PROVIDERS.md) before sharing context.
@@ -12,7 +29,7 @@ Whitecastle AI also supports Gemini CLI and OpenAI-compatible
 Chat Completions services. See [provider configuration](docs/PROVIDERS.md)
 before sending a request. Selecting a provider does not authenticate it.
 
-Version 0.8.0 supports local Ollama inference. Start a trusted
+Version 0.9.0 supports local Ollama inference. Start a trusted
 local service, run `wcai ollama list` and use an exact installed model name
 with `wcai ask --provider ollama --model NAME --no-context "Hello"`.
 See [provider setup](docs/PROVIDERS.md) for chat and privacy boundaries.
@@ -34,8 +51,8 @@ inside a project, or `wcai recall --all "authentication"` from anywhere.
 Each excerpt identifies the project, file, line and reason for inclusion.
 See [memory](docs/MEMORY.md) for selection rules.
 
-The latest stable release is [0.8.0](https://github.com/WhitecastlePT/whitecastle-ai/releases/tag/v0.8.0).
-Version 0.8.0 adds optional [project indexing](docs/MEMORY.md).
+The latest stable release is [0.9.0](https://github.com/WhitecastlePT/whitecastle-ai/releases/tag/v0.9.0).
+Version 0.9.0 includes optional [project indexing](docs/MEMORY.md).
 In a registered project run `wcai index rebuild`, then `wcai index search "terms"`.
 This local search requires a Node.js build with SQLite FTS5. It never starts a provider.
 
@@ -64,7 +81,7 @@ See the [architecture diagram in the repository](https://github.com/WhitecastleP
 
 See the [command cheat sheet](https://github.com/WhitecastlePT/whitecastle-ai/blob/main/CHEATSHEET.md) for Bash and PowerShell examples.
 
-From the [0.8.0 source](https://github.com/WhitecastlePT/whitecastle-ai/releases/tag/v0.8.0), run `.\start.cmd`
+From the [0.9.0 source](https://github.com/WhitecastlePT/whitecastle-ai/releases/tag/v0.9.0), run `.\start.cmd`
 on Windows or `bash ./start.sh` on Linux and WSL2. If Node.js 22+ is
 missing, follow the recovery instructions and repeat the same command.
 With Node.js available, first launch starts guided setup in a terminal.
@@ -225,7 +242,7 @@ Search includes personal notes and the current project by default. Use `--all` f
 
 ## Scope
 
-WCAI generates five role descriptions and five skills. An external assistant interprets these files. Automated orchestration, MCP connections, editor extensions and further execution adapters are planned.
+WCAI generates five role descriptions and five skills. An external assistant interprets these files. Third-party MCP servers, editor extensions and further execution adapters are planned.
 
 See the [vision and traceability matrix](docs/VISION.md),
 [architecture](docs/ARCHITECTURE.md), [memory](docs/MEMORY.md),
