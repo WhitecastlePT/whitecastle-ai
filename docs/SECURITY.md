@@ -1,5 +1,17 @@
 # Security and privacy
 
+Store reviewed plugin manifests under `~/.whitecastle-ai/plugins` with
+private filesystem permissions. No project discovery or automatic loading
+occurs. Use one regular, unlinked JSON file up to 8 KiB per ID. IDs start
+with a lowercase ASCII letter and contain up to 48 lowercase ASCII letters,
+digits or hyphens. Windows device names are reserved on every platform.
+Only `api` (number 1), `id` (matching the filename stem) and `steps`
+(a nonempty ordered subset of brief, recall and git) are accepted.
+Plugins cannot supply arguments, code, paths, prompts or grants. Review
+each run even after a preview. Terminal output may contain private notes.
+Use Git only in trusted repositories. A runtime failure stops later steps
+but cannot retract output from completed steps.
+
 The agent workflow accepts a non-sensitive task of up to 4,000 characters
 on the command line. Shell history may retain it. Review each exact message
 array before sending to a trusted local Ollama service. Only the original

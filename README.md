@@ -1,5 +1,9 @@
 # Whitecastle AI
 
+The 0.9.0 development branch supports local JSON workflow plugins.
+See the [morning plugin example](CHEATSHEET.md#local-workflow-plugins)
+to combine project brief, topic recall and Git status with separate grants.
+
 On the 0.9.0 development branch, try
 `wcai workflow preview architect reviewer --task "Compare CSV and JSON"`
 inside a registered project. Choose an installed model with `wcai ollama use NAME`

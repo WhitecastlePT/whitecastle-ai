@@ -54,6 +54,47 @@ function fixture(t, prefix = 'wcai São João ') {
   return {run,invoke,env,home,project,vault,bin,provider,mock};
 }
 
+test('plugin API 1 validates local manifests and requires every capability before access',t=>{
+  const {home,project,invoke,run}=fixture(t);
+  run('init','demo');
+  run('memory','add','Decision: export as CSV');
+  run('session','checkpoint');
+  const directory=path.join(home,'.whitecastle-ai','plugins');
+  const file=path.join(directory,'morning.json');
+  const manifest={api:1,id:'morning',steps:['brief','recall','git']};
+  const args=['plugin','run','morning','--topic','export'];
+  const denied={tty:true,input:'y\ny\ny\n',code:1};
+  fs.writeFileSync(path.join(project,'morning.json'),JSON.stringify(manifest));
+  assert.match(invoke(args,denied).stderr,/Expected a private plugin/);
+  fs.mkdirSync(directory);
+  for(const id of ['../morning','CON','nul','abc.json','a/b','a:b','a\\b'])
+    assert.match(invoke(args.with(2,id),denied).stderr,/Use wcai plugin/);
+  for(const change of [{api:2},{api:'1'},{id:'other'},{command:'git'},{steps:[]},
+    {steps:['brief','brief']},{steps:['ask']},{steps:['constructor']},{steps:[['git']]},
+    {steps:['--task']},{steps:['git_status']},{root:project}]){
+    fs.writeFileSync(file,JSON.stringify({...manifest,...change}));
+    assert.match(invoke(args,denied).stderr,/Incompatible plugin|Invalid plugin/);
+  }
+  fs.writeFileSync(file,' '.repeat(8193));
+  assert.match(invoke(args,denied).stderr,/8 KiB/);
+  fs.writeFileSync(file,JSON.stringify(manifest));
+  const preview=run(...args.with(1,'preview'));
+  assert.match(preview,/Plugin: morning .*API 1[\s\S]*1\. brief[\s\S]*2\. recall[\s\S]*3\. git/);
+  assert.doesNotMatch(preview,/CSV|checkpoint/);
+  invoke(args,{code:1,input:'y\ny\ny\n'});
+  invoke(args.slice(0,3),denied);
+  for(const input of ['n\n','y\nn\n','y\ny\nn\n']){
+    const result=invoke(args,{...denied,input});
+    assert.equal(result.stdout.trim(),preview);
+    assert.match(result.stderr,/No steps ran/);
+  }
+  fs.writeFileSync(file,JSON.stringify({...manifest,steps:['brief','recall']}));
+  const result=invoke(args,{tty:true,input:'y\ny\n'});
+  assert.match(result.stdout,/Running brief[\s\S]*checkpoint[\s\S]*Running recall[\s\S]*CSV/);
+  fs.linkSync(file,path.join(directory,'alias.json'));
+  assert.match(invoke(args,denied).stderr,/Expected a private plugin/);
+});
+
 test('ordered workflows require all grants and remain project-local',t=>{
   const {run,invoke,home}=fixture(t);
   run('init','demo');

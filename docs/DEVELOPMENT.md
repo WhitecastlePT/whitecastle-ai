@@ -86,6 +86,11 @@ See [memory](MEMORY.md) for selection rules and legacy storage.
 
 ## 0.9.0 workflow checks
 
+Run `node --test --test-name-pattern="plugin API" assistant.test.js`.
+The disposable profile checks unsupported manifests, path rejection,
+project isolation, noninteractive refusal, each denied capability and
+successful brief and recall execution. Git access is denied before launch.
+
 Run `node --test --test-name-pattern="agent workflow" assistant.test.js`.
 Check MCP refusal, invalid tool names, path arguments, repeated calls
 and repository failure. On POSIX a synthetic Git executable exercises

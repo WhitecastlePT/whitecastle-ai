@@ -157,9 +157,8 @@ Manual acceptance with real installations and separate machines
   Review each transfer, identify each actor and test cancellation.
 - [x] Gate a single bundled MCP Git status call and review its aggregate
   result before the first local agent request.
-- [ ] Add plugin loading with manifest compatibility
-  checks. Test denied access for each capability and extract shared core
-  services as consumers appear.
+- [x] Load API 1 declarative plugins. Share local workflow execution,
+  validate manifests and test denial of brief, recall and Git access.
 
 ## 1.0.0 · Reproducible personal environment
 

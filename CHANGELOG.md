@@ -2,6 +2,9 @@
 
 ## 0.9.0 · Unreleased
 
+- Load local API 1 JSON plugins for ordered brief, recall and Git status
+  operations. Validate each plan and collect all grants before execution.
+
 - Offer Git counts through a bundled MCP server with separate approval
   for reading status and sharing the result with the first Ollama role.
 

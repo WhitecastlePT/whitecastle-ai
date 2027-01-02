@@ -4,6 +4,8 @@ import {topicTerms} from './recall.js';
 import {interactive} from './setup.js';
 import {blockedContext} from './redaction.js';
 import {ollamaConfig} from './ollama.js';
+import path from 'node:path';
+import {safe,json} from './storage.js';
 
 const permissions={
   brief:'Read local tasks, decisions and the latest handoff',
@@ -11,6 +13,31 @@ const permissions={
   git:'Run local Git status in the trusted project root'
 };
 const usage='Use wcai workflow preview|run <brief|git|recall> ... [--topic "terms"]';
+
+export function plugin([action,id,...options],state,context){
+  if(!['preview','run'].includes(action) || !id || !/^[a-z][a-z0-9-]{0,47}$/.test(id) ||
+     /^(con|prn|aux|nul|com[0-9]|lpt[0-9])$/.test(id) ||
+     (options.length && (options.length!==2 || options[0]!=='--topic')))
+    throw Error('Use wcai plugin preview|run ID [--topic "terms"]');
+  const folder=path.join(state,'plugins');
+  const file=path.join(folder,id+'.json');
+  const stat=safe(folder)?.isDirectory()?safe(file):null;
+  if(!stat?.isFile() || stat.nlink!==1 || stat.size>8192)
+    throw Error('Expected a private plugin file up to 8 KiB in ~/.whitecastle-ai/plugins/'+id+'.json');
+  const manifest=json(file);
+  if(manifest?.api!==1)throw Error('Incompatible plugin API. Expected api 1.');
+  const {steps}=manifest;
+  if(manifest.id!==id || Object.keys(manifest).length!==3 || !Array.isArray(steps) ||
+     !steps.every(step=>['brief','git','recall'].includes(step)) || !validSteps(steps))
+    throw Error('Invalid plugin manifest. Use only api, id and distinct local steps.');
+  if(steps.includes('recall')!==Boolean(options.length))throw Error('Supply --topic only for plugins with recall.');
+  return localWorkflow(action,steps,options[1],context,id);
+}
+
+function validSteps(steps){
+  return steps.length>0 && steps.length<=Object.keys(permissions).length &&
+    new Set(steps).size===steps.length && steps.every(step=>Object.hasOwn(permissions,step));
+}
 
 export async function workflow([action,...steps],{project,showBrief,findTopic,person,agents}){
   if(steps.at(-2)==='--task'){
@@ -20,8 +47,11 @@ export async function workflow([action,...steps],{project,showBrief,findTopic,pe
     return agentWorkflow(action,steps,task,project,person,agents,tool);
   }
   const topic=steps.at(-2)==='--topic'?steps.splice(-2)[1]:undefined;
-  if(!['preview','run'].includes(action) || !steps.length || new Set(steps).size!==steps.length ||
-     steps.some(step=>!Object.hasOwn(permissions,step)) || steps.includes('recall')!==(topic!==undefined))
+  return localWorkflow(action,steps,topic,{project,showBrief,findTopic});
+}
+
+async function localWorkflow(action,steps,topic,{project,showBrief,findTopic},pluginId){
+  if(!['preview','run'].includes(action) || !validSteps(steps) || steps.includes('recall')!==(topic!==undefined))
     throw Error(usage);
   if(topic!==undefined){
     if(topic.startsWith('-') || /[\r\n\t\u2028\u2029]/.test(topic))throw Error(usage);
@@ -30,6 +60,7 @@ export async function workflow([action,...steps],{project,showBrief,findTopic,pe
   if(action==='run' && (!interactive() || !process.stderr.isTTY))throw Error('Workflow execution requires an interactive terminal.');
   const plan=steps.map((step,i)=> (i+1)+'. '+step+' | '+permissions[step]+
     (step==='recall'?' | '+JSON.stringify(topic):''));
+  if(pluginId)console.log('Plugin: '+pluginId+' | API 1');
   console.log('Local workflow | Project: '+project.id+'\n'+plan.join('\n'));
   if(action==='preview')return;
 

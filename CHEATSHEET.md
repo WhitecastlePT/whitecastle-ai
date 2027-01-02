@@ -1,5 +1,28 @@
 # wcai cheat sheet
 
+### Local workflow plugins
+
+In 0.9.0 development, create the `plugins` directory under
+`~/.whitecastle-ai` in your home directory. Save this UTF-8 JSON as
+`morning.json` there after reviewing the steps.
+
+```json
+{"api":1,"id":"morning","steps":["brief","recall","git"]}
+```
+
+In a registered, trusted Git project, run
+
+```sh
+wcai plugin preview morning --topic "exports"
+wcai plugin run morning --topic "exports"
+```
+
+Preview lists operations without running them. Run shows the current
+plan again. Decline any prompt to cancel the whole plan before access.
+Use each step at most once in any order. Remove `git` for a non-Git project.
+Supply `--topic` exactly when using `recall`. To disable the plugin, move
+its JSON file out of the plugins directory.
+
 ### Local agent handoffs in 0.9.0 development
 
 ```sh

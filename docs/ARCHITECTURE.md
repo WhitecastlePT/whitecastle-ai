@@ -2,6 +2,13 @@
 
 ## Ordered local workflows
 
+`wcai plugin preview|run ID` resolves a single user-selected JSON manifest
+in the private state directory. Its numeric API version is independent
+of the application version. API 1 fixes the allowed steps to brief, recall
+and git. The ordered steps declare all required capabilities. The CLI
+provides the registered project and any topic. The shared local workflow
+runner previews and executes the same in-memory plan within each run.
+
 With `--tool git_status`, the operator selects a single tool before the
 first role. After consent, `mcp.js` starts the packaged `mcp-server.js`
 over stdio in the registered root. The private MCP 2025-11-25 subset
@@ -196,7 +203,7 @@ observes only the launcher result.
 ## Planned interfaces
 
 Further provider adapters will reuse the preparation and launch boundary.
-Semantic retrieval, third-party MCP servers, plugins,
+Semantic retrieval, third-party MCP servers, executable plugins,
 editor extensions, migration rollback and upgrades through other package managers remain planned.
 Each needs scoped permissions, denial tests and an offline path.
 
