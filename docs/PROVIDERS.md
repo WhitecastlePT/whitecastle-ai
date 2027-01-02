@@ -1,5 +1,11 @@
 # Provider execution
 
+The local conversation launched by `wcai` treats ordinary input as local
+queries. Type `/chat` to finish that loop and enter the standard native
+chat review. Select one project with `/use ID` to launch at its source root.
+Use V to inspect the proposed context, Y to share it once, W to continue
+without context or N to cancel. Enter the actual question in native chat.
+
 Run `wcai providers` for the registry, `wcai provider detect` for file
 presence and `wcai provider status` for the saved preference. Neither
 detection nor switching authenticates or starts a provider. Sign in

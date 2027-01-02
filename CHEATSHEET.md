@@ -4,6 +4,10 @@ Quick reference for Whitecastle AI 0.8.0 development · Linux and WSL2 (Bash) an
 
 ### Daily review in 0.8.0 development
 
+Run `wcai` after setup. At the local prompt use `/projects`, `/use demo`,
+`/all`, `/brief`, `/find export format`, or `/git` for a confirmed Git check.
+Use `/chat` to move to native chat, or `/exit` to leave. An empty line exits.
+
 Save separate notes inside a registered project. Run the brief anywhere.
 
 ```sh

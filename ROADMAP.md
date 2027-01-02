@@ -121,6 +121,9 @@ Manual acceptance with real installations and separate machines
 
 ## 0.8.0 · Knowledge and local models
 
+- [x] Provide a local conversation prompt with project selection, daily
+  review, topic recall and an explicit transition to native provider chat.
+
 - [x] Offer an explicit local daily brief across registered project vaults.
 - [x] Include optional read-only Git change counts in the daily brief.
 - [x] Compare saved handoffs with HEAD and draft a local summary for review.

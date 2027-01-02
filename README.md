@@ -1,5 +1,12 @@
 # Whitecastle AI
 
+After setup, run `wcai` again in an interactive terminal. The development
+build opens a local conversation below the dashboard. Try “What is pending?”
+or “What did we decide about authentication?”. Outside a registered project
+the local search spans registered projects. Use `/use demo` to narrow it.
+Only `/chat` hands off to the preferred provider after its consent prompt.
+Use `wcai dashboard` for a single screen.
+
 On the development branch, run `wcai brief` from any directory to review
 registered projects locally. Use `wcai brief demo` to limit the report
 to one project and `wcai resume demo` to read its latest handoff.

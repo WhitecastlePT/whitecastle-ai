@@ -2,6 +2,9 @@
 
 ## 0.8.0 · Unreleased
 
+- Start an interactive local conversation after the dashboard on subsequent
+  launches. Support Portuguese and English shortcuts and explicit native chat.
+
 - Check saved session freshness with `brief --git` and prepare a local
   summary with `session draft --git`. Saving remains explicit.
 

@@ -52,6 +52,12 @@ and clears it after successful verification. Codex recovery is manual.
 
 ## Implemented boundaries
 
+On interactive repeat launches, `conversation.js` routes fixed Portuguese
+and English question patterns to brief and recall. Other text is a local
+keyword search. This loop has no model or persistent transcript. Project
+selection lasts only for this process. Explicit dashboard and redirected
+invocations retain their single-screen behavior.
+
 The explicit `brief` route passes registered vault sources to
 `workspace.js`. It reads local Markdown independently of the index and
 provider context. The dashboard advertises the command without processing

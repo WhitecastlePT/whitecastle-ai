@@ -633,6 +633,25 @@ test('consent summarizes only selected records and viewing never grants permissi
   assert.equal(JSON.parse(ask('v\nw\n').stdout).input,'review');
 });
 
+test('local conversation scopes topics, declines Git and never forwards unknown text', t=>{
+  const {home,run,invoke,provider}=fixture(t);
+  run('init','demo');
+  run('memory','add','Decision: autenticação central');
+  run('session','Reviewed handoff');
+  provider('codex');
+  run('switch','codex');
+  const input='Que decisões tomámos sobre autenticação?\nRetomar demo\n/git\nn\n/unknown\n/exit\n';
+  const result=invoke([],{cwd:home,tty:true,input});
+  assert.match(result.stdout,/Decision \| direct .*central/);
+  assert.match(result.stdout,/Reviewed handoff/);
+  assert.match(result.stderr,/wcai \[demo\]/);
+  assert.doesNotMatch(result.stdout,/Git:|provider diagnostic|"args"/);
+  const rejected=invoke([],{cwd:home,tty:true,input:'/use demo\n/chat\n',code:1});
+  assert.match(rejected.stderr,/Cancelled/);
+  assert.doesNotMatch(rejected.stdout,/"args"/);
+  assert.doesNotMatch(invoke(['dashboard'],{tty:true,input}).stdout,/Reviewed handoff/);
+});
+
 test('dashboard, no-color, unknown commands and legacy vault names', t => {
   const {invoke,run,env,vault,provider} = fixture(t);
   provider('codex');

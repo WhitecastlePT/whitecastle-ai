@@ -1,5 +1,13 @@
 # Security and privacy
 
+The local prompt searches all registered vaults outside a project or
+after `/all`. Check the prompt scope before displaying private notes.
+Git requires confirmation. Only `/chat` enters provider consent. It exits
+the local loop and uses the selected source root, or the launch directory
+in global mode outside a project. Check the printed directory before
+approval. Local dialogue and cross-project results are never forwarded.
+The ordinary context builder can independently select current project notes.
+
 `recall` prints private excerpts and vault-relative filenames to the
 terminal. Choose `--all` only when all registered projects may be shown.
 Keep search terms out of shared shell histories. Wiki labels are untrusted

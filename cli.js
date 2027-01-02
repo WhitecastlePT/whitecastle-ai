@@ -35,6 +35,7 @@ if(argv[0]==='--no-color' || (['dashboard','providers','provider','doctor','vaul
 const [requested, ...args]=argv;
 const {version,engines}=JSON.parse(fs.readFileSync(path.join(packageDir,'package.json'),'utf8'));
 const help=`Whitecastle AI ${version}
+wcai                                     Open the dashboard and local conversation
 wcai setup | configure                   Choose preferences (supports --non-interactive)
   --profile minimal|developer|researcher|full|custom
   --name NAME --language TAG --integrations ID,ID|none
@@ -176,7 +177,7 @@ async function main(){
  const projects=json(registry,[]);
  const personal=path.join(state,'Knowledge');
  const vault=id=>path.join(vaults,valid(id));
- const current=projects.filter(p=>inside(p.root,cwd)||inside(vault(p.id),cwd)).sort((a,b)=>b.root.length-a.root.length)[0];
+ let current=projects.filter(p=>inside(p.root,cwd)||inside(vault(p.id),cwd)).sort((a,b)=>b.root.length-a.root.length)[0];
  function pick(id){
    const p=id?projects.find(x=>x.id===id):current;
    if(!p)fail('Unknown project. Run wcai projects or wcai init in a project folder.');
@@ -185,7 +186,7 @@ async function main(){
  }
  const folder=(root,name,old)=>path.join(root,safe(path.join(root,old))?old:name);
  const sessions=p=>folder(vault(p.id),'Sessions','Sessoes');
- if(command==='recall'){
+ async function findTopic(args){
    const {recall}=await import('./recall.js');
    return recall(args,{projects,pick,scope:p=>{
      const root=vault(p.id);
@@ -193,6 +194,7 @@ async function main(){
      return {root,files:notes(folder(root,'Notes','Notas')),history:notes(sessions(p))};
    }});
  }
+ if(command==='recall')return findTopic(args);
  if(command==='index'){
    const project=pick(),root=vault(project.id);
    const {projectIndex}=await import('./project-index.js');
@@ -207,7 +209,7 @@ async function main(){
    return console.log('Response language for new vaults: '+language);
  }
  const last=p=>notes(sessions(p))[0];
- if(command==='brief'){
+ function showBrief(args){
    const git=args.includes('--git');
    const ids=args.filter(arg=>arg!=='--git');
    if(ids.length>1 || args.length!==ids.length+Number(git))fail('Use wcai brief [project] [--git]');
@@ -217,6 +219,7 @@ async function main(){
      return {latest:last(p),files:notes(folder(root,'Notes','Notas'))};
    },{git});
  }
+ if(command==='brief')return showBrief(args);
  function workspace(forDashboard=false){
    const project=forDashboard?current:current&&pick();
    const root=project&&vault(project.id);
@@ -225,11 +228,22 @@ async function main(){
    return {version,person,project,root,ready,stack:dir=>stack(dir,projects),safe,read,catalog:json(path.join(packageDir,'catalog.json')),
      latest:history[0],sessionCount:history.length,memory:ready?notes(folder(root,'Notes','Notas')):[]};
  }
+ const documentScope=()=>({project:pick(),state,registry});
  if(command==='dashboard'||command==='setup'){
    if(command==='dashboard'&&args.some(arg=>arg!=='--ascii'))fail('Use wcai dashboard [--no-color] [--ascii]');
-   return dashboard({...workspace(true),globalCount:notes(personal).length,ascii:args.includes('--ascii')});
+   dashboard({...workspace(true),globalCount:notes(personal).length,ascii:args.includes('--ascii')});
+   if(requested || command==='setup' || !process.stderr.isTTY)return;
+   const {conversation}=await import('./conversation.js');
+   const start=await conversation({projects,current,person,pick,showBrief,findTopic});
+   if(!start)return;
+   if(start.project){
+     const p=pick(start.project.id);
+     if(!path.isAbsolute(p.root)||!safe(p.root)?.isDirectory())fail('Project source unavailable.');
+     process.chdir(p.root);
+     current=p;
+   }else if(current)fail('Select a project before starting chat from this directory.');
+   return execute('chat',[],person,snapshot);
  }
- const documentScope=()=>({project:pick(),state,registry});
  if(command==='reference')return referenceCommand(args,documentScope());
  function snapshot(query,items=[]){
    const documents=items.length?selectDocuments(documentScope(),items,query):[];
