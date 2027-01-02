@@ -2,6 +2,13 @@
 
 ## Ordered local workflows
 
+With `--tool git_status`, the operator selects a single tool before the
+first role. After consent, `mcp.js` starts the packaged `mcp-server.js`
+over stdio in the registered root. The private MCP 2025-11-25 subset
+uses initialization, discovery and one call with empty arguments.
+The server reuses `gitSummary`. The client accepts only a clean state
+or aggregate counts as the first optional handoff. Failure stops the run.
+
 Agent workflows use the same entry point with a separate `--task` grammar.
 Only distinct roles from the packaged catalog are accepted. Each role runs
 as an independent request to the selected Ollama model. The preferred
@@ -189,7 +196,7 @@ observes only the launcher result.
 ## Planned interfaces
 
 Further provider adapters will reuse the preparation and launch boundary.
-Semantic retrieval, workflow execution, orchestration, MCP, plugins,
+Semantic retrieval, third-party MCP servers, plugins,
 editor extensions, migration rollback and upgrades through other package managers remain planned.
 Each needs scoped permissions, denial tests and an offline path.
 

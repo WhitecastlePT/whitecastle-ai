@@ -3,8 +3,12 @@
 The agent workflow accepts a non-sensitive task of up to 4,000 characters
 on the command line. Shell history may retain it. Review each exact message
 array before sending to a trusted local Ollama service. Only the original
-task and one optional handoff accompany role instructions. No tools, project
-notes, Git access or imports are attached. Model text is untrusted and may
+task and one optional handoff accompany role instructions. With explicit
+`--tool git_status`, the first handoff can contain Git counts. Check the
+displayed root before granting access. Use only trusted repositories and
+a trusted Git installation. The local subprocess is not a sandbox.
+The model cannot invoke tools. No notes or imports are attached.
+Model text is untrusted and may
 repeat earlier input. Removing a handoff excludes it from the next request.
 It cannot recall data already sent. Screening rejects blocked or oversized
 responses (over 16 KiB). It cannot guarantee that private data is absent.

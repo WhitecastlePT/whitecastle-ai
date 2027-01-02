@@ -75,6 +75,7 @@ wcai projects | status | doctor          Inspect local state
 wcai brief [project] [--git]             Review handoffs, tasks and Git status
 wcai workflow preview|run steps          Order local brief, git and recall steps
   --topic "terms"                        Required after steps when using recall
+  --tool git_status                      Preview local MCP access before --task
   --task "request"                       Use agent roles instead of local steps
 wcai recall [--all|--project ID] topic   Find related decisions, tasks and sessions
 wcai doctor --versions [tool]            Check profile or tool versions

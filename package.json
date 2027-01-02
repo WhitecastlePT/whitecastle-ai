@@ -34,6 +34,8 @@
     "redaction.js",
     "workspace.js",
     "workflow.js",
+    "mcp.js",
+    "mcp-server.js",
     "install.js",
     "diagnostics.js",
     "versions.js",

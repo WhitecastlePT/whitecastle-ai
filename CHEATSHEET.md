@@ -14,6 +14,12 @@ displayed messages. Y sends once, W removes the preceding answer and
 displays the revised messages, and N or Enter stops the workflow.
 Use Ctrl+C to interrupt an active request.
 
+From a trusted registered Git project, try
+`wcai workflow preview reviewer --tool git_status --task "Assess change counts"`.
+Replace `preview` with `run` to approve one local status check. At the
+second prompt, W removes the counts, Y sends the displayed messages to
+Ollama and N stops before sending. No filenames or diffs are included.
+
 ### Local workflows in 0.9.0 development
 
 Inside a registered project, choose any order of brief, git and recall.

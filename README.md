@@ -6,6 +6,9 @@ inside a registered project. Choose an installed model with `wcai ollama use NAM
 and replace `preview` with `run` for a local review. Each role receives
 only the reviewed messages. No automatic access to project files is granted.
 
+Add `--tool git_status` before `--task` to offer aggregate Git counts to
+the first role. Approve local MCP access and the model request separately.
+
 The 0.9.0 development branch adds ordered, local workflows. From a registered
 project run `wcai workflow preview brief recall --topic "exports"`.
 Replace `preview` with `run` in a terminal to approve each step once.
@@ -237,7 +240,7 @@ Search includes personal notes and the current project by default. Use `--all` f
 
 ## Scope
 
-WCAI generates five role descriptions and five skills. An external assistant interprets these files. Automated orchestration, MCP connections, editor extensions and further execution adapters are planned.
+WCAI generates five role descriptions and five skills. An external assistant interprets these files. Third-party MCP servers, editor extensions and further execution adapters are planned.
 
 See the [vision and traceability matrix](docs/VISION.md),
 [architecture](docs/ARCHITECTURE.md), [memory](docs/MEMORY.md),

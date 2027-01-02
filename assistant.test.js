@@ -798,6 +798,42 @@ function mockOllama({home,env}){
   return log;
 }
 
+test('agent workflow restricts MCP access before starting a model',async t=>{
+  const f=fixture(t);
+  const {run,invoke,env,project}=f;
+  const log=mockOllama(f);
+  run('init','demo');
+  run('ollama','use','demo:1');
+  const plan=['reviewer','--tool','git_status','--task','Review counts'];
+  assert.match(run('workflow','preview',...plan),/Local MCP .*git_status \{\}/);
+  const options={tty:true,input:'y\n',code:1};
+  for(const name of ['shell','../git_status','constructor','']){
+    const bad=plan.with(2,name);
+    assert.match(invoke(['workflow','run',...bad],options).stderr,/Only --tool/);
+  }
+  const args=['workflow','run',...plan];
+  assert.match(invoke(args,{...options,input:'n\n'}).stderr,/cancelled before access/);
+  assert.match(invoke(args,options).stderr,/git_status failed/);
+  assert.ok(!fs.existsSync(log));
+  const {readGitStatus}=await import('./mcp.js');
+  await assert.rejects(readGitStatus(project,AbortSignal.abort()),{name:'AbortError'});
+  const requests=[
+    ['tools/call',{name:'git_status',arguments:{}}],
+    ['initialize',{protocolVersion:'2025-11-25'}],
+    ['notifications/initialized'],
+    ['tools/call',{name:'git_status',arguments:{root:'..'}}],
+    ['tools/call',{name:'shell',arguments:{}}],
+    ['tools/call',{name:'git_status',arguments:{}}],
+    ['tools/call',{name:'git_status',arguments:{}}]
+  ];
+  const input=requests.map(([method,params],i)=>JSON.stringify({jsonrpc:'2.0',id:i===2?undefined:i,method,params})).join('\n')+'\n';
+  const result=spawnSync(process.execPath,[path.resolve('mcp-server.js')],{cwd:project,env:testEnv(f.home,f.bin),input,encoding:'utf8',timeout:5000});
+  assert.equal(result.status,0,result.stderr);
+  const replies=result.stdout.trim().split('\n').map(line=>JSON.parse(line));
+  assert.deepEqual(replies.filter(r=>r.error).map(r=>r.id),[0,3,4,6]);
+  assert.equal(replies.find(r=>r.id===5).result.isError,true);
+});
+
 test('agent workflow reviews every transfer and never treats output as a step',async t=>{
   const f=fixture(t);
   const {home,env,project,invoke,run}=f;
@@ -844,6 +880,18 @@ test('agent workflow reviews every transfer and never treats output as a step',a
   assert.equal(blocked.code,1);
   assert.equal(blocked.calls.length,1);
   assert.doesNotMatch(blocked.stdout+blocked.stderr,/password=hidden/);
+  if(!windows){
+    fs.mkdirSync(path.join(project,'.git'));
+    f.mock('git',String.raw`if(process.argv.includes('status'))process.stdout.write('?? private.txt\0');`);
+    plan.splice(0,plan.length,'reviewer','--tool','git_status','--task','Review counts');
+    const granted=await dialog('yy','Reviewed');
+    assert.equal(granted.code,0,granted.stderr);
+    assert.match(JSON.parse(granted.calls[0][1].content).handoff.text,/untracked 1/);
+    assert.doesNotMatch(granted.stderr,/private.txt/);
+    const removed=await dialog('ywy','Reviewed');
+    assert.deepEqual(JSON.parse(removed.calls[0][1].content),{task:'Review counts'});
+    plan.splice(0,plan.length,'architect','reviewer','tester','--task','Compare formats');
+  }
   env.INTERRUPT='1';
   const interrupted=await dialog('yyy','pending');
   assert.equal(interrupted.code,130);

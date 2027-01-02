@@ -87,6 +87,12 @@ See [memory](MEMORY.md) for selection rules and legacy storage.
 ## 0.9.0 workflow checks
 
 Run `node --test --test-name-pattern="agent workflow" assistant.test.js`.
+Check MCP refusal, invalid tool names, path arguments, repeated calls
+and repository failure. On POSIX a synthetic Git executable exercises
+aggregate status transfer and removal. For a manual Windows check, run
+`wcai workflow run reviewer --tool git_status --task "Review counts"`
+in a trusted registered repository. Approve Git, verify the counts and
+decline the model request. Expect exit code 1 before the reviewer starts.
 The synthetic Ollama fixture compares actual messages with previews and
 checks refusal before the first or second role, handoff removal, unsafe
 output, project note isolation and preservation of the preferred provider.

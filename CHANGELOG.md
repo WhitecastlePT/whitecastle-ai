@@ -2,6 +2,9 @@
 
 ## 0.9.0 · Unreleased
 
+- Offer Git counts through a bundled MCP server with separate approval
+  for reading status and sharing the result with the first Ollama role.
+
 - Coordinate catalog roles through separate Ollama turns. Preview each
   transfer, remove the preceding response or cancel before sending.
 
