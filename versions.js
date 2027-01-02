@@ -14,11 +14,12 @@ const banners = {
   python: /^Python (\d+\.\d+\.\d+)$/,
   docker: /^Docker version (\d+\.\d+\.\d+)(?:, build [\w.-]+)?$/,
   gemini: /^(\d+\.\d+\.\d+)$/,
+  antigravity: /^(\d+\.\d+\.\d+)$/,
   ...(process.platform === 'win32' ? {winget:/^v(\d+\.\d+\.\d+)$/} : {})
 };
 
 // Reference versions record the CLI help checks in docs/PROVIDERS.md.
-const references = {codex:'0.180.0', claude:'2.1.358'};
+const references = {codex:'0.180.0', claude:'2.1.358', antigravity:'1.6.7'};
 const triple = /^(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})$/;
 
 export function nodeCompatibility(version, requirement) {

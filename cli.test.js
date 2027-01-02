@@ -5,6 +5,7 @@ import path from 'node:path';
 import os from 'node:os';
 import {spawnSync} from 'node:child_process';
 import {testEnv} from './fixtures.js';
+import {gitSummary} from './workspace.js';
 const base=fs.mkdtempSync(path.join(os.tmpdir(),'whitecastle á '));
 const a=path.join(base,'one'), b=path.join(base,'two'), sub=path.join(a,'src');
 fs.mkdirSync(sub,{recursive:true});fs.mkdirSync(b);
@@ -35,6 +36,61 @@ test('persistent memory',async t=>{
  await t.test('stack detection',()=>{fs.writeFileSync(path.join(sub,'pom.xml'),'');fs.writeFileSync(path.join(a,'data.sql'),'');assert.match(run(sub,'stack'),/Java\/Maven, SQL/)});
  await t.test('resume by name',()=>{run(sub,'session','validate CSV');assert.match(run(base,'resume','alfa'),/validate CSV/);assert.doesNotMatch(run(b,'resume'),/validate CSV/)});
  await t.test('scoped search',()=>{run(a,'memory','add','sample private');run(base,'memory','global','sample public');assert.match(run(b,'memory','search','sample'),/public/);assert.doesNotMatch(run(b,'memory','search','sample'),/private/);assert.match(run(base,'memory','search','sample','--all'),/private/)});
+ await t.test('explicit local brief across projects',()=>{
+   const old=run(a,'memory','add','Decision: outdated');
+   fs.utimesSync(old,1,1);
+   const task=run(a,'memory','add','- [ ] check CSV');
+   fs.utimesSync(task,1,1);
+   run(a,'memory','add','- [x] completed');
+   run(b,'memory','add','Decision: choose JSON');
+   run(b,'memory','add','- [ ] password=hidden');
+   run(base,'memory','global','- [ ] global task');
+   const result=run(base,'brief');
+   assert.match(result,/alfa[\s\S]*validate CSV[\s\S]*check CSV/);
+   assert.match(result,/beta[\s\S]*choose JSON/);
+   assert.doesNotMatch(result,/outdated|completed|hidden|global task/);
+   assert.doesNotMatch(run(a,'brief','beta'),/alfa|CSV/);
+   assert.doesNotMatch(run(a,'dashboard'),/check CSV|choose JSON/);
+ });
+ await t.test('Git brief is explicit and scoped',()=>{
+   assert.doesNotMatch(run(base,'brief'),/Git:/);
+   assert.match(run(base,'brief','--git','beta'),/Git: no repository at project root/);
+   const metadata=path.join(b,'.git');
+   fs.mkdirSync(metadata);
+   assert.match(run(base,'brief','beta','--git'),/Git: unavailable/);
+   const command=[path.join(base,'bin','git')];
+   const simulate=(stdout,status=0)=>gitSummary(b,command,(file,args,options)=>{
+     assert.equal(file,command[0]);
+     assert.equal(options.cwd,b);
+     assert.equal(options.shell,false);
+     assert.equal(options.env.GIT_OPTIONAL_LOCKS,'0');
+     assert.equal(options.env.GIT_ALLOW_PROTOCOL,'');
+     assert.ok(args.includes('core.fsmonitor=false'));
+     if(args.includes('config'))return {status:0,stdout:'filter.demo.process\0'};
+     for(const flag of ['status','--porcelain=v1','-z','--ignore-submodules=all','filter.demo.process=','filter.demo.clean='])
+       assert.ok(args.includes(flag));
+     return {status,stdout};
+   });
+   assert.equal(simulate(''),'Git: clean');
+   assert.equal(simulate('MM private\0 D another\0?? new\nname\0UU conflict\0'),'Git: staged 1 | unstaged 2 | untracked 1 | conflicts 1');
+   assert.equal(simulate('partial'),'Git: unavailable');
+   assert.equal(simulate('private',128),'Git: unavailable');
+   const check=(body,name)=>gitSummary(b,command,(_file,args)=>{
+     if(args.includes('log'))return {status:0,stdout:'a'.repeat(40)+' 1700000000\n'};
+     if(args.includes('describe'))return {status:0,stdout:'v1.2.3\n'};
+     return {status:0,stdout:''};
+   },{session:{body,name}});
+   assert.match(check('commit aaaaaaa','old.md'),/Git: clean[\s\S]*v1.2.3.*matches HEAD/);
+   assert.match(check('commit bbbbbbb','old.md'),/HEAD differs from saved commit bbbbbbb/);
+   assert.match(check('Earlier work','2022-01-01T10-00-00.000Z-abcd.md'),/HEAD is newer/);
+   assert.match(check('Uncertain','old.md'),/No comparable/);
+   const before=run(b,'session','list');
+   const draft=spawnSync(process.execPath,[cli,'session','draft','--git'],{cwd:b,env:testEnv(base),encoding:'utf8'});
+   assert.equal(draft.status,1);
+   assert.match(draft.stderr,/No verified Git HEAD/);
+   assert.equal(run(b,'session','list'),before);
+   fs.rmdirSync(metadata);
+ });
  await t.test('nested project',()=>{run(sub,'init','child');assert.match(run(sub),/child/);assert.doesNotMatch(run(sub,'resume'),/validate CSV/)});
 });
 

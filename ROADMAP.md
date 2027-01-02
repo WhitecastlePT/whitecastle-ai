@@ -1,15 +1,13 @@
 # Roadmap
 
-**Whitecastle AI 0.7.0** adds update checks, verified local npm archive
-upgrades for WCAI and Codex, WCAI recovery and portable preferences.
-The next milestone covers knowledge retrieval and local models.
+**Whitecastle AI 0.8.0** adds cross-project recall, reviewed documents and local inference. The next milestone covers controlled automation.
 
 | Version | What a user can demonstrate | Status |
 | --- | --- | --- |
 | 0.5.0 | Start an assistant, review context and resume work with another provider | Released |
 | 0.6.0 | Set up a new computer and install only the tools selected for it | Released |
 | 0.7.0 | Update WCAI and supported tools, recover from failure and reuse preferences on a second computer | Released |
-| 0.8.0 | Retrieve relevant sources and use a local model or another provider | Planned |
+| 0.8.0 | Retrieve relevant sources and use a local model or another provider | Released |
 | 0.9.0 | Run a workflow with scoped permissions and inspect each action | Planned |
 | 1.0.0 | Reproduce and recover the environment across supported platforms | Planned |
 
@@ -121,15 +119,35 @@ Manual acceptance with real installations and separate machines
 
 ## 0.8.0 · Knowledge and local models
 
-- [ ] Rebuild a project-scoped SQLite full-text index from Markdown. Preserve
-  stable source IDs, provenance, filtering, cross-snapshot deduplication
-  and Markdown export. Evaluate semantic retrieval, embeddings and graphs.
-- [ ] Retrieve passages from references and manage per-request attachments.
-  Demonstrate preview, removal, byte and token limits, revoked or changed
-  sources and per-invocation consent.
-- [ ] Add adapters for Gemini, Ollama, OpenAI-compatible endpoints and local
-  models. Demonstrate an approved model download and offline inference.
-  Report quotas only through supported interfaces and leave login stores private.
+- [x] Provide a local conversation prompt with project selection, daily
+  review, topic recall and an explicit transition to native provider chat.
+
+- [x] Offer an explicit local daily brief across registered project vaults.
+- [x] Include optional read-only Git change counts in the daily brief.
+- [x] Compare saved handoffs with HEAD and draft a local summary for review.
+- [x] Recall decisions, tasks and session evidence by topic across explicitly
+  selected vaults. Keep links within a project and cite the source lines.
+
+- [x] Rebuild a project-scoped SQLite full-text index from Markdown. Preserve
+  stable source IDs, provenance, filtering and cross-snapshot deduplication.
+  Export matched passages as Markdown.
+- [x] Compare lexical search, local co-occurrence embeddings and one-hop
+  links on synthetic notes. Keep FTS5 as the default. See the
+  [retrieval evaluation](docs/DEVELOPMENT.md) for limitations.
+- [x] Retrieve Markdown and text passages from project references or
+  per-request attachments. Require preview and consent. Support removal,
+  changed and revoked sources, a byte limit and a conservative token estimate.
+- [x] Support installed local GGUF models through Ollama inventory, ask and chat.
+- [x] Add adapters for Gemini and OpenAI-compatible Chat Completions endpoints.
+- [x] Add an approved model download with duplicate detection and verification.
+- [x] Demonstrate a real model download and network-disconnected inference.
+  See the [isolated acceptance evidence](docs/DEVELOPMENT.md).
+- [x] Add Google Antigravity CLI as a separate provider for personal accounts.
+- [x] Validate a signed-in Antigravity request. Gemini CLI returned code 41
+  and consumer Google sign-in has been retired. Keep Gemini available
+  for supported configurations.
+- [x] Review quota support. Leave account usage unknown without a verified
+  interface and keep login stores private.
 
 ## 0.9.0 · Automation under user control
 

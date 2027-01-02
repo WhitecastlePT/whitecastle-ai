@@ -6,7 +6,7 @@ import { launchers } from './launchers.js';
 
 export const tools = {
   npm: ['npm'], git: ['git'], gh: ['gh'], claude: ['claude'], codex: ['codex'],
-  gemini: ['gemini'], ollama: ['ollama'], obsidian: ['obsidian'],
+  gemini: ['gemini'], antigravity: ['agy'], ollama: ['ollama'], obsidian: ['obsidian'],
   docker: ['docker'], python: ['python3', 'python', 'py'],
   ...(process.platform === 'win32' ? { wsl: ['wsl'] } : {})
 };
@@ -52,6 +52,7 @@ function searchPath(ids) {
   for (const dir of new Set(dirs)) add(dir);
   if (aliases && ids.has('obsidian')) add(path.join(appData, 'Programs', 'Obsidian'), 'obsidian');
   if (aliases && ids.has('ollama')) add(path.join(appData, 'Programs', 'Ollama'), 'ollama');
+  if (aliases && ids.has('antigravity')) add(path.join(appData,'agy','bin'),'antigravity');
   if (aliases && ids.has('python')) add(path.join(appData, 'Programs', 'Python', 'Python313'), 'python');
   if (windows && ids.has('docker') && process.env.ProgramFiles) {
     add(path.join(process.env.ProgramFiles, 'Docker', 'Docker', 'resources', 'bin'), 'docker');

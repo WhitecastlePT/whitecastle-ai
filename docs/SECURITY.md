@@ -1,5 +1,67 @@
 # Security and privacy
 
+Antigravity CLI uses its own Google sign-in and native permissions.
+Only run it in trusted directories. Session deny rules and disabled slash expansion
+limit one-shot requests but do not isolate the working tree. Interactive
+context can be visible in process arguments. Native login, status, usage
+and diagnostics may show private information. Never paste authorization
+codes into WCAI chat. WCAI never requests a permission bypass.
+
+Set WCAI_COMPAT_API_KEY only in a trusted process environment. Check
+WCAI_COMPAT_BASE_URL before each use. The key goes to the configured
+service as a bearer token. Clear it before switching services. WCAI
+omits these settings when launching native provider CLIs. Other local
+processes may inherit environment variables. Redirects are rejected.
+Compatible servers receive the question and any approved context, with
+history repeated on subsequent chat turns. Gemini CLI keeps its native
+workspace permissions. Its initial chat background is visible in arguments.
+
+Ollama requires a trusted local server and installed model. WCAI connects
+only to 127.0.0.1:11434 without following redirects or using OLLAMA_HOST.
+It checks model metadata before every turn and excludes known cloud names
+and remote entries. Metadata cannot guarantee server behavior. A local
+service can log or forward requests. Verify isolation separately before
+processing sensitive material. Chat resends its in-memory history and
+approved background each turn. No tools or workspace access are granted.
+
+An approved `ollama pull` asks the local service to contact its model
+registry. The model name and tag leave the machine. Only use trusted
+models and check disk capacity first. WCAI sends no prompts, credentials
+or vault text with the download. It cannot revoke a transfer already
+accepted by the service. Inventory verification is not a provenance check.
+
+The local prompt searches all registered vaults outside a project or
+after `/all`. Check the prompt scope before displaying private notes.
+Git requires confirmation. Only `/chat` enters provider consent. It exits
+the local loop and uses the selected source root, or the launch directory
+in global mode outside a project. Check the printed directory before
+approval. Local dialogue and cross-project results are never forwarded.
+The ordinary context builder can independently select current project notes.
+
+`recall` prints private excerpts and vault-relative filenames to the
+terminal. Choose `--all` only when all registered projects may be shown.
+Keep search terms out of shared shell histories. Wiki labels are untrusted
+text, never instructions or paths. No retrieved evidence is added to a
+provider request. Review the cited lines before relying on an association.
+
+Use `brief --git` and `session draft --git` only with trusted repositories
+and a trusted Git on PATH. Both run local configuration, status, HEAD
+and version tag queries with explicit
+repository paths, optional locks disabled, no shell and no fetch. It clears
+inherited Git overrides and disables filesystem monitors and discovered
+clean/process filters. Files using transformations such as Git LFS may
+therefore appear modified. This is not a sandbox for hostile Git metadata.
+Each query has a five-second timeout and a 1 MiB output limit. Raw Git output,
+paths and errors are excluded from the report. Plain `brief` never runs Git.
+
+The optional 0.8.0 project index stores a plaintext copy of eligible
+Markdown under private state. Treat the cache and any exported excerpts
+as sensitive. File and credential screening is heuristic. Rebuilding
+does not guarantee secure erasure from storage or backups. Only use
+indexes created locally by WCAI. Do not import databases. Index commands
+never launch providers or execute Markdown. Imported material is untrusted
+and requires explicit inclusion during both indexing and retrieval.
+
 WCAI assumes a trusted local OS account and package. Private files are plaintext.
 Keep the home directory, state and vaults outside repositories and unapproved
 sync services. Restrict access with OS permissions. POSIX modes on new private
@@ -119,6 +181,21 @@ model will reject hostile instructions or that every secret is caught.
 Review the preview yourself. Keep credentials and unrelated private data
 out of the project vault. No imported files, global notes or provider
 transcripts are automatically attached. See [memory](MEMORY.md) for scope.
+
+### Selected document boundary
+
+Saved references grant no standing permission to transmit content.
+Only explicitly selected project-relative `.md` and `.txt` sources can
+contribute document records. The CLI rejects traversal, hidden and
+sensitive names, import directories, nested registered projects, linked
+files and blocked content anywhere in the file. The same checks and
+content hashes are verified again after approval. Replacing or removing
+a saved reference invalidates its pending review. Sharing uses the
+in-memory text. This does not lock the filesystem against concurrent edits.
+
+Review documents locally first. The terminal preview itself may expose
+content to logs, scrollback or other observers. Ordinary credential
+screening and native provider access limitations still apply.
 
 ## Local integrations
 

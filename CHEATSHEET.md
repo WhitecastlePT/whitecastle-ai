@@ -1,6 +1,115 @@
 # wcai cheat sheet
 
-Quick reference for Whitecastle AI 0.7.0 · Linux and WSL2 (Bash) and Windows (PowerShell) · Node.js 22+
+### Google Antigravity CLI
+
+```sh
+wcai antigravity login
+wcai antigravity status
+wcai antigravity usage
+wcai ask --provider antigravity --no-context "Reply only WCAI_OK"
+wcai chat --provider antigravity
+```
+
+Optionally persist the preference with `wcai switch antigravity`.
+Switch back with `wcai switch codex`.
+
+### Gemini and compatible APIs in 0.8.0
+
+After native Gemini sign-in or [API configuration](docs/PROVIDERS.md),
+use a one-time provider override to keep your preferred provider.
+
+```sh
+wcai ask --provider gemini --no-context "Hello"
+wcai chat --provider gemini
+wcai ask --provider openai-compatible --no-context "Hello"
+wcai chat --provider openai-compatible
+```
+
+### Local Ollama in 0.8.0
+
+Use `wcai ollama pull smollm2:135m` to request a missing model.
+Review the registry transfer and disk impact before approving.
+Existing tags are skipped. Selection stays unchanged.
+
+Replace NAME with a model listed by the first command.
+
+```sh
+wcai ollama list
+wcai ollama use NAME
+wcai ask --provider ollama --no-context "Hello"
+wcai chat --provider ollama
+```
+
+Use `/exit` to finish chat. Optionally select it with `wcai switch ollama`.
+
+Quick reference for Whitecastle AI 0.8.0 · Linux and WSL2 (Bash) and Windows (PowerShell) · Node.js 22+
+
+### Daily review in 0.8.0
+
+Run `wcai` after setup. At the local prompt use `/projects`, `/use demo`,
+`/all`, `/brief`, `/find export format`, or `/git` for a confirmed Git check.
+Use `/chat` to move to native chat, or `/exit` to leave. An empty line exits.
+
+Save separate notes inside a registered project. Run the brief anywhere.
+
+```sh
+wcai memory add "- [ ] Review the migration"
+wcai memory add "Decision: Keep the current schema"
+wcai brief
+wcai brief demo
+wcai brief demo --git
+wcai resume demo
+wcai session draft --git
+```
+
+Run the draft command in the project. Verify the commit, add test evidence
+and decisions, then enter the reviewed line with `wcai session save`.
+
+### Recall by topic
+
+For example, save these two notes in a registered demo project.
+
+```sh
+wcai memory add "Decision: Require authentication for exports [[EXP-42]]"
+wcai memory add "- [ ] Verify the login prompt [[EXP-42]]"
+wcai recall "authentication"
+wcai recall --project demo "authentication"
+wcai recall --all "authentication"
+```
+
+The decision matches directly. Its shared label also retrieves the task
+in the same project. The last two commands work from any directory.
+
+### Document excerpts in 0.8.0
+
+Paths are relative to the registered project root. Use your own existing
+Markdown or plain text files. The examples use the installation guide in this repository.
+
+```sh
+wcai reference add guide docs/INSTALL.md
+wcai reference list
+wcai context preview --ref guide "setup"
+wcai context explain --ref guide "setup"
+wcai ask --ref guide "How does setup work?"
+wcai chat --attach docs/INSTALL.md --topic "setup"
+wcai reference remove guide
+```
+
+In the terminal, `R 1` drops document one and shows the revised background.
+`Y` shares once, `W` omits all background and Enter cancels. See
+[document review](docs/PROVIDERS.md) for transport privacy and limits.
+
+### Optional project search
+
+Run these commands in a registered project with Node.js and built-in SQLite FTS5.
+
+- `wcai index rebuild` replaces the project index from local Markdown.
+- `wcai index search "release plan"` finds passages containing both words.
+- `wcai index export "release plan"` prints Markdown excerpts with source IDs.
+
+To include imported snapshots, add `--imports` immediately after both
+`rebuild` and the search or export action. Rebuild after edits. Use
+`wcai memory search` for the original line search.
 
 Use `wcai update --check` to compare the running WCAI version with the
 latest stable GitHub release. Review the URL and confirm once. Enter

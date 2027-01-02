@@ -35,7 +35,7 @@ function fixture(t, prefix = 'wcai São João ') {
   fs.writeFileSync(path.join(home,'tty.mjs'),
     'for (const stream of [process.stdin, process.stdout, process.stderr]) stream.isTTY = true;');
   function mock(id, body) {
-    const entry = {codex:'@openai/codex/bin/codex.js',claude:'@anthropic-ai/claude-code/cli.js',
+    const entry = {codex:'@openai/codex/bin/codex.js',claude:'@anthropic-ai/claude-code/cli.js',gemini:'@google/gemini-cli/bundle/gemini.js',
       npm:'npm/bin/npm-cli.js'}[id];
     const dest = windows ? path.join(bin, 'node_modules',entry) : path.join(bin,id);
     fs.mkdirSync(path.dirname(dest), {recursive:true});
@@ -53,6 +53,170 @@ function fixture(t, prefix = 'wcai São João ') {
   run('setup','--non-interactive','--name','Demo User','--language','pt-PT');
   return {run,invoke,env,home,project,vault,bin,provider,mock};
 }
+
+test('recall groups direct matches and one-hop evidence without crossing vault boundaries', t => {
+  const {home,vault,invoke,run}=fixture(t);
+  run('init','demo');
+  run('memory','add','Decisão: autenticação central [[AUTH-42]]');
+  run('session','Review enrolment [[AUTH-42]]');
+  run('session','Unrelated recent work');
+  fs.writeFileSync(path.join(vault,'Tasks.md'),[
+    '# Tasks','- [ ] Verify login [[AUTH-42]] [[SEC-1]]','- [x] Finished [[AUTH-42]]',
+    '- [ ] Two hops [[SEC-1]]','- [ ] External [[../AUTH-42]]','- [ ] Bare AUTH-42'
+  ].join('\n'));
+  fs.writeFileSync(path.join(vault,'Decisions.md'),'- Approved: Central service for autenticação');
+  const other=path.join(home,'other');
+  fs.mkdirSync(other);
+  invoke(['init','other'],{cwd:other});
+  invoke(['memory','add','- [ ] Different issue [[AUTH-42]]'],{cwd:other});
+  invoke(['session','Autenticação central for reports'],{cwd:other});
+  const before=run('context','preview');
+  const topic='AUTENTICACAO central';
+  const local=run('recall',topic);
+  assert.match(local,/\[demo\][\s\S]*Decision \| direct \| Notes\/.+\.md:1.*central[\s\S]*Decisions\.md:1/);
+  assert.match(local,/Open task \| via \[\[AUTH-42\]\] \| Tasks\.md:2 \| Verify login/);
+  assert.match(local,/Session \| via \[\[AUTH-42\]\] \| Sessions\/.+\.md:3 \| Review enrolment/);
+  assert.doesNotMatch(local,/Two hops|Finished|recent work|Bare|External|other|reports/);
+  assert.equal(invoke(['recall','--project','demo',topic],{cwd:home,tty:true}).stdout.trim(),local);
+  const all=invoke(['recall','--all',topic],{cwd:home}).stdout;
+  assert.match(all,/\[other\][\s\S]*Session \| direct .*reports/);
+  assert.doesNotMatch(all,/Different issue/);
+  invoke(['memory','add','- [ ] Verify autenticação central'],{cwd:other});
+  assert.match(run('recall','--all',topic),/^\[other\][\s\S]*\[demo\]/);
+  fs.renameSync(path.join(home,'WhitecastleWorkspaces','other'),path.join(home,'archived'));
+  const partial=invoke(['recall','--all',topic]);
+  assert.equal(partial.stdout.trim(),local);
+  assert.match(partial.stderr,/Projects unavailable: 1/);
+  assert.equal(run('context','preview'),before);
+  assert.equal(fs.existsSync(path.join(home,'.whitecastle-ai','indexes')),false);
+  assert.equal(run('recall','missing topic'),'No matches.');
+  for(const args of [[],['--all'],['--project','missing','demo'],['--project','--all','demo'],
+    ['--all','--project','demo','x'],['--imports','x'],['!'],['x'.repeat(513)]]){
+    assert.equal(invoke(['recall',...args],{code:1}).stdout,'');
+  }
+  assert.equal(invoke(['recall',topic],{cwd:home,code:1}).stdout,'');
+});
+
+test('recall screens live sources in legacy folders and limits results', t => {
+  const {home,project,vault,invoke,run}=fixture(t);
+  run('init','demo');
+  const folder=path.join(vault,'Notas');
+  const sessions=path.join(vault,'Sessoes');
+  fs.mkdirSync(folder);
+  fs.mkdirSync(sessions);
+  run('memory','global','Decision: query private global');
+  fs.mkdirSync(path.join(vault,'Imports'));
+  const hidden='Decision: query excluded';
+  fs.writeFileSync(path.join(vault,'Imports','demo.md'),hidden);
+  fs.writeFileSync(path.join(project,'Tasks.md'),'- [ ] query excluded');
+  for(const [name,value] of [['.hidden',hidden],['personal',hidden],['credentials',hidden],
+    ['large',hidden+' '.repeat(65536)],['control',hidden+'\x1b'],['data',hidden+'\npassword=sample'],
+    ['code','~~~md\n'+hidden+'\n~~~']]){
+    fs.writeFileSync(path.join(folder,name+'.md'),value);
+  }
+  fs.linkSync(path.join(vault,'Imports','demo.md'),path.join(folder,'copy.md'));
+  fs.writeFileSync(path.join(sessions,'old.md'),'old query handoff');
+  const file=path.join(folder,'history.md');
+  fs.writeFileSync(file, ['first','first','second','third','fourth'].map(x=>'Decision: query '+x).join('\n'));
+  const result=invoke(['recall','query']);
+  assert.match(result.stdout,/Notas\/history\.md:1 .*first/);
+  assert.match(result.stdout,/Notas\/history\.md:4 .*third/);
+  assert.match(result.stdout,/Sessoes\/old\.md:1 .*old query/);
+  assert.doesNotMatch(result.stdout,/fourth|excluded|private global|history\.md:2/);
+  assert.match(result.stderr,/Files skipped: 7/);
+  fs.writeFileSync(file,'- [ ] query updated');
+  fs.unlinkSync(path.join(sessions,'old.md'));
+  const updated=run('recall','query');
+  assert.match(updated,/query updated/);
+  assert.doesNotMatch(updated,/first|old query|excluded/);
+  assert.ok(!updated.includes(home));
+});
+
+test('project index filters sensitive data, checks live sources and keeps stable IDs', async t => {
+  const {home,vault,invoke,run} = fixture(t);
+  run('init','demo');
+  run('memory','global','globallyhidden');
+  const index = (...args) => run('index',...args);
+  assert.match(invoke(['index','search','x'],{code:1}).stderr,/index rebuild/);
+  if (!await import('node:sqlite').catch(()=>null)) {
+    assert.match(invoke(['index','rebuild'],{code:1}).stderr,/memory search/);
+    return;
+  }
+  const dir = path.join(vault,'Notes');
+  fs.mkdirSync(dir,{recursive:true});
+  const note = path.join(dir,'sample.md');
+  fs.writeFileSync(note,'Café música estrela');
+  for (const [file,body] of [['private.md','hiddenword'],['.hidden.md','hiddenword'],
+    ['secret.md','hiddenword'],['unsafe.md','hiddenword password=sample'],
+    ['control.md','hiddenword\x1b[31m'],['big.md','hiddenword'+' '.repeat(65536)]]) {
+    fs.writeFileSync(path.join(dir,file),body);
+  }
+  const before = run('context','preview');
+  index('rebuild');
+  assert.equal(run('context','preview'),before);
+  assert.equal(index('search','globallyhidden'),'No matches.');
+  assert.equal(index('search','hiddenword'),'No matches.');
+  const db = path.join(home,'.whitecastle-ai','indexes','demo.sqlite');
+  assert.ok(!fs.readFileSync(db).includes('hiddenword'));
+  const result = index('search','cafe musica');
+  assert.match(result,/Notes\/sample\.md/);
+  const id = result.match(/demo \| ([a-f0-9]{64})/)[1];
+  assert.match(index('export','estrela'),/^## Project Markdown\n\n    demo/);
+  assert.equal(index('search','"cafe" OR missingword*'),'No matches.');
+  fs.writeFileSync(note,'Café estrela alterada');
+  const stale = invoke(['index','search','estrela']);
+  assert.match(stale.stderr,/Rebuild/);
+  assert.doesNotMatch(stale.stdout,/música|alterada/);
+  index('rebuild');
+  assert.ok(index('search','alterada').includes(id));
+  const snapshot = fs.readFileSync(db);
+  const link = path.join(dir,'linked.md');
+  fs.symlinkSync(dir,link,windows?'junction':'dir');
+  invoke(['index','rebuild'],{code:1});
+  assert.deepEqual(fs.readFileSync(db),snapshot);
+  if (windows) fs.rmdirSync(link);
+  else fs.unlinkSync(link);
+  fs.unlinkSync(note);
+  assert.equal(index('search','alterada'),'No matches.');
+  invoke(['index','search','--all','estrela'],{code:1});
+  invoke(['index','rebuild'],{cwd:home,code:1});
+  assert.match(run('memory','search','globallyhidden'),/globallyhidden/);
+});
+
+test('index imports require two opt-ins, preserve batch origins and stay project-local', async t => {
+  if (!await import('node:sqlite').catch(()=>null)) return t.skip('SQLite unavailable');
+  const {home,vault,invoke,run} = fixture(t);
+  run('init','demo');
+  const batches = ['a'.repeat(16),'b'.repeat(16)];
+  const files = batches.map(batch=>{
+    const dir = path.join(vault,'Imports',batch);
+    fs.mkdirSync(dir,{recursive:true});
+    fs.writeFileSync(path.join(dir,'Review.md'),'hiddenreview');
+    const file = path.join(dir,'c'.repeat(64)+'.md');
+    fs.writeFileSync(file,'# Untrusted source material\n\n    importedphrase <script>\n');
+    return file;
+  });
+  const result = () => run('index','export','--imports','importedphrase');
+  run('index','rebuild');
+  assert.equal(result(),'No matches.');
+  assert.match(run('index','rebuild','--imports'),/duplicate snapshots 1/);
+  assert.equal(run('index','search','importedphrase'),'No matches.');
+  assert.equal(run('index','search','--imports','hiddenreview'),'No matches.');
+  const output = result();
+  assert.equal(output.match(/## Untrusted snapshot/g).length,1);
+  for (const batch of batches) assert.ok(output.includes('Imports/'+batch+'/'));
+  assert.match(output,/\n    .*importedphrase/);
+  assert.doesNotMatch(run('context','preview'),/importedphrase/);
+  fs.unlinkSync(files[0]);
+  assert.ok(!result().includes(batches[0]));
+  const other = path.join(home,'other');
+  fs.mkdirSync(other);
+  invoke(['init','second'],{cwd:other});
+  invoke(['index','rebuild','--imports'],{cwd:other});
+  assert.match(invoke(['index','search','--imports','importedphrase'],{cwd:other}).stdout,/No matches/);
+  run('index','rebuild');
+  assert.equal(result(),'No matches.');
+});
 
 test('packaged launcher metadata cannot add arbitrary scripts or remap a provider', () => {
   for (const change of [
@@ -79,7 +243,7 @@ test('JSON provider inspection is passive and excludes paths, profile details an
   run('switch','codex');
   const list = JSON.parse(run('providers','--json'));
   assert.equal(list.providers.find(p=>p.id==='claude').chat,process.platform==='linux'?'stdin':'argument');
-  assert.equal(list.providers.find(p=>p.id==='gemini').ask,null);
+  assert.equal(list.providers.find(p=>p.id==='gemini').ask,'stdin');
   assert.equal(list.providers.find(p=>p.id==='codex').discovery,'unchecked');
   const status = JSON.parse(run('provider','status','--json'));
   assert.deepEqual(status,{schemaVersion:1,preferred:'codex',authentication:'unchecked',
@@ -316,6 +480,129 @@ test('chat requires a terminal and asks before injecting any context', t => {
   assert.deepEqual(JSON.parse(invoke(['chat','--no-context'],{tty:true}).stdout).args,[]);
 });
 
+test('document selection previews exactly what ask and chat send and allows per-call removal', t => {
+  const {provider,run,invoke,project,home} = fixture(t);
+  provider('codex'); provider('claude');
+  run('init','demo');
+  run('switch','codex');
+  fs.writeFileSync(path.join(project,'guide.md'),'Unrelated paragraph\n\nCafé access policy\nReview the schedule.\n\nOther material');
+  fs.writeFileSync(path.join(project,'second file.txt'),'Access appendix <unsafe> @example');
+  run('reference','add','guide','guide.md');
+  assert.match(run('reference','list'),/guide .*guide.md .*current/);
+  assert.doesNotMatch(fs.readFileSync(path.join(home,'.whitecastle-ai','references','demo.json'),'utf8'),/Café|schedule/);
+  const docs = ['--ref','guide','--attach','second file.txt'];
+  const ask = ['ask',...docs,'cafe access'];
+  const preview = run('context','preview',...docs,'cafe access');
+  assert.match(preview,/document 1 lines 3-4.*Café access policy/);
+  assert.doesNotMatch(preview,/Unrelated paragraph|Other material|guide\.md|<unsafe>|@example/);
+  assert.match(preview,/Access appendix/);
+  assert.doesNotMatch(run('context','preview','access'),/Café access policy|Access appendix/);
+  const approved = invoke(ask,{tty:true,input:'y\n'});
+  assert.ok(approved.stderr.includes(preview));
+  assert.match(approved.stderr,/guide\.md .*matching terms 2/);
+  assert.equal(JSON.parse(approved.stdout).input,preview+'\nUser request:\ncafe access');
+  for (const id of ['codex','claude']) {
+    const chat = invoke(['chat','--provider',id,'--topic','cafe access',...docs],{tty:true,input:'y\n'});
+    const data = JSON.parse(chat.stdout);
+    assert.ok(chat.stderr.includes(preview));
+    const sent = id === 'claude' && process.platform === 'linux' ? data.input : data.args[0];
+    assert.equal(sent,preview+'\nAcknowledge this background and wait for the user request.');
+  }
+  const removed = invoke(ask,{tty:true,input:'r 2\ny\n'});
+  const revised = run('context','preview','--ref','guide','cafe access');
+  assert.ok(removed.stderr.includes(revised));
+  assert.equal(JSON.parse(removed.stdout).input,revised+'\nUser request:\ncafe access');
+  const none = invoke(ask,{tty:true,input:'r 1\nr 1\ny\n'});
+  assert.doesNotMatch(JSON.parse(none.stdout).input,/Café access policy|Access appendix/);
+  assert.equal(JSON.parse(invoke(ask,{tty:true,input:'w\n'}).stdout).input,'cafe access');
+  assert.match(run('reference','list'),/guide/);
+  for (const input of ['','n\n','v\nn\n','r 3\n','r 1\nn\n']) {
+    assert.equal(invoke(ask,{tty:true,input,code:1}).stdout,'');
+  }
+  assert.equal(invoke(ask,{input:'y\n',code:1}).stdout,'');
+  for (const flag of ['--share-context','--no-context']) {
+    assert.equal(invoke(['ask',flag,...docs,'review'],{tty:true,input:'y\n',code:1}).stdout,'');
+  }
+  run('reference','remove','guide');
+  assert.match(run('reference','list'),/No saved/);
+  assert.equal(invoke(ask,{tty:true,input:'y\n',code:1}).stdout,'');
+  assert.ok(fs.existsSync(path.join(project,'guide.md')));
+});
+
+test('document access rejects other projects, unsafe files and over-budget excerpts', t => {
+  const {run,invoke,project,home,env} = fixture(t);
+  run('init','demo');
+  const file = path.join(project,'sample.txt');
+  const preview = (...args) => invoke(['context','preview',...args],{code:1});
+  const attach = name => preview('--attach',name);
+  fs.writeFileSync(file,'Café');
+  for (const name of [file,'../sample.txt','Imports/source.md','.git/note.md','sample.pdf',
+      'test.txt:stream.txt','private.txt','missing.txt','node_modules/test.md']) assert.equal(attach(name).stdout,'');
+  const other = path.join(project,'nested');
+  fs.mkdirSync(other);
+  fs.writeFileSync(path.join(other,'test.md'),'Other project');
+  invoke(['init','second'],{cwd:other});
+  assert.equal(attach('nested/test.md').stdout,'');
+  invoke(['context','preview','--attach','sample.txt'],{cwd:home,code:1});
+  const linked = path.join(project,'other.txt');
+  fs.linkSync(file,linked);
+  assert.equal(attach('sample.txt').stdout,'');
+  fs.unlinkSync(linked);
+  for (const content of ['','x'.repeat(262145),'Safe line\n\npassword=unshareable','control\u001b[0m']) {
+    fs.writeFileSync(file,content);
+    const result = attach('sample.txt');
+    assert.doesNotMatch(result.stdout+result.stderr,/unshareable|Safe line|control/);
+  }
+  fs.writeFileSync(file,'é'.repeat(600));
+  env.WCAI_DOCUMENT_TOKENS='800';
+  assert.match(attach('sample.txt').stderr,/token estimate/);
+  env.WCAI_DOCUMENT_TOKENS='4096';
+  env.WCAI_CONTEXT_BYTES='512';
+  assert.match(attach('sample.txt').stderr,/context byte/);
+  delete env.WCAI_CONTEXT_BYTES;
+  assert.match(preview('--attach','sample.txt','--attach','sample.txt').stderr,/Duplicate/);
+  assert.match(preview(...Array(5).fill(['--attach','sample.txt']).flat()).stderr,/four documents/);
+  run('reference','add','sample','sample.txt');
+  fs.writeFileSync(file,'New version');
+  assert.match(run('reference','list'),/changed/);
+  assert.match(preview('--ref','sample').stderr,/Reference changed/);
+  invoke(['reference','add','sample','sample.txt'],{code:1});
+  fs.unlinkSync(file);
+  assert.match(run('reference','list'),/unavailable/);
+  run('reference','remove','sample');
+});
+
+test('document changes and reference revocation during review prevent provider launch', t => {
+  const {run,invoke,home,project,env,provider} = fixture(t);
+  run('init','demo');
+  run('switch','codex');
+  provider('codex');
+  const file = path.join(project,'source.md');
+  fs.writeFileSync(file,'Reviewed text');
+  run('reference','add','guide','source.md');
+  fs.appendFileSync(path.join(home,'tty.mjs'),[
+    'import fs from "node:fs";',
+    'const write=process.stderr.write.bind(process.stderr);',
+    'process.stderr.write=(text,...args)=>{',
+    ' if(String(text).includes("Choice [N]"))fs.writeFileSync(process.env.CHANGE,process.env.DATA);',
+    ' return write(text,...args);',
+    '};'
+  ].join('\n'));
+  env.CHANGE=file;
+  env.DATA='Altered text';
+  const options = {tty:true,input:'yes\n',code:1};
+  const altered = invoke(['ask','--attach','source.md','review'],options);
+  assert.equal(altered.stdout,'');
+  assert.match(altered.stderr,/Document changed/);
+  assert.doesNotMatch(altered.stderr,/Altered text/);
+  fs.writeFileSync(file,'Reviewed text');
+  env.CHANGE=path.join(home,'.whitecastle-ai','references','demo.json');
+  env.DATA='[]';
+  const revoked = invoke(['chat','--ref','guide'],options);
+  assert.equal(revoked.stdout,'');
+  assert.match(revoked.stderr,/Reference revoked/);
+});
+
 test('consent summarizes only selected records and viewing never grants permission', t => {
   const {provider,run,invoke,env} = fixture(t);
   provider('codex'); provider('claude');
@@ -344,6 +631,182 @@ test('consent summarizes only selected records and viewing never grants permissi
   assert.deepEqual(request.args,['exec','-']);
   assert.equal(request.input,preview + '\nUser request:\nreview');
   assert.equal(JSON.parse(ask('v\nw\n').stdout).input,'review');
+});
+
+test('Antigravity isolates native login, interactive chat and structured ask events',t=>{
+  const {home,bin,env,invoke,run}=fixture(t);
+  const folder=windows?path.join(home,'agy','bin'):bin;
+  fs.mkdirSync(folder,{recursive:true});
+  const file=path.join(folder,windows?'agy.exe':'agy');
+  fs.writeFileSync(file,'fixture',{mode:0o700});
+  const hook=path.join(home,'native.mjs');
+  const child=path.join(home,'mock.cjs');
+  fs.writeFileSync(child,[
+    "const args=process.argv.slice(2);",
+    "if(!args.includes('--input-format'))console.log(JSON.stringify(args));",
+    "else {const raw=require('fs').readFileSync(0,'utf8');",
+    "console.log(JSON.stringify({event:'step_update',private:'intermediate'}));",
+    "console.log(JSON.stringify({event:'result',result:{status:process.env.RESULT||'SUCCESS',response:JSON.stringify({args,request:JSON.parse(raw)})}}));}"
+  ].join('\n'));
+  fs.writeFileSync(hook,[
+    "import cp from 'node:child_process';import {syncBuiltinESMExports} from 'node:module';",
+    "const spawn=cp.spawn;cp.spawn=(file,args,opts)=>{",
+    "if(file!==process.env.AGY_BIN || opts.shell)throw Error('wrong executable');",
+    "return spawn(process.execPath,[process.env.AGY_FIXTURE,...args],opts);};syncBuiltinESMExports();"
+  ].join('\n'));
+  Object.assign(env,{NODE_OPTIONS:'--import='+pathToFileURL(hook).href,AGY_BIN:file,AGY_FIXTURE:child});
+  run('switch','codex');
+  const query='/model\n--dangerously-skip-permissions';
+  const result=JSON.parse(run('ask','--provider','antigravity','--no-context',query));
+  const [disable,flag,settings,...formats]=result.args;
+  assert.equal(disable,'--disable-slash-commands');
+  assert.equal(flag,'--settings');
+  assert.deepEqual(JSON.parse(settings).permissions.deny,
+    ['read_file(*)','write_file(*)','command(*)','read_url(*)','execute_url(*)','mcp(*)']);
+  assert.deepEqual(formats,['--input-format','stream-json','--output-format','stream-json']);
+  assert.deepEqual(result.request,{event:'user',message:{content:query}});
+  assert.match(run('provider','status'),/Preferred provider: codex/);
+  run('switch','antigravity');
+  const preview=run('context','preview','topic');
+  const ask=invoke(['ask','topic'],{tty:true,input:'v\ny\n'});
+  assert.equal(JSON.parse(ask.stdout).request.message.content,preview+'\nUser request:\ntopic');
+  assert.ok(ask.stderr.includes(preview));
+  assert.equal(invoke(['chat'],{tty:true,input:'n\n',code:1}).stdout,'');
+  assert.deepEqual(JSON.parse(invoke(['chat'],{tty:true,input:'w\n'}).stdout),[]);
+  const chat=invoke(['chat'],{tty:true,input:'y\n'});
+  assert.match(chat.stderr,/visible in process arguments/);
+  assert.equal(JSON.parse(chat.stdout)[0],'--prompt-interactive');
+  for(const action of ['login','status','usage']){
+    const args=['antigravity',action];
+    invoke(args,{code:1});
+    assert.deepEqual(JSON.parse(invoke(args,{tty:true}).stdout),action==='status'?['login','--status']:[action]);
+  }
+  env.RESULT='ERROR';
+  const failed=invoke(['ask','hidden'],{code:1});
+  assert.equal(failed.stdout,'');
+  assert.doesNotMatch(failed.stderr,/hidden|intermediate/);
+});
+
+test('Gemini sends questions through stdin and launches interactive mode only after consent',t=>{
+  const {provider,invoke,run}=fixture(t);
+  provider('gemini');
+  run('switch','gemini');
+  const question='--approval-mode yolo & echo test';
+  const result=JSON.parse(run('ask','--no-context','--',question));
+  assert.equal(result.input,question);
+  assert.deepEqual(result.args,['--prompt','Respond to the user request above.']);
+  assert.equal(invoke(['chat'],{tty:true,input:'n\n',code:1}).stdout,'');
+  const chat=invoke(['chat'],{tty:true,input:'v\ny\n'});
+  const [flag,background]=JSON.parse(chat.stdout).args;
+  assert.equal(flag,'--prompt-interactive');
+  assert.ok(background.startsWith(run('context','preview')));
+  assert.match(chat.stderr,/visible in process arguments/);
+});
+
+test('compatible API scopes credentials and history and refuses redirects',t=>{
+  const {home,env,invoke,run}=fixture(t);
+  const mock=path.join(home,'https.mjs');
+  const log=path.join(home,'calls');
+  fs.writeFileSync(mock,[
+    "import https from 'node:https'; import {EventEmitter} from 'node:events'; import fs from 'node:fs';",
+    "import {Readable} from 'node:stream'; import assert from 'node:assert/strict';",
+    "https.request=(url,options,respond)=>{",
+    "assert.equal(url,'https://api.invalid/v1/chat/completions');",
+    "assert.equal(options.headers.Authorization,'Bearer synthetic');",
+    "const req=new EventEmitter(); req.end=body=>{",
+    "fs.appendFileSync(process.env.LOG,body+'\\n');",
+    "const result={choices:[{message:{content:'answer'}}]};",
+    "const res=Readable.from([Buffer.from(JSON.stringify(result))]); res.statusCode=Number(process.env.STATUS||200);",
+    "respond(res);req.emit('close');};return req;};"
+  ].join('\n'));
+  Object.assign(env,{NODE_OPTIONS:'--import='+pathToFileURL(mock).href,LOG:log,WCAI_COMPAT_MODEL:'demo',
+    WCAI_COMPAT_API_KEY:'synthetic'});
+  run('switch','openai-compatible');
+  for(const base of ['http://api.invalid/v1','https://user:pass@api.invalid','https://api.invalid/?key=bad']){
+    env.WCAI_COMPAT_BASE_URL=base;
+    invoke(['ask','hello'],{code:1});
+  }
+  env.WCAI_COMPAT_BASE_URL='https://api.invalid/v1/';
+  const cancelled=invoke(['ask','hidden'],{tty:true,input:'n\n',code:1});
+  assert.match(cancelled.stderr,/api\.invalid\/v1\/chat\/completions/);
+  assert.doesNotMatch(cancelled.stderr,/synthetic/);
+  assert.ok(!fs.existsSync(log));
+  assert.equal(run('ask','--model','override','--no-context','hello'),'answer');
+  invoke(['chat','--no-context'],{tty:true,input:'one\ntwo\n/exit\n'});
+  const calls=fs.readFileSync(log,'utf8').trim().split('\n').map(line=>JSON.parse(line));
+  assert.equal(calls[0].model,'override');
+  assert.deepEqual(calls[2].messages.map(m=>m.content),['one','answer','two']);
+  env.STATUS='302';
+  assert.match(invoke(['ask','hello'],{code:1}).stderr,/Compatible API request failed/);
+  assert.doesNotMatch(fs.readFileSync(path.join(home,'.whitecastle-ai','profile.json'),'utf8'),/synthetic|api.invalid/);
+});
+
+test('Ollama inventory and chat stay on loopback with explicit model and context', t=>{
+  const {home,env,run,invoke}=fixture(t);
+  const mock=path.join(home,'http.mjs');
+  const log=path.join(home,'requests');
+  fs.writeFileSync(mock,[
+    "import http from 'node:http'; import {EventEmitter} from 'node:events'; import fs from 'node:fs';",
+    "import {Readable} from 'node:stream'; import assert from 'node:assert/strict';",
+    "http.request=(url,options,respond)=>{",
+    "assert.match(url,/^http:\\/\\/127\\.0\\.0\\.1:11434\\/api\\/(tags|chat|pull)$/);",
+    "const req=new EventEmitter(); req.end=body=>{",
+    "const local={name:'demo:1',size:256,details:{format:'gguf'}};",
+    "if(body) fs.appendFileSync(process.env.LOG,body+'\\n');",
+    "const list=[local,{...local,name:'other',remote_host:'remote'}];",
+    "if(fs.existsSync(process.env.LOG+'.model'))list.push({...local,name:'new:1'});",
+    "const pull=url.endsWith('/pull');if(pull)fs.writeFileSync(process.env.LOG+'.model',body);",
+    "const result=pull?{status:'success'}:body?{done:true,message:{content:'answer'}}:{models:list};",
+    "const res=Readable.from([Buffer.from(JSON.stringify(result))]); res.statusCode=Number(process.env.STATUS||200);",
+    "respond(res);req.emit('close');};return req;};"
+  ].join('\n'));
+  env.NODE_OPTIONS='--import='+pathToFileURL(mock).href;
+  env.LOG=log;
+  assert.equal(run('ollama','list'),'demo:1');
+  assert.match(run('ollama','pull','demo:1'),/Already installed/);
+  for(const name of ['demo','demo:cloud','../bad:1','registry/demo:1'])
+    invoke(['ollama','pull',name],{code:1});
+  const pull=['ollama','pull','new:1'];
+  invoke(pull,{code:1,input:'y\n'});
+  invoke(pull,{code:1,tty:true,input:'n\n'});
+  assert.ok(!fs.existsSync(log));
+  assert.match(invoke(pull,{tty:true,input:'y\n'}).stdout,/Verified local model/);
+  assert.deepEqual(JSON.parse(fs.readFileSync(log,'utf8')),{model:'new:1',stream:false});
+  assert.match(run(...pull),/Already installed/);
+  fs.unlinkSync(log);
+  run('ollama','use','demo:1');
+  run('switch','ollama');
+  invoke(['ask','--model','other','hidden'],{code:1});
+  invoke(['ask','hidden'],{tty:true,input:'n\n',code:1});
+  assert.ok(!fs.existsSync(log));
+  assert.equal(run('ask','--no-context','hello'),'answer');
+  invoke(['ask','question'],{tty:true,input:'v\ny\n'});
+  invoke(['chat','--no-context'],{tty:true,input:'one\ntwo\n/exit\n'});
+  const calls=fs.readFileSync(log,'utf8').trim().split('\n').map(line=>JSON.parse(line));
+  assert.deepEqual(calls[0].messages,[{role:'user',content:'hello'}]);
+  assert.equal(calls[1].messages[0].content,run('context','preview','question'));
+  assert.deepEqual(calls[3].messages.map(m=>m.content),['one','answer','two']);
+  env.STATUS='302';
+  assert.match(invoke(['ask','hello'],{code:1}).stderr,/Local Ollama request failed/);
+});
+
+test('local conversation scopes topics, declines Git and never forwards unknown text', t=>{
+  const {home,run,invoke,provider}=fixture(t);
+  run('init','demo');
+  run('memory','add','Decision: autenticação central');
+  run('session','Reviewed handoff');
+  provider('codex');
+  run('switch','codex');
+  const input='Que decisões tomámos sobre autenticação?\nRetomar demo\n/git\nn\n/unknown\n/exit\n';
+  const result=invoke([],{cwd:home,tty:true,input});
+  assert.match(result.stdout,/Decision \| direct .*central/);
+  assert.match(result.stdout,/Reviewed handoff/);
+  assert.match(result.stderr,/wcai \[demo\]/);
+  assert.doesNotMatch(result.stdout,/Git:|provider diagnostic|"args"/);
+  const rejected=invoke([],{cwd:home,tty:true,input:'/use demo\n/chat\n',code:1});
+  assert.match(rejected.stderr,/Cancelled/);
+  assert.doesNotMatch(rejected.stdout,/"args"/);
+  assert.doesNotMatch(invoke(['dashboard'],{tty:true,input}).stdout,/Reviewed handoff/);
 });
 
 test('dashboard, no-color, unknown commands and legacy vault names', t => {

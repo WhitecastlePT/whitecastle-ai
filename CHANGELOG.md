@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.8.0 · 2027-01-02
+
+- Integrate Google Antigravity CLI as a separate provider. Support native
+  account actions, structured single requests and reviewed interactive chat.
+
+- Add interactive Ollama library downloads with explicit tags, duplicate
+  checks and verification against the local model inventory.
+
+- Add Gemini CLI and OpenAI-compatible Chat Completions adapters for
+  reviewed chat and single requests. Keep API credentials outside profiles.
+
+- Add loopback Ollama inventory, model selection, ask and multi-turn chat.
+  Keep model selection separate from the provider preference.
+
+- Start an interactive local conversation after the dashboard on subsequent
+  launches. Support Portuguese and English shortcuts and explicit native chat.
+
+- Check saved session freshness with `brief --git` and prepare a local
+  summary with `session draft --git`. Saving remains explicit.
+
+- Find decisions, open tasks and session excerpts by topic with `wcai recall`.
+  Support explicit cross-project lookup, local wiki labels and file citations.
+
+- Add `wcai brief [project] --git` for local staged, unstaged, untracked
+  and conflicted file counts without exposing filenames.
+
+- Review latest handoffs, unchecked tasks and recent decision notes
+  locally across registered projects with `wcai brief [project]`.
+
+- Select project Markdown and text passages with `--ref` or `--attach`.
+  Preview the exact background, remove documents and approve one request.
+  Cancel sharing if the selected content or saved reference changes.
+
+- Add manual SQLite FTS5 indexing, local project search and Markdown
+  excerpt export. Recheck live sources before showing hits. Require
+  explicit inclusion of imported snapshots at build and query time.
+
 ## 0.7.0 · 2027-01-01
 
 - Compare the running WCAI version with the latest stable GitHub release

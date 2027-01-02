@@ -84,6 +84,102 @@ line interactively with `node cli.js session save` and verify it with
 a summary never save a WCAI session. Saving grants no permission to share.
 See [memory](MEMORY.md) for selection rules and legacy storage.
 
+## 0.8.0 checks
+
+### Isolated acceptance on 2027-01-02
+
+At commit `5a6caa3`, a disposable Linux container ran Ollama 0.40.26
+and Node 22.24.0 with the WCAI distribution files. The initial inventory
+was empty. An approved `wcai ollama pull smollm2:135m` verified the local
+model. After disconnecting the Docker bridge, /proc/net/dev listed only
+loopback. Repeating the pull skipped the download. Three synthetic
+`ask --provider ollama --model smollm2:135m --no-context` requests returned
+responses offline. The model gave an incorrect sum and failed an exact
+repetition instruction. This demonstrates disconnected execution only.
+Do not treat this fixture as a recommendation for engineering work.
+
+On Windows, Gemini CLI 0.74.1 returned code 41 in a disposable working
+directory before answering a synthetic question. Authentication remains
+unverified for Gemini CLI. No account stores were inspected.
+
+On Windows, Antigravity CLI 1.6.7 returned a successful login status and
+answered a synthetic no-context request with WCAI_OK in an empty directory.
+The installed CLI warned that disabling slash expansion overrides plan mode.
+It also rejected the unsandboxed rule. The final session-only deny rules
+use command, file, URL and MCP actions. The repeat request exited 0 without
+warnings. This checks argument compatibility and authenticated inference,
+not independent enforcement of every rule. Interactive chat and sharing
+remain covered by synthetic tests.
+
+Run `node --test --test-name-pattern=Ollama assistant.test.js` for synthetic
+inventory, refusal, duplicate detection, approval and inference checks.
+For manual acceptance use a disposable service with an empty model store.
+Approve a small tagged library model in a terminal and repeat the command
+to check duplicate suppression. Isolate both WCAI and Ollama from external
+networks, keeping only loopback. Verify the selected model can answer a
+synthetic question with `--no-context`. Keep the personal vault and native
+authentication directories outside the test environment.
+
+Run `node --test --test-name-pattern=recall assistant.test.js`.
+Verify current, named and all-project scopes, accent handling, source
+locations, ranking, legacy folders and filtered files. Reuse an issue
+label in two projects and confirm that links never cross the boundary.
+Check that context preview stays identical and no index is created.
+
+Run `node --test --test-name-pattern="document selection|document access|document changes" assistant.test.js`.
+Compare the final reviewed snapshot with synthetic Codex and Claude input.
+Change files and revoke references while the prompt is open. Verify
+removal, rejection of unattended sharing and both excerpt limits.
+
+Run `node --test --test-name-pattern="project index|index imports" assistant.test.js`.
+Use disposable vaults with duplicate snapshots, stale documents, blocked
+content and links. Confirm a failed rebuild preserves the prior database,
+the original search remains available and context output stays unchanged.
+
+### Retrieval evaluation
+
+From the source checkout, run `node experiments/retrieval.js --details`
+with built-in SQLite FTS5. The experiment creates a disposable project,
+uses the real CLI for lexical queries and removes the project afterwards.
+It uses no network, external model, existing profile or imported text.
+The experiment is outside the runtime package.
+
+The fixture has 12 English Markdown notes and 25 queries. Nineteen queries
+have one expected answer each. Three target a note reached through an
+overview. Six have no answer. The first two metrics count queries where
+the expected note appears first or within the first three results. The
+last column counts unanswered queries that returned any result.
+
+| Method | First | First three | False positives |
+| --- | --- | --- | --- |
+| SQLite FTS5 | 6/19 | 6/19 | 0/6 |
+| FTS5 plus direct links | 6/19 | 9/19 | 0/6 |
+| FTS5 with vector fallback | 13/19 | 14/19 | 5/6 |
+| Fallback plus direct links | 13/19 | 17/19 | 5/6 |
+| Same, requiring every query word in the vector vocabulary | 11/19 | 15/19 | 2/6 |
+
+The graph follows one outgoing wiki link hop from the initial results,
+keeps their order and appends unique in-project targets. The experiment
+uses only fixture note IDs. The vector fallback runs only on empty lexical
+results. It sums word co-occurrence counts learned from 20 short English
+sentences, normalizes each vector and retains cosine similarities of at
+least 0.5. The last variant disables fallback for incomplete vocabulary.
+
+For example, the fallback matched “recover database” to a note about
+restoring a database. It also suggested that same note for “database
+licensing”, which the project never discusses. The vocabulary check
+removed that false positive but still matched “database authentication”.
+Neither Portuguese query found the corresponding English note.
+
+Keep FTS5 as the default and leave automated context unchanged. Direct
+links are worth evaluating as explicitly requested navigation. They
+improved coverage on the three link cases without improving first place.
+The tiny handcrafted corpus and deliberately related training vocabulary
+cannot establish performance on real vaults or pretrained multilingual
+models. Before considering automatic vector retrieval, repeat on held-out
+multilingual queries, include ambiguous and absent answers, and verify
+scope, source revocation and filtering before any result is shared.
+
 ## 0.7.0 acceptance
 
 Run `node --test updates.test.js` with synthetic HTTP responses. Verify

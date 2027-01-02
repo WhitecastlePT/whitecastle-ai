@@ -16,8 +16,8 @@ export function validateLaunchers(data) {
     const {id,name,tool,adapter} = entry;
     if (typeof id !== 'string' || !/^[a-z][a-z0-9-]*$/.test(id) || ids.has(id) ||
         typeof name !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9 .-]*$/.test(name) ||
-        (tool !== undefined && (tool !== id || !['claude','codex','gemini','ollama'].includes(tool))) ||
-        (adapter !== undefined && (adapter !== tool || !['claude','codex'].includes(adapter)))) invalid();
+        (tool !== undefined && (tool !== id || !['claude','codex','gemini','antigravity','ollama'].includes(tool))) ||
+        (adapter !== undefined && (adapter !== id || (id==='openai-compatible' ? tool!==undefined : adapter!==tool)))) invalid();
     ids.add(id);
     Object.freeze(entry);
   }

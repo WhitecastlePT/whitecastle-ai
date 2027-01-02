@@ -58,6 +58,18 @@ resume against a matching directory.
 
 ## Architecture traceability matrix
 
+Version 0.8.0 implements the full-text portion of SQLite
+indexing in `project-index.js`. The [offline evaluation](DEVELOPMENT.md)
+compares direct links and co-occurrence embeddings. Semantic retrieval
+remains experimental and does not feed provider context.
+The daily brief and topic recall now support local review across projects.
+Recall groups evidence by project and cites decisions, tasks and sessions.
+It uses lexical matches and explicit shared labels inside each vault.
+Explicit Markdown and text excerpts now pass through a separate review
+and consent step for each invocation. Other document formats are outside
+the current implementation.
+The matrix reflects the 0.8.0 release.
+
 Version 0.7.0 adds approved checks for the latest stable WCAI release
 and for package updates to selected tools. Previews show potential impact
 and manual recovery guidance. The CLI supports verified archives for global
@@ -71,11 +83,11 @@ and a context engine. Its solid boxes describe available operations. For
 example, agents and skills are templates interpreted by an assistant.
 Omission from a diagram does not retire a goal.
 
-The matrix describes **version 0.7.0**. **Implemented** means
+The matrix describes **0.8.0**. **Implemented** means
 the stated operation exists, **Partial** means only part of the goal works
 and **Planned** means there is no executable implementation of that goal.
 These are capability assessments, independent of release acceptance.
-The 27 goals comprise 10 implemented, 9 partial and 8 planned components.
+The 27 goals comprise 12 implemented, 10 partial and 5 planned components.
 These counts describe capabilities of different sizes. They do not measure
 the fraction of engineering work completed.
 
@@ -84,7 +96,7 @@ Version numbers are planning targets. A1 to A4 refer to deferred checks
 under the 0.5.0 release history. Unscheduled goals remain in scope without
 a target release.
 
-| Component or goal | Evidence in 0.7.0 | Maturity | Debt or missing capability | Target or follow-up |
+| Component or goal | Evidence in 0.8.0 | Maturity | Debt or missing capability | Target or follow-up |
 | --- | --- | --- | --- | --- |
 | CLI, core and dashboard | `cli.js` routes both binaries, `workspace.js` renders status details | Implemented | JSON inspection covers providers only | Extend as consumers require |
 | Global identity and configuration | `setup.js` validates preferences, `cli.js` locks and saves the local profile | Implemented | Only language and integrations are portable | 1.0.0 cross-device acceptance |
@@ -95,13 +107,13 @@ a target release.
 | Optional Obsidian integration | `workspace.js` dispatches a vault or note URI | Implemented | Handler success cannot verify the window or focus | Deferred checks A1 and A2 |
 | Provider-independent continuity | `workspace.js` saves and resumes reviewed summaries. `context.js` considers the latest | Partial | Explicit save required, no transcript transfer, handoff may be filtered | 0.9.0 orchestration, 1.0.0 cross-provider recovery |
 | Retrieval and context | `context.js` ranks by source and word overlap with a UTF-8 budget, preview and explanation | Implemented | Limited provenance, byte count cannot predict model token use | 0.8.0 provenance and token budgets |
-| SQLite index and semantic memory | Local line search and lexical ranking only | Planned | Rebuildable full-text index, cross-snapshot deduplication and semantic retrieval. Embeddings and graphs remain options | 0.8.0 indexing and semantic retrieval evaluation |
-| Document references and attachments | No reference store or per-request attachment manager | Planned | Handle changed or revoked sources, size limits, removal and consent | 0.8.0 references and per-request attachments |
+| SQLite index and semantic memory | `project-index.js` rebuilds FTS5 with snapshot deduplication. `recall.js` groups direct and linked evidence | Partial | Semantic retrieval remains experimental | Evaluate on broader multilingual data |
+| Document references and attachments | `documents.js` verifies selected passages, freshness and revocation before approved use | Implemented | Markdown and text only. Token budget is an estimate | Preserve scope and consent |
 | Modular agents and reusable skills | `catalog.json` and `vault-core.js` render five roles, five procedures and a manual | Partial | External assistants interpret files. Catalog IDs confer no execution rights | 0.9.0 workflow integration |
-| Provider manager and remote access | `providers.js` and `execution.js` launch native Codex and Claude Code chat and ask | Partial | Gemini discovery only, OpenAI-compatible preference only. Chat transport varies | 0.8.0 additional adapters |
-| Local inference | Ollama discovery and local model preference in `providers.js` | Planned | No Ollama or local model execution adapter | 0.8.0 model setup and offline inference |
+| Provider manager and remote access | Native Codex, Claude, Gemini and Antigravity adapters plus compatible Chat Completions | Partial | Google sign-in depends on product and account. API compatibility limited to text | Extend live acceptance |
+| Local inference | `ollama.js` supports installed GGUF models, approved downloads, ask and chat | Implemented | Requires a trusted local service and compatible model | Maintain offline acceptance |
 | Privacy and permissions | `projects.js`, `redaction.js`, `context.js` and `providers.js` guard paths, screen records and request consent | Partial | Heuristic filters, visible arguments on some transports, action policy limited to providers | 0.9.0 scoped automation |
-| Diagnostics and quotas | `diagnostics.js` checks launchers and `versions.js` checks approved versions, `cli.js` checks vaults | Partial | Sign-in, services and usage unchecked by the CLI | 0.8.0 quotas |
+| Diagnostics and quotas | Launcher, vault and approved version checks plus native Antigravity usage | Partial | Other account quotas unknown | Only use supported interfaces |
 | Assisted dependencies | `install.js` previews profile recipes, requests approval and rechecks detection | Implemented | Existing tools are skipped. Sources vary | Deferred check A3 |
 | Migration from assistants and vaults | `migrate.js` discovers text, previews plans and stages isolated snapshots | Partial | No automatic conversion of proprietary stores, cross-batch conflict resolution or managed rollback | Unscheduled migration improvements |
 | Workflow engine | No workflow planner | Planned | Validate ordered steps and required grants before execution | 0.9.0 ordered execution |

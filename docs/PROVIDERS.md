@@ -1,5 +1,11 @@
 # Provider execution
 
+The local conversation launched by `wcai` treats ordinary input as local
+queries. Type `/chat` to finish that loop and enter the standard native
+chat review. Select one project with `/use ID` to launch at its source root.
+Use V to inspect the proposed context, Y to share it once, W to continue
+without context or N to cancel. Enter the actual question in native chat.
+
 Run `wcai providers` for the registry, `wcai provider detect` for file
 presence and `wcai provider status` for the saved preference. Neither
 detection nor switching authenticates or starts a provider. Sign in
@@ -9,8 +15,97 @@ through the provider's own CLI before using WCAI.
 | --- | --- | --- |
 | codex | codex with optional initial prompt | codex exec - |
 | claude | claude with optional initial prompt | claude --print |
-| gemini, ollama | CLI discovery only | Planned |
-| openai-compatible, local | Preference only | Planned |
+| ollama | Local chat over loopback HTTP | Local chat API with one user turn |
+| gemini | gemini with optional --prompt-interactive | gemini --prompt with fixed suffix and user text on stdin |
+| antigravity | agy with optional --prompt-interactive | agy with stream-json input and output |
+| openai-compatible | In-memory API chat | Single Chat Completions request |
+| local | Preference only | Planned |
+
+### Google Antigravity CLI
+
+Google [retired consumer Google sign-in for Gemini CLI](https://developers.google.com/gemini-code-assist/docs/deprecations/code-assist-individuals).
+Use the [official CLI installation guide](https://antigravity.google/docs/getting-started/?tab=cli)
+for the separate Antigravity CLI. WCAI discovers `agy` on PATH and also
+checks `%LOCALAPPDATA%\agy\bin\agy.exe` on Windows. The desktop editor
+alone is insufficient. Use a Linux-native installation in WSL.
+
+Run `wcai antigravity login` in a terminal and sign in with Google.
+`wcai antigravity status` runs `agy login --status`. Use
+`wcai antigravity usage` to see the CLI's own quota report. These explicit
+actions inherit the terminal and never attach WCAI background. Ordinary
+provider discovery remains passive.
+
+Version 1.6.7 help was checked on Windows. Start with
+`wcai ask --provider antigravity --no-context "Reply only WCAI_OK"`.
+The [headless protocol](https://antigravity.google/docs/cli/headless/)
+receives one user event on stdin with slash expansion disabled. CLI 1.6.7
+ignores plan mode with that flag. WCAI supplies session-only
+[deny rules](https://antigravity.google/docs/permissions/?tab=cli) for
+files, commands, URLs and MCP.
+WCAI accepts one successful result within 8 MiB of event output.
+Native stderr remains visible. For `wcai chat --provider antigravity`,
+approve a reviewed initial prompt or choose W to open a bare terminal.
+Use `wcai switch antigravity` only to make the selection persistent.
+
+### Gemini and OpenAI-compatible endpoints
+
+Gemini CLI 0.74.1 help was checked locally. Sign in through Gemini first.
+Use `wcai ask --provider gemini --no-context "Hello"` for a single request.
+For interactive use, `wcai chat --provider gemini` retains native approvals.
+The fixed prompt suffix asks Gemini to answer the preceding stdin request.
+
+For a compatible service set WCAI_COMPAT_BASE_URL to its trusted base,
+including the API prefix. WCAI appends /chat/completions. Use HTTPS
+or HTTP on 127.0.0.1. Set WCAI_COMPAT_MODEL or supply `--model NAME`.
+For authentication supply WCAI_COMPAT_API_KEY through the environment.
+Never put credentials in the URL or in shell history. The following
+PowerShell example assumes a compatible local server and no API key.
+
+```powershell
+$env:WCAI_COMPAT_BASE_URL = 'http://127.0.0.1:11434/v1'
+$env:WCAI_COMPAT_MODEL = 'installed-model-name'
+wcai ask --provider openai-compatible --no-context "Hello"
+```
+
+Replace the example model name. Compatible endpoints accept non-streaming
+text messages only and share the Ollama chat limits below. No automatic
+model discovery, retry, tool execution or redirection is supported.
+Use `wcai switch gemini` or `wcai switch openai-compatible` to persist a
+preference. API configuration remains external to the profile.
+
+### Local Ollama
+
+`wcai ollama pull model:tag` requests a missing lowercase library tag
+from the local service. WCAI checks the inventory before and after the
+approval prompt. Only an interactive yes starts a transfer. The service
+can contact the registry and consume several GB. The client waits up to
+30 minutes. Interruption may leave the service downloading. Check the
+inventory before retrying. WCAI never replaces an existing tag on purpose.
+After a successful response WCAI checks for a supported local model.
+Selection and provider preferences remain separate.
+
+### Quotas
+
+WCAI does not infer account quotas from model lists, token estimates or
+failed requests. Antigravity offers an explicit native usage command.
+Check other providers directly.
+WCAI never reads native authentication stores to obtain usage.
+
+### Local requests
+
+Start a trusted Ollama service on 127.0.0.1 port 11434. Run `wcai ollama list`
+to query supported installed GGUF models. Use `wcai ollama use NAME` with
+the exact name including the tag. This saves only the model selection.
+`wcai switch ollama` sets the provider preference separately. For a single
+invocation use `wcai ask --provider ollama --model NAME --no-context "Hello"`
+or `wcai chat --provider ollama --model NAME`. Use a terminal outside CI
+for chat. Exit with an empty line or `/exit`. No model is downloaded.
+
+The inventory timeout is five seconds and each non-streaming response
+has a three-minute timeout and a 4 MiB limit. Chat accepts up to 30 turns,
+16,000 characters per input and 128 KiB of message text before a request.
+The CLI discovery field reports executable presence independently of
+service availability. Ollama uses the `loopback` transport for both modes.
 
 For 0.6.0, local help was verified on Windows 11 on 2027-01-01 with
 Codex CLI 0.180.0 and Claude Code 2.1.358. Recheck
@@ -42,6 +137,42 @@ to preserve exact whitespace. WCAI does not forward arbitrary native flags.
 To use the previous task, save a reviewed summary with
 `wcai session save`, switch providers and check `wcai context preview`.
 WCAI has no access to private conversation history.
+
+## Selected documents in 0.8.0
+
+Inside a registered project, use paths relative to its source root, even
+from a subdirectory. Save a reference for reuse or attach a file to one
+invocation. Select up to four distinct files before the question.
+
+```sh
+wcai reference add design docs/design.md
+wcai reference list
+wcai context preview --ref design --attach notes.txt "authentication"
+wcai context explain --ref design "authentication"
+wcai ask --ref design --attach notes.txt "Review authentication"
+wcai chat --provider claude --ref design --topic "authentication"
+wcai reference remove design
+```
+
+The question ranks passages for ask. The optional chat topic ranks
+passages without sending a separate question. A missing topic or zero
+matches selects the first passage and the review labels that fallback.
+Use `context preview` with the same terms to inspect locally without
+starting a provider. The invocation itself always builds a fresh snapshot.
+
+Review the printed destination, filenames, line ranges, limits and complete
+background. **R 2** removes the second selection from this call, renumbers
+the remaining items and displays a fresh preview. Repeat as needed.
+**Y** approves the last preview once. **W** launches without any WCAI
+background. **N** or Enter cancels. Removal cannot revoke data already sent
+or prevent a native agent reading files through its own workspace access.
+File paths appear in the local review. Document records sent to the
+provider contain a number, line range and passage. The passage itself
+can include paths or other private information.
+
+Document requests reject CI, redirected streams, `--share-context` and
+`--no-context`. Ordinary requests retain the behavior below. Read the
+transport table before selecting sensitive material for interactive chat.
 
 ## Approval and I/O
 
@@ -98,7 +229,6 @@ drive-relative entries. PATHEXT controls filename discovery. An unsupported
 script can be detected while a later native launcher remains available.
 Windows execution accepts .exe and .com files and known adjacent npm entry
 points for Codex, Claude, Gemini CLI and npm. It never evaluates shim scripts.
-Gemini CLI supports discovery and approved version checks only.
 On WSL use Linux-native tools inside the distribution. GUI-only installs
 may be missed. Empty WindowsApps Python aliases are ignored.
 
@@ -122,15 +252,15 @@ Each command writes one JSON object. No paths or credentials are included.
 | providers[].id | Provider ID string |
 | providers[].name | Display name string |
 | providers[].discovery | `unchecked`, `unsupported`, `missing`, `unsupported-launcher` or `available` |
-| providers[].ask | `stdin` or null for unsupported requests |
-| providers[].chat | Shared background transport `argument`, `stdin` or null for unsupported chat |
+| providers[].ask | `stdin`, `http`, `loopback` or null for unsupported requests |
+| providers[].chat | Shared background transport `argument`, `stdin`, `http`, `loopback` or null for unsupported chat |
 
 ### Internal request contract
 
 `request(mode, args, profile, context, options)` returns a promise. It
 resolves with provider, mode, status, exitCode, transport, inputBytes and
 contextBytes. Status is completed, failed, cancelled, denied or timeout.
-Transport is terminal, argument, stdin or none. Counts measure UTF-8 bytes
+Transport is terminal, argument, stdin, http, loopback or none. Counts measure UTF-8 bytes
 of the initial payload and the included context. They exclude later terminal
 input, native output and service traffic. Invalid requests, unavailable
 launchers and startup errors throw. The CLI passes native output through.

@@ -1,4 +1,4 @@
-# Architecture · 0.7.0
+# Architecture · 0.8.0
 
 The [vision and traceability matrix](VISION.md) maps the original
 architecture to current modules, technical debt and planned milestones.
@@ -9,6 +9,21 @@ tool update checks bypass private state. Only the profile variant reads
 the saved selection. There is no daemon, hosted WCAI service or background index.
 [The repository diagram](https://github.com/WhitecastlePT/whitecastle-ai/blob/main/architecture.png) uses solid teal for implemented features
 and dashed gold for planned work.
+
+## Project indexing in 0.8.0
+
+The CLI resolves the current registered vault and legacy folders before
+loading the optional index module. A rebuild creates a private temporary
+database, commits the FTS5 documents and provenance rows, closes the file
+and replaces the previous index under a per-project writer lock.
+Search enumerates eligible vault paths and rechecks matching documents.
+The context builder remains independent of the database.
+
+The `recall` route reuses the indexer's Markdown eligibility checks without
+opening SQLite. It reads a bounded snapshot of each selected vault, ranks
+direct matches, then looks for shared wiki labels in that same snapshot.
+Only the best ten project reports are retained. The CLI prints results
+locally without changing the active project, brief or provider context.
 
 ## Maintenance in 0.7.0
 
@@ -37,6 +52,38 @@ and clears it after successful verification. Codex recovery is manual.
 
 ## Implemented boundaries
 
+The Antigravity adapter invokes the native agy executable. For one-shot
+requests it writes a single user event to stdin, bounds the event stream
+and prints only the successful response. Interactive chat uses the native
+terminal. Account actions are separate from discovery and model requests.
+
+Gemini uses the native CLI adapter. Ollama and OpenAI-compatible endpoints
+share the bounded HTTP transport and in-memory dialogue in `chat-api.js`.
+Only the latter reads the dedicated API configuration. Neither adapter
+chooses a fallback provider.
+
+The Ollama adapter in `ollama.js` uses Node HTTP directly. The provider
+layer retains launch and context authorization, including attachment
+review. Model selection stays in the machine profile. No CLI process,
+automatic download, background service startup or fallback is involved.
+
+On interactive repeat launches, `conversation.js` routes fixed Portuguese
+and English question patterns to brief and recall. Other text is a local
+keyword search. This loop has no model or persistent transcript. Project
+selection lasts only for this process. Explicit dashboard and redirected
+invocations retain their single-screen behavior.
+
+The explicit `brief` route passes registered vault sources to
+`workspace.js`. It reads local Markdown independently of the index and
+provider context. The dashboard advertises the command without processing
+other projects' notes.
+
+Only the explicit `--git` option enables the local Git adapter in
+`workspace.js`. It reduces NUL-delimited porcelain records to counts
+and checks HEAD and the nearest version tag for briefs and session drafts.
+Git history and approved Markdown remain separate. Drafts are never saved automatically.
+The report remains independent of provider context and the SQLite index.
+
 | Module | Responsibility |
 | --- | --- |
 | start.cmd and start.sh | Check the local Node.js runtime and start the source CLI without npm |
@@ -47,6 +94,9 @@ and clears it after successful verification. Codex recovery is manual.
 | vault-core.js, vault.js and catalog.json | Shared vault operations, staged registration and recovery, legacy entry point and reviewed templates |
 | workspace.js | Dashboard, session commands and desktop URI dispatch |
 | context.js | Compose, rank, filter and explain a bounded context snapshot |
+| documents.js | Pin project references, validate selected sources, rank passages and verify freshness after approval |
+| project-index.js | Explicit project index rebuild, FTS5 search, source verification and Markdown excerpt export |
+| recall.js | Local topic matching, within-project label associations and ranked project reports |
 | redaction.js | Shared sensitive names and credential checks, plus control character screening for provider context |
 | launchers.json and launchers.js | Packaged provider and npm entry metadata with validation |
 | providers.js | Passive inspection, JSON and text presentation, adapter requests and authorization by action and resource |
@@ -76,8 +126,10 @@ writes compare validated values under the lock and skip unchanged data.
    same builder for preview, explanation and execution.
 4. A terminal user sees a summary and can inspect the complete in-memory
    snapshot, share it once, proceed without it or cancel. An explicit option
-   approves one invocation. Without approval, unattended calls pass only
-   the user request. No prompt files are written to the project.
+   approves one ordinary invocation. Explicit documents always require
+   terminal review. Removing a selection rebuilds the displayed snapshot.
+   After approval the launcher rechecks selected documents and references
+   before using the reviewed text. No prompt files are written to the project.
 5. The native process owns authentication, access policies and model calls.
    WCAI propagates its status. A reviewed summary enters Markdown only when
    explicitly saved, independently of any provider session identifier.
@@ -119,7 +171,7 @@ observes only the launcher result.
 ## Planned interfaces
 
 Further provider adapters will reuse the preparation and launch boundary.
-Rebuildable indexing, workflow execution, orchestration, MCP, plugins,
+Semantic retrieval, workflow execution, orchestration, MCP, plugins,
 editor extensions, migration rollback and upgrades through other package managers remain planned.
 Each needs scoped permissions, denial tests and an offline path.
 

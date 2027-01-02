@@ -9,9 +9,10 @@ import {checkToolUpdates} from './tool-updates.js';
 import {upgrade} from './upgrade.js';
 import {preferences} from './preferences.js';
 import {isDeepStrictEqual} from 'node:util';
-import {providerCommand, execute} from './providers.js';
+import {providerCommand, execute, antigravityAccount} from './providers.js';
 import {buildContext} from './context.js';
-import {dashboard, sessionCommand, vaultCommand} from './workspace.js';
+import {referenceCommand,documentOption,selectDocuments} from './documents.js';
+import {brief, dashboard, sessionCommand, vaultCommand} from './workspace.js';
 import {install, previewProfile} from './install.js';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -34,6 +35,7 @@ if(argv[0]==='--no-color' || (['dashboard','providers','provider','doctor','vaul
 const [requested, ...args]=argv;
 const {version,engines}=JSON.parse(fs.readFileSync(path.join(packageDir,'package.json'),'utf8'));
 const help=`Whitecastle AI ${version}
+wcai                                     Open the dashboard and local conversation
 wcai setup | configure                   Choose preferences (supports --non-interactive)
   --profile minimal|developer|researcher|full|custom
   --name NAME --language TAG --integrations ID,ID|none
@@ -41,10 +43,18 @@ wcai providers | provider list           List provider IDs
 wcai provider detect | status            Check CLI presence or preference
   --json                                 Inspect list, detect or status as JSON
 wcai provider use <id>                   Save a local preference
-wcai switch codex|claude                 Set the preferred provider
+wcai switch ID                           Set the preferred provider
+wcai antigravity login|status|usage      Open native Google CLI account actions
+wcai ollama list | use NAME              List or select installed local models
+wcai ollama pull model:tag               Approve a missing local model download
+  --model NAME                           Choose an Ollama or compatible API model
 wcai chat [--provider ID]                Start a native interactive session
 wcai ask [--provider ID] [--] question   Send one question
   --share-context | --no-context         Approve once or omit local context
+  --ref ID | --attach FILE               Review selected passages before sharing
+  --topic "terms"                        Rank passages for chat
+wcai reference add ID FILE               Pin a project Markdown or text file
+wcai reference list | remove ID          Inspect or revoke a saved reference
 wcai context [preview|explain] [query]   Preview background or explain ranking
 wcai dashboard [--no-color] [--ascii]    Show local project and provider status
 wcai install [missing|tool] [--dry-run]  Plan or approve installation
@@ -62,10 +72,13 @@ wcai setup "Name"                        Set your local display name
 wcai language <en|pt-PT|...>             Set the assistant response language
 wcai init [short-name]                   Register this folder and create a vault
 wcai projects | status | doctor          Inspect local state
+wcai brief [project] [--git]             Review handoffs, tasks and Git status
+wcai recall [--all|--project ID] topic   Find related decisions, tasks and sessions
 wcai doctor --versions [tool]            Check profile or tool versions
   --min X.Y.Z                            Compare a named tool to your minimum
 wcai session "summary"                   Save a handoff
 wcai session save "summary"              Save a reviewed handoff
+wcai session draft --git                 Preview a local handoff for review
 wcai session list | show [filename]      Inspect project handoffs
 wcai session resume [short-name]         Read the latest session
 wcai resume [short-name]                 Read the latest session
@@ -74,6 +87,9 @@ wcai vault path|status|open [id]         Inspect or open a project vault
 wcai memory add "text"                   Save a project note
 wcai memory global "text"                Save a personal note
 wcai memory search "text" [--all]        Search local notes
+wcai index rebuild [--imports]           Rebuild this project's SQLite index
+wcai index search [--imports] "terms"    Find current project passages
+wcai index export [--imports] "terms"    Print matching passages as Markdown
 wcai agents | skills | stack             Inspect catalogs or detect technologies
 wcai migrate [--help]                    Discover and review local AI workspaces
 wcai legacy plan demo                    Preview vault files`;
@@ -143,6 +159,8 @@ async function main(){
      if(!isDeepStrictEqual(original,value))save(profile,value);
    });
  }
+ if(command==='antigravity')return antigravityAccount(args);
+ if(command==='ollama')return (await import('./ollama.js')).ollamaCommand(args,person,persist);
  if(command==='provider'||command==='providers')return providerCommand(args,person,persist);
  if(command==='switch')return providerCommand(['use',...args],person,persist);
  if(command==='doctor'&&args[0]==='--versions')
@@ -165,7 +183,7 @@ async function main(){
  const projects=json(registry,[]);
  const personal=path.join(state,'Knowledge');
  const vault=id=>path.join(vaults,valid(id));
- const current=projects.filter(p=>inside(p.root,cwd)||inside(vault(p.id),cwd)).sort((a,b)=>b.root.length-a.root.length)[0];
+ let current=projects.filter(p=>inside(p.root,cwd)||inside(vault(p.id),cwd)).sort((a,b)=>b.root.length-a.root.length)[0];
  function pick(id){
    const p=id?projects.find(x=>x.id===id):current;
    if(!p)fail('Unknown project. Run wcai projects or wcai init in a project folder.');
@@ -174,6 +192,21 @@ async function main(){
  }
  const folder=(root,name,old)=>path.join(root,safe(path.join(root,old))?old:name);
  const sessions=p=>folder(vault(p.id),'Sessions','Sessoes');
+ async function findTopic(args){
+   const {recall}=await import('./recall.js');
+   return recall(args,{projects,pick,scope:p=>{
+     const root=vault(p.id);
+     if(!safe(root)?.isDirectory())fail('Missing vault.');
+     return {root,files:notes(folder(root,'Notes','Notas')),history:notes(sessions(p))};
+   }});
+ }
+ if(command==='recall')return findTopic(args);
+ if(command==='index'){
+   const project=pick(),root=vault(project.id);
+   const {projectIndex}=await import('./project-index.js');
+   return projectIndex(args,{state,id:project.id,root,notes,
+     folders:[root,folder(root,'Notes','Notas'),sessions(project)]});
+ }
  if(command==='migrate')return migrate(args,{home,state,vaults,inside,safe,pick,vault,language:person.language});
  if(command==='language'){
    if(args.length!==1)fail('Expected one language tag.');
@@ -182,6 +215,17 @@ async function main(){
    return console.log('Response language for new vaults: '+language);
  }
  const last=p=>notes(sessions(p))[0];
+ function showBrief(args){
+   const git=args.includes('--git');
+   const ids=args.filter(arg=>arg!=='--git');
+   if(ids.length>1 || args.length!==ids.length+Number(git))fail('Use wcai brief [project] [--git]');
+   const selected=ids.length?[pick(valid(ids[0]))]:projects;
+   return brief(selected,p=>{
+     const root=vault(pick(p.id).id);
+     return {latest:last(p),files:notes(folder(root,'Notes','Notas'))};
+   },{git});
+ }
+ if(command==='brief')return showBrief(args);
  function workspace(forDashboard=false){
    const project=forDashboard?current:current&&pick();
    const root=project&&vault(project.id);
@@ -190,17 +234,38 @@ async function main(){
    return {version,person,project,root,ready,stack:dir=>stack(dir,projects),safe,read,catalog:json(path.join(packageDir,'catalog.json')),
      latest:history[0],sessionCount:history.length,memory:ready?notes(folder(root,'Notes','Notas')):[]};
  }
+ const documentScope=()=>({project:pick(),state,registry});
  if(command==='dashboard'||command==='setup'){
    if(command==='dashboard'&&args.some(arg=>arg!=='--ascii'))fail('Use wcai dashboard [--no-color] [--ascii]');
-   return dashboard({...workspace(true),globalCount:notes(personal).length,ascii:args.includes('--ascii')});
+   dashboard({...workspace(true),globalCount:notes(personal).length,ascii:args.includes('--ascii')});
+   if(requested || command==='setup' || !process.stderr.isTTY)return;
+   const {conversation}=await import('./conversation.js');
+   const start=await conversation({projects,current,person,pick,showBrief,findTopic});
+   if(!start)return;
+   if(start.project){
+     const p=pick(start.project.id);
+     if(!path.isAbsolute(p.root)||!safe(p.root)?.isDirectory())fail('Project source unavailable.');
+     process.chdir(p.root);
+     current=p;
+   }else if(current)fail('Select a project before starting chat from this directory.');
+   return execute('chat',[],person,snapshot);
+ }
+ if(command==='reference')return referenceCommand(args,documentScope());
+ function snapshot(query,items=[]){
+   const documents=items.length?selectDocuments(documentScope(),items,query):[];
+   return buildContext(workspace(),query,documents);
  }
  if(command==='context'){
    const [action='preview',...query]=args;
    if(!['preview','explain'].includes(action))fail('Use wcai context preview | explain [query]');
-   return console.log(buildContext(workspace(),query.join(' '))[action]);
+   const items=[];
+   while(documentOption(query,0,items))query.splice(0,2);
+   const result=snapshot(query.join(' '),items);
+   if(action==='preview'&&items.length)console.error(result.labels.join('\n'));
+   return console.log(result[action]);
  }
  if(command==='chat'||command==='ask'){
-   return execute(command,args,person,query=>buildContext(workspace(),query));
+   return execute(command,args,person,snapshot);
  }
  if(command==='init'){
    const id=valid(args[0]??path.basename(cwd).toLowerCase());
@@ -271,8 +336,8 @@ async function main(){
      return;
    }
  }
- const choices=['setup','configure','providers','provider','switch','chat','ask','context','dashboard',
-   'install','update','preferences','language','init','projects','status','doctor','session','resume','vault','memory','agents',
+ const choices=['setup','configure','providers','provider','switch','chat','ask','context','dashboard','brief','recall',
+   'install','update','preferences','language','init','projects','status','doctor','session','resume','vault','memory','index','reference','agents',
    'skills','stack','migrate','legacy','help'];
  const guess=choices.sort((a,b)=>distance(command,a)-distance(command,b))[0];
  fail('Unknown command or arguments. '+(distance(command,guess)<=3?'Try wcai '+guess+' or ':'Try ')+'wcai --help.');
