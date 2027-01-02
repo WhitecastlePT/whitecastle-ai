@@ -695,17 +695,31 @@ test('Ollama inventory and chat stay on loopback with explicit model and context
     "import http from 'node:http'; import {EventEmitter} from 'node:events'; import fs from 'node:fs';",
     "import {Readable} from 'node:stream'; import assert from 'node:assert/strict';",
     "http.request=(url,options,respond)=>{",
-    "assert.match(url,/^http:\\/\\/127\\.0\\.0\\.1:11434\\/api\\/(tags|chat)$/);",
+    "assert.match(url,/^http:\\/\\/127\\.0\\.0\\.1:11434\\/api\\/(tags|chat|pull)$/);",
     "const req=new EventEmitter(); req.end=body=>{",
     "const local={name:'demo:1',size:256,details:{format:'gguf'}};",
     "if(body) fs.appendFileSync(process.env.LOG,body+'\\n');",
-    "const result=body?{done:true,message:{content:'answer'}}:{models:[local,{...local,name:'other',remote_host:'remote'}]};",
+    "const list=[local,{...local,name:'other',remote_host:'remote'}];",
+    "if(fs.existsSync(process.env.LOG+'.model'))list.push({...local,name:'new:1'});",
+    "const pull=url.endsWith('/pull');if(pull)fs.writeFileSync(process.env.LOG+'.model',body);",
+    "const result=pull?{status:'success'}:body?{done:true,message:{content:'answer'}}:{models:list};",
     "const res=Readable.from([Buffer.from(JSON.stringify(result))]); res.statusCode=Number(process.env.STATUS||200);",
     "respond(res);req.emit('close');};return req;};"
   ].join('\n'));
   env.NODE_OPTIONS='--import='+pathToFileURL(mock).href;
   env.LOG=log;
   assert.equal(run('ollama','list'),'demo:1');
+  assert.match(run('ollama','pull','demo:1'),/Already installed/);
+  for(const name of ['demo','demo:cloud','../bad:1','registry/demo:1'])
+    invoke(['ollama','pull',name],{code:1});
+  const pull=['ollama','pull','new:1'];
+  invoke(pull,{code:1,input:'y\n'});
+  invoke(pull,{code:1,tty:true,input:'n\n'});
+  assert.ok(!fs.existsSync(log));
+  assert.match(invoke(pull,{tty:true,input:'y\n'}).stdout,/Verified local model/);
+  assert.deepEqual(JSON.parse(fs.readFileSync(log,'utf8')),{model:'new:1',stream:false});
+  assert.match(run(...pull),/Already installed/);
+  fs.unlinkSync(log);
   run('ollama','use','demo:1');
   run('switch','ollama');
   invoke(['ask','--model','other','hidden'],{code:1});

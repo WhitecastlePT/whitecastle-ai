@@ -14,6 +14,10 @@ wcai chat --provider openai-compatible
 
 ### Local Ollama in 0.8.0 development
 
+Use `wcai ollama pull smollm2:135m` to request a missing model.
+Review the registry transfer and disk impact before approving.
+Existing tags are skipped. Selection stays unchanged.
+
 Replace NAME with a model listed by the first command.
 
 ```sh

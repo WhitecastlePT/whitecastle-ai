@@ -1,5 +1,8 @@
 # Whitecastle AI
 
+For missing Ollama models, run `wcai ollama pull model:tag` in a terminal.
+Use an explicit library model and tag. Review the download before approving.
+
 The development branch also supports Gemini CLI and OpenAI-compatible
 Chat Completions services. See [provider configuration](docs/PROVIDERS.md)
 before sending a request. Selecting a provider does not authenticate it.

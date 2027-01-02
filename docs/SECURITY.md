@@ -17,6 +17,12 @@ service can log or forward requests. Verify isolation separately before
 processing sensitive material. Chat resends its in-memory history and
 approved background each turn. No tools or workspace access are granted.
 
+An approved `ollama pull` asks the local service to contact its model
+registry. The model name and tag leave the machine. Only use trusted
+models and check disk capacity first. WCAI sends no prompts, credentials
+or vault text with the download. It cannot revoke a transfer already
+accepted by the service. Inventory verification is not a provenance check.
+
 The local prompt searches all registered vaults outside a project or
 after `/all`. Check the prompt scope before displaying private notes.
 Git requires confirmation. Only `/chat` enters provider consent. It exits

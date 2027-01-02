@@ -2,6 +2,9 @@
 
 ## 0.8.0 · Unreleased
 
+- Add interactive Ollama library downloads with explicit tags, duplicate
+  checks and verification against the local model inventory.
+
 - Add Gemini CLI and OpenAI-compatible Chat Completions adapters for
   reviewed chat and single requests. Keep API credentials outside profiles.
 

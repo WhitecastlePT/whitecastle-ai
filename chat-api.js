@@ -19,7 +19,7 @@ export function compatibleConfig(override){
   }};
 }
 
-export function jsonRequest(url,data,signal,key){
+export function jsonRequest(url,data,signal,key,timeout=data?180000:5000){
   return new Promise((resolve,reject)=>{
     const fail=()=>reject(Error(key || url.endsWith('/completions')?'Compatible API request failed. Check the service, model and credentials.':'Local Ollama request failed. Check the service and installed model.'));
     const client=url.startsWith('https:')?https:http;
@@ -40,7 +40,7 @@ export function jsonRequest(url,data,signal,key){
         catch{fail();}
       });
     });
-    const timer=setTimeout(()=>req.destroy(Error('timeout')),data?180000:5000);
+    const timer=setTimeout(()=>req.destroy(Error('timeout')),timeout);
     req.once('close',()=>clearTimeout(timer));
     req.once('error',fail);
     req.end(data?JSON.stringify(data):undefined);

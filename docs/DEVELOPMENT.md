@@ -86,6 +86,15 @@ See [memory](MEMORY.md) for selection rules and legacy storage.
 
 ## 0.8.0 development checks
 
+Run `node --test --test-name-pattern=Ollama assistant.test.js` for synthetic
+inventory, refusal, duplicate detection, approval and inference checks.
+For manual acceptance use a disposable service with an empty model store.
+Approve a small tagged library model in a terminal and repeat the command
+to check duplicate suppression. Isolate both WCAI and Ollama from external
+networks, keeping only loopback. Verify the selected model can answer a
+synthetic question with `--no-context`. Keep the personal vault and native
+authentication directories outside the test environment.
+
 Run `node --test --test-name-pattern=recall assistant.test.js`.
 Verify current, named and all-project scopes, accent handling, source
 locations, ranking, legacy folders and filtered files. Reuse an issue

@@ -45,6 +45,7 @@ wcai provider detect | status            Check CLI presence or preference
 wcai provider use <id>                   Save a local preference
 wcai switch ID                           Set the preferred provider
 wcai ollama list | use NAME              List or select installed local models
+wcai ollama pull model:tag               Approve a missing local model download
   --model NAME                           Choose an Ollama or compatible API model
 wcai chat [--provider ID]                Start a native interactive session
 wcai ask [--provider ID] [--] question   Send one question

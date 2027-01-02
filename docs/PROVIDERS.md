@@ -47,6 +47,24 @@ preference. API configuration remains external to the profile.
 
 ### Local Ollama
 
+`wcai ollama pull model:tag` requests a missing lowercase library tag
+from the local service. WCAI checks the inventory before and after the
+approval prompt. Only an interactive yes starts a transfer. The service
+can contact the registry and consume several GB. The client waits up to
+30 minutes. Interruption may leave the service downloading. Check the
+inventory before retrying. WCAI never replaces an existing tag on purpose.
+After a successful response WCAI checks for a supported local model.
+Selection and provider preferences remain separate.
+
+### Quotas
+
+WCAI does not infer account quotas from model lists, token estimates or
+failed requests. No supported remaining-account-quota query has been
+verified for these adapters. Check usage with the provider directly.
+WCAI never reads native authentication stores to obtain usage.
+
+### Local requests
+
 Start a trusted Ollama service on 127.0.0.1 port 11434. Run `wcai ollama list`
 to query supported installed GGUF models. Use `wcai ollama use NAME` with
 the exact name including the tag. This saves only the model selection.
