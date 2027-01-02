@@ -84,6 +84,13 @@ line interactively with `node cli.js session save` and verify it with
 a summary never save a WCAI session. Saving grants no permission to share.
 See [memory](MEMORY.md) for selection rules and legacy storage.
 
+## 0.9.0 workflow checks
+
+Run `node --test --test-name-pattern="ordered workflows" assistant.test.js`.
+Verify current-project scope, preview without note output, invalid plans,
+redirection, refusal at the second prompt, EOF, ordered results and a Git
+failure before a later step. The fixture uses no real provider or Git tool.
+
 ## 0.8.0 checks
 
 ### Isolated acceptance on 2027-01-02

@@ -1,5 +1,12 @@
 # Security and privacy
 
+Workflow previews display the project ID, ordered steps and any search topic.
+Keep sensitive terms out of shell history. Runs require an interactive
+terminal outside CI. Refusal or EOF during approval prevents all execution.
+Approval lasts one invocation. Only built-in project-local steps are valid.
+No note, imported plan, shell expression or model response defines actions.
+The Git step has the same repository trust assumptions as `brief --git`.
+
 Antigravity CLI uses its own Google sign-in and native permissions.
 Only run it in trusted directories. Session deny rules and disabled slash expansion
 limit one-shot requests but do not isolate the working tree. Interactive

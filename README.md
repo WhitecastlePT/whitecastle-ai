@@ -1,5 +1,11 @@
 # Whitecastle AI
 
+The 0.9.0 development branch adds ordered, local workflows. From a registered
+project run `wcai workflow preview brief recall --topic "exports"`.
+Replace `preview` with `run` in a terminal to approve each step once.
+The [stable 0.8.0 release](https://github.com/WhitecastlePT/whitecastle-ai/releases/tag/v0.8.0)
+does not include workflows.
+
 Google Antigravity CLI is available as `antigravity` in 0.8.0.
 Install the official `agy` executable, then run `wcai antigravity login`
 and `wcai antigravity status`. Try `wcai chat --provider antigravity`.

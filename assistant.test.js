@@ -54,6 +54,39 @@ function fixture(t, prefix = 'wcai São João ') {
   return {run,invoke,env,home,project,vault,bin,provider,mock};
 }
 
+test('ordered workflows require all grants and remain project-local',t=>{
+  const {run,invoke,home}=fixture(t);
+  run('init','demo');
+  run('memory','add','Decision: export as CSV');
+  run('session','checkpoint');
+  const other=path.join(home,'other');
+  fs.mkdirSync(other);
+  invoke(['init','other'],{cwd:other});
+  invoke(['memory','add','Decision: export as JSON'],{cwd:other});
+  const plan=['recall','brief','--topic','export'];
+  const preview=run('workflow','preview',...plan);
+  assert.match(preview,/Project: demo[\s\S]*1\. recall[\s\S]*2\. brief/);
+  assert.doesNotMatch(preview,/CSV|checkpoint|Running/);
+  const args=['workflow','run',...plan];
+  invoke(args,{code:1,input:'y\ny\n'});
+  invoke(args,{cwd:home,code:1,tty:true,input:'y\ny\n'});
+  for(const input of ['n\n','y\nn\n','y\n','\n']){
+    const denied=invoke(args,{code:1,tty:true,input});
+    assert.equal(denied.stdout.trim(),preview);
+    assert.match(denied.stderr,/No steps ran/);
+  }
+  const result=invoke(args,{tty:true,input:'y\ny\n'}).stdout;
+  assert.match(result,/Running recall[\s\S]*CSV[\s\S]*Running brief[\s\S]*checkpoint/);
+  assert.doesNotMatch(result,/JSON/);
+  for(const invalid of [['brief','brief'],['brief','ask'],['recall'],['git','--topic','x'],
+    ['brief','__proto__'],['recall','--topic','--all'],['recall','--topic','!']]){
+    assert.equal(invoke(['workflow','run',...invalid],{tty:true,input:'y\ny\n',code:1}).stdout,'');
+  }
+  const stopped=invoke(['workflow','run','git','brief'],{tty:true,input:'y\ny\n',code:1});
+  assert.match(stopped.stderr,/Workflow stopped/);
+  assert.doesNotMatch(stopped.stdout,/checkpoint|Running brief/);
+});
+
 test('recall groups direct matches and one-hop evidence without crossing vault boundaries', t => {
   const {home,vault,invoke,run}=fixture(t);
   run('init','demo');

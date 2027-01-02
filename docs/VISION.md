@@ -68,7 +68,9 @@ It uses lexical matches and explicit shared labels inside each vault.
 Explicit Markdown and text excerpts now pass through a separate review
 and consent step for each invocation. Other document formats are outside
 the current implementation.
-The matrix reflects the 0.8.0 release.
+The matrix reflects the 0.8.0 release. The 0.9.0 development branch now
+implements ordered, permission-gated local steps in `workflow.js`. Agent
+coordination, plugin loading and MCP permissions remain planned.
 
 Version 0.7.0 adds approved checks for the latest stable WCAI release
 and for package updates to selected tools. Previews show potential impact

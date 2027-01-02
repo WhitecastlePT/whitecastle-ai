@@ -1,6 +1,6 @@
 {
   "name": "whitecastle-ai",
-  "version": "0.8.0",
+  "version": "0.9.0-dev.0",
   "private": true,
   "repository": {
     "type": "git",
@@ -33,6 +33,7 @@
     "conversation.js",
     "redaction.js",
     "workspace.js",
+    "workflow.js",
     "install.js",
     "diagnostics.js",
     "versions.js",

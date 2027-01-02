@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.0 · Unreleased
+
+- Preview and run ordered project-local brief, Git status and topic recall
+  steps. Validate the entire plan and require separate grants before execution.
+
 ## 0.8.0 · 2027-01-02
 
 - Integrate Google Antigravity CLI as a separate provider. Support native

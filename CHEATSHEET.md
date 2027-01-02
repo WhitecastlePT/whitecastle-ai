@@ -1,5 +1,18 @@
 # wcai cheat sheet
 
+### Local workflows in 0.9.0 development
+
+Inside a registered project, choose any order of brief, git and recall.
+Use each at most once. Include a topic only for recall.
+
+```sh
+wcai workflow preview brief git recall --topic "export format"
+wcai workflow run brief git recall --topic "export format"
+```
+
+Git requires a trusted repository root. Omit git for a vault-only review.
+Press Enter to decline. All permissions are required before the first step.
+
 ### Google Antigravity CLI
 
 ```sh

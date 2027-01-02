@@ -8,7 +8,7 @@
 | 0.6.0 | Set up a new computer and install only the tools selected for it | Released |
 | 0.7.0 | Update WCAI and supported tools, recover from failure and reuse preferences on a second computer | Released |
 | 0.8.0 | Retrieve relevant sources and use a local model or another provider | Released |
-| 0.9.0 | Run a workflow with scoped permissions and inspect each action | Planned |
+| 0.9.0 | Run a workflow with scoped permissions and inspect each action | In development |
 | 1.0.0 | Reproduce and recover the environment across supported platforms | Planned |
 
 Future versions are planning targets without delivery dates. The
@@ -151,8 +151,8 @@ Manual acceptance with real installations and separate machines
 
 ## 0.9.0 · Automation under user control
 
-- [ ] Validate an ordered workflow and its required permissions. Deny an
-  unapproved step before execution and keep an offline path.
+- [x] Validate an ordered local workflow and require every grant before
+  execution. Support brief, git and recall without a model or network.
 - [ ] Coordinate agents using explicit handoffs. Demonstrate cancellation
   and show which agent performed each action.
 - [ ] Add scoped MCP access and plugin loading with manifest compatibility

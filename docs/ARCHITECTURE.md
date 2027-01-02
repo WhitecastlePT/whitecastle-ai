@@ -1,4 +1,13 @@
-# Architecture · 0.8.0
+# Architecture · 0.9.0 development
+
+## Ordered local workflows
+
+`workflow.js` validates the complete sequence, including the recall topic,
+before asking for one grant per step. The CLI resolves the current project
+once and passes its ID to brief and recall. Git status uses its registered
+source root. Each action runs in the requested order after all grants.
+Git failure or a thrown error stops later actions. Brief and recall retain
+their normal handling of missing and filtered notes. No provider is needed.
 
 The [vision and traceability matrix](VISION.md) maps the original
 architecture to current modules, technical debt and planned milestones.
