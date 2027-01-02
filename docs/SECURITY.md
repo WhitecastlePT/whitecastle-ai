@@ -1,6 +1,17 @@
 # Security and privacy
 
-Workflow previews display the project ID, ordered steps and any search topic.
+The agent workflow accepts a non-sensitive task of up to 4,000 characters
+on the command line. Shell history may retain it. Review each exact message
+array before sending to a trusted local Ollama service. Only the original
+task and one optional handoff accompany role instructions. No tools, project
+notes, Git access or imports are attached. Model text is untrusted and may
+repeat earlier input. Removing a handoff excludes it from the next request.
+It cannot recall data already sent. Screening rejects blocked or oversized
+responses (over 16 KiB). It cannot guarantee that private data is absent.
+Declining stops the current and later steps. Ctrl+C aborts the client
+request, but the local service may continue processing.
+
+Non-agent workflow previews display the project ID, ordered steps and any search topic.
 Keep sensitive terms out of shell history. Runs require an interactive
 terminal outside CI. Refusal or EOF during approval prevents all execution.
 Approval lasts one invocation. Only built-in project-local steps are valid.

@@ -1,5 +1,11 @@
 # Whitecastle AI
 
+On the 0.9.0 development branch, try
+`wcai workflow preview architect reviewer --task "Compare CSV and JSON"`
+inside a registered project. Choose an installed model with `wcai ollama use NAME`
+and replace `preview` with `run` for a local review. Each role receives
+only the reviewed messages. No automatic access to project files is granted.
+
 The 0.9.0 development branch adds ordered, local workflows. From a registered
 project run `wcai workflow preview brief recall --topic "exports"`.
 Replace `preview` with `run` in a terminal to approve each step once.

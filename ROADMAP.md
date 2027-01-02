@@ -153,8 +153,8 @@ Manual acceptance with real installations and separate machines
 
 - [x] Validate an ordered local workflow and require every grant before
   execution. Support brief, git and recall without a model or network.
-- [ ] Coordinate agents using explicit handoffs. Demonstrate cancellation
-  and show which agent performed each action.
+- [x] Coordinate catalog roles through sequential local Ollama requests.
+  Review each transfer, identify each actor and test cancellation.
 - [ ] Add scoped MCP access and plugin loading with manifest compatibility
   checks. Test denied access for each capability and extract shared core
   services as consumers appear.

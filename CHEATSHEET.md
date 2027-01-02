@@ -1,5 +1,19 @@
 # wcai cheat sheet
 
+### Local agent handoffs in 0.9.0 development
+
+```sh
+wcai agents
+wcai ollama list
+wcai workflow preview architect reviewer tester --task "Review a CSV export"
+wcai workflow run architect reviewer tester --task "Review a CSV export"
+```
+
+Select an installed model first with `wcai ollama use NAME`. Review the
+displayed messages. Y sends once, W removes the preceding answer and
+displays the revised messages, and N or Enter stops the workflow.
+Use Ctrl+C to interrupt an active request.
+
 ### Local workflows in 0.9.0 development
 
 Inside a registered project, choose any order of brief, git and recall.

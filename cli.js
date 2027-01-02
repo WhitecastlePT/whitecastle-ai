@@ -75,6 +75,7 @@ wcai projects | status | doctor          Inspect local state
 wcai brief [project] [--git]             Review handoffs, tasks and Git status
 wcai workflow preview|run steps          Order local brief, git and recall steps
   --topic "terms"                        Required after steps when using recall
+  --task "request"                       Use agent roles instead of local steps
 wcai recall [--all|--project ID] topic   Find related decisions, tasks and sessions
 wcai doctor --versions [tool]            Check profile or tool versions
   --min X.Y.Z                            Compare a named tool to your minimum
@@ -230,7 +231,8 @@ async function main(){
  if(command==='brief')return showBrief(args);
  if(command==='workflow'){
    const {workflow}=await import('./workflow.js');
-   return workflow(args,{project:pick(),showBrief,findTopic});
+   return workflow(args,{project:pick(),showBrief,findTopic,person,
+     agents:json(path.join(packageDir,'catalog.json')).agents});
  }
  function workspace(forDashboard=false){
    const project=forDashboard?current:current&&pick();

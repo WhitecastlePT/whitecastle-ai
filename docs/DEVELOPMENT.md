@@ -86,6 +86,18 @@ See [memory](MEMORY.md) for selection rules and legacy storage.
 
 ## 0.9.0 workflow checks
 
+Run `node --test --test-name-pattern="agent workflow" assistant.test.js`.
+The synthetic Ollama fixture compares actual messages with previews and
+checks refusal before the first or second role, handoff removal, unsafe
+output, project note isolation and preservation of the preferred provider.
+An injected SIGINT during a model request must stop the client with exit
+code 130 and prevent later requests.
+
+On Windows, a real local architect and reviewer completed an export-format
+comparison. The reviewer cited two excerpts from the approved architect
+answer and identified missing evidence. It did not honor a one-sentence
+limit. This check covers transfer and attribution, not response quality.
+
 Run `node --test --test-name-pattern="ordered workflows" assistant.test.js`.
 Verify current-project scope, preview without note output, invalid plans,
 redirection, refusal at the second prompt, EOF, ordered results and a Git

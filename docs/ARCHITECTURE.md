@@ -2,6 +2,15 @@
 
 ## Ordered local workflows
 
+Agent workflows use the same entry point with a separate `--task` grammar.
+Only distinct roles from the packaged catalog are accepted. Each role runs
+as an independent request to the selected Ollama model. The preferred
+chat provider is unchanged. The system message specifies the role and
+response language. The user message contains the task and optionally
+the preceding role's answer as untrusted JSON data. Earlier turns are
+never automatically replayed. Each transfer needs separate approval.
+The terminal shows the acting role and result. No transcript is saved.
+
 `workflow.js` validates the complete sequence, including the recall topic,
 before asking for one grant per step. The CLI resolves the current project
 once and passes its ID to brief and recall. Git status uses its registered

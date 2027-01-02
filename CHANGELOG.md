@@ -2,6 +2,9 @@
 
 ## 0.9.0 · Unreleased
 
+- Coordinate catalog roles through separate Ollama turns. Preview each
+  transfer, remove the preceding response or cancel before sending.
+
 - Preview and run ordered project-local brief, Git status and topic recall
   steps. Validate the entire plan and require separate grants before execution.
 
