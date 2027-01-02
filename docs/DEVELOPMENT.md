@@ -86,7 +86,7 @@ See [memory](MEMORY.md) for selection rules and legacy storage.
 
 ## 1.0.0 manual recovery rehearsal
 
-Run `node --test --test-name-pattern="manual recovery moves" assistant.test.js`.
+Run `node --test recovery.test.js`.
 Two disposable homes exercise the [transfer procedure](INSTALL.md) with
 legacy source folders, current destination folders and synthetic Claude
 and Codex executables. The test copies selected files exclusively, edits

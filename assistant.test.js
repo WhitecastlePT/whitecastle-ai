@@ -9,51 +9,12 @@ import { pathToFileURL } from 'node:url';
 import { recipe, sourceRecipe, sourceEvidence } from './install.js';
 import { nodeCompatibility, parseVersion, toolCompatibility } from './versions.js';
 import { windowsObsidianUri } from './workspace.js';
-import { testEnv } from './fixtures.js';
+import { fixture, testEnv } from './fixtures.js';
 import { launchers, validateLaunchers } from './launchers.js';
 import { providerCommand } from './providers.js';
 
 const cli = path.resolve('cli.js');
 const windows = process.platform === 'win32';
-function fixture(t, prefix = 'wcai São João ') {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
-  t.after(() => fs.rmSync(home, {recursive:true, force:true}));
-  const project = path.join(home, 'app á');
-  const vault = path.join(home, 'WhitecastleWorkspaces', 'demo');
-  const bin = path.join(home, 'mock bin');
-  for (const dir of [project,bin]) fs.mkdirSync(dir);
-  const env = testEnv(home,bin);
-  function invoke(args, {cwd=project, code=0, input, tty=false} = {}) {
-    const argv = tty ? ['--import', pathToFileURL(path.join(home,'tty.mjs')).href, cli] : [cli];
-    const r = spawnSync(process.execPath, [...argv,...args], {
-      env:tty ? {...env,CI:''} : env, cwd, encoding:'utf8', input, timeout:10000
-    });
-    assert.equal(r.status, code, r.error?.message || r.stderr || r.stdout);
-    return r;
-  }
-  // Exercise consent with isolated streams, including Windows CI without a console.
-  fs.writeFileSync(path.join(home,'tty.mjs'),
-    'for (const stream of [process.stdin, process.stdout, process.stderr]) stream.isTTY = true;');
-  function mock(id, body) {
-    const entry = {codex:'@openai/codex/bin/codex.js',claude:'@anthropic-ai/claude-code/cli.js',gemini:'@google/gemini-cli/bundle/gemini.js',
-      npm:'npm/bin/npm-cli.js'}[id];
-    const dest = windows ? path.join(bin, 'node_modules',entry) : path.join(bin,id);
-    fs.mkdirSync(path.dirname(dest), {recursive:true});
-    if (windows) fs.writeFileSync(path.join(bin,id+'.cmd'), '@exit /b 44');
-    fs.writeFileSync(dest, '#!' + process.execPath + '\n' + body, {mode:0o700});
-  }
-  const provider = id => mock(id, [
-    'const args = process.argv.slice(2);',
-    'const input = !process.stdin.isTTY ? require("fs").readFileSync(0,"utf8") : null;',
-    'console.log(JSON.stringify({id:"'+id+'",args,input,cwd:process.cwd()}));',
-    'console.error("\\x1b[32mprovider diagnostic\\x1b[0m");',
-    'process.exitCode = Number(process.env.MOCK_EXIT || 0);'
-  ].join('\n'));
-  const run = (...args) => invoke(args).stdout.trim();
-  run('setup','--non-interactive','--name','Demo User','--language','pt-PT');
-  return {run,invoke,env,home,project,vault,bin,provider,mock};
-}
-
 test('plugin API 1 validates local manifests and requires every capability before access',t=>{
   const {home,project,invoke,run}=fixture(t);
   run('init','demo');
@@ -1351,70 +1312,6 @@ test('source checks use the installation catalog and recognize package-specific 
   const brew = JSON.stringify({formulae:[{name:'ollama',versions:{stable:'1.0'}}]});
   assert.match(sourceEvidence('ollama','brew',brew),/formula found/);
   assert.equal(sourceEvidence('ollama','brew','{"formulae":[]}'),undefined);
-});
-
-test('manual recovery moves reviewed legacy Markdown across profiles and providers without overwriting',t=>{
-  const source=fixture(t),target=fixture(t);
-  source.provider('claude');
-  source.run('configure','--integrations','git,claude');
-  source.run('init','demo');
-  source.run('switch','claude');
-  assert.equal(JSON.parse(source.run('ask','review')).id,'claude');
-  for(const name of ['Notas','Sessoes'])fs.mkdirSync(path.join(source.vault,name));
-  source.run('memory','global','SourcePersonalMarker');
-  source.run('memory','add','Decision: preserve export order');
-  source.run('session','save','Reviewed café export handoff');
-  const backup=path.join(source.home,'backup');
-  fs.mkdirSync(backup);
-  source.run('preferences','export',path.join(backup,'portable.json'),'language,integrations');
-  const selected=[];
-  for(const [old,current] of [['Notas','Notes'],['Sessoes','Sessions']]){
-    const files=fs.readdirSync(path.join(source.vault,old)).filter(name=>name.endsWith('.md'));
-    assert.equal(files.length,1);
-    const relative=path.join(current,files[0]);
-    fs.mkdirSync(path.join(backup,current));
-    fs.copyFileSync(path.join(source.vault,old,files[0]),path.join(backup,relative),fs.constants.COPYFILE_EXCL);
-    selected.push(relative);
-  }
-  const received=path.join(target.home,'received');
-  fs.cpSync(backup,received,{recursive:true,force:false,errorOnExist:true});
-  target.run('configure','--language','en');
-  target.run('memory','global','TargetPersonalMarker');
-  target.invoke(['preferences','import',path.join(received,'portable.json')],{tty:true,input:'yes\n'});
-  const profile=JSON.parse(fs.readFileSync(path.join(target.home,'.whitecastle-ai','profile.json')));
-  assert.equal(profile.language,'pt-PT');
-  assert.deepEqual(profile.integrations,['git','claude']);
-  assert.notEqual(profile.provider,'claude');
-  target.run('init','demo');
-  const registry=target.run('projects');
-  assert.ok(registry.includes(target.project) && !registry.includes(source.project));
-  const restore=relative=>{
-    const file=path.join(target.vault,relative);
-    fs.mkdirSync(path.dirname(file),{recursive:true});
-    fs.copyFileSync(path.join(received,relative),file,fs.constants.COPYFILE_EXCL);
-    assert.deepEqual(fs.readFileSync(file),fs.readFileSync(path.join(backup,relative)));
-  };
-  restore(selected[0]);
-  // Resume a partial transfer. Keep both versions of a conflicting file.
-  const note=path.join(target.vault,selected[0]);
-  fs.appendFileSync(note,'Local revision\n');
-  assert.throws(()=>restore(selected[0]),{code:'EEXIST'});
-  assert.match(fs.readFileSync(note,'utf8'),/Local revision/);
-  assert.doesNotMatch(fs.readFileSync(path.join(received,selected[0]),'utf8'),/Local revision/);
-  restore(selected[1]);
-  assert.match(target.run('memory','search','export'),/preserve export order/);
-  assert.match(target.run('session','resume'),/Reviewed café export handoff/);
-  const personal=target.run('memory','search','PersonalMarker');
-  assert.match(personal,/TargetPersonalMarker/);
-  assert.doesNotMatch(personal,/SourcePersonalMarker/);
-  target.provider('codex');
-  target.run('switch','codex');
-  const preview=target.run('context','preview','export');
-  assert.match(preview,/Reviewed café export handoff/);
-  assert.doesNotMatch(preview,/PersonalMarker/);
-  const request=JSON.parse(target.run('ask','--share-context','export'));
-  assert.equal(request.id,'codex');
-  assert.equal(request.input,preview+'\nUser request:\nexport');
 });
 
 test('portable preferences transfer only selected data and resolve the destination plan locally', t => {
