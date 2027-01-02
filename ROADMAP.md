@@ -142,7 +142,10 @@ Manual acceptance with real installations and separate machines
 - [x] Support installed local GGUF models through Ollama inventory, ask and chat.
 - [x] Add adapters for Gemini and OpenAI-compatible Chat Completions endpoints.
 - [x] Add an approved model download with duplicate detection and verification.
-- [ ] Demonstrate a real model download and network-disconnected inference.
+- [x] Demonstrate a real model download and network-disconnected inference.
+  See the [isolated acceptance evidence](docs/DEVELOPMENT.md).
+- [ ] Validate an authenticated Gemini request. CLI 0.74.1 returned code 41
+  before inference because no authentication method was selected.
 - [x] Review quota support. Leave account usage unknown without a verified
   interface and keep login stores private.
 

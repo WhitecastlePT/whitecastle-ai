@@ -86,6 +86,22 @@ See [memory](MEMORY.md) for selection rules and legacy storage.
 
 ## 0.8.0 development checks
 
+### Isolated acceptance on 2027-01-02
+
+At commit `5a6caa3`, a disposable Linux container ran Ollama 0.40.26
+and Node 22.24.0 with the WCAI distribution files. The initial inventory
+was empty. An approved `wcai ollama pull smollm2:135m` verified the local
+model. After disconnecting the Docker bridge, /proc/net/dev listed only
+loopback. Repeating the pull skipped the download. Three synthetic
+`ask --provider ollama --model smollm2:135m --no-context` requests returned
+responses offline. The model gave an incorrect sum and failed an exact
+repetition instruction. This demonstrates disconnected execution only.
+Do not treat this fixture as a recommendation for engineering work.
+
+On Windows, Gemini CLI 0.74.1 returned code 41 in a disposable working
+directory before answering a synthetic question. Authentication remains
+pending. No account stores were inspected.
+
 Run `node --test --test-name-pattern=Ollama assistant.test.js` for synthetic
 inventory, refusal, duplicate detection, approval and inference checks.
 For manual acceptance use a disposable service with an empty model store.
