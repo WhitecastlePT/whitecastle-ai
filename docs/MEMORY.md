@@ -15,8 +15,16 @@ The first ten matching lines per project include source locations and
 up to 240 characters each. Links, files over 64 KiB and files flagged by
 privacy checks are skipped. Treat excerpts as untrusted text. Patterns
 can also match examples. The report excludes global notes, imports,
-repository files and Git status. It never launches a provider or adds
+repository text and, by default, Git status. It never launches a provider or adds
 the report to automatic context.
+
+Use `wcai brief demo --git` for one trusted repository or `wcai brief --git`
+for all registered projects. Counts cover each repository from its root.
+A file can have both staged and unstaged edits. Conflicts count separately.
+Renames count as deletion and addition. Ignored files and submodules are
+excluded. Clean refers only to these checks, with no remote comparison.
+Linked worktrees and projects below a repository root are unsupported.
+Unavailable means the check could not establish status. See [security](SECURITY.md).
 
 | Location under the OS home | Purpose |
 | --- | --- |

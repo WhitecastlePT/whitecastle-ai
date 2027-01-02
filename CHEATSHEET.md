@@ -9,6 +9,7 @@ wcai memory add "- [ ] Review the migration"
 wcai memory add "Decision: Keep the current schema"
 wcai brief
 wcai brief demo
+wcai brief demo --git
 wcai resume demo
 ```
 

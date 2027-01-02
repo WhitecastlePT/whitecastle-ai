@@ -5,6 +5,7 @@ import path from 'node:path';
 import os from 'node:os';
 import {spawnSync} from 'node:child_process';
 import {testEnv} from './fixtures.js';
+import {gitSummary} from './workspace.js';
 const base=fs.mkdtempSync(path.join(os.tmpdir(),'whitecastle á '));
 const a=path.join(base,'one'), b=path.join(base,'two'), sub=path.join(a,'src');
 fs.mkdirSync(sub,{recursive:true});fs.mkdirSync(b);
@@ -50,6 +51,31 @@ test('persistent memory',async t=>{
    assert.doesNotMatch(result,/outdated|completed|hidden|global task/);
    assert.doesNotMatch(run(a,'brief','beta'),/alfa|CSV/);
    assert.doesNotMatch(run(a,'dashboard'),/check CSV|choose JSON/);
+ });
+ await t.test('Git brief is explicit and scoped',()=>{
+   assert.doesNotMatch(run(base,'brief'),/Git:/);
+   assert.match(run(base,'brief','--git','beta'),/Git: no repository at project root/);
+   const metadata=path.join(b,'.git');
+   fs.mkdirSync(metadata);
+   assert.match(run(base,'brief','beta','--git'),/Git: unavailable/);
+   const command=[path.join(base,'bin','git')];
+   const simulate=(stdout,status=0)=>gitSummary(b,command,(file,args,options)=>{
+     assert.equal(file,command[0]);
+     assert.equal(options.cwd,b);
+     assert.equal(options.shell,false);
+     assert.equal(options.env.GIT_OPTIONAL_LOCKS,'0');
+     assert.equal(options.env.GIT_ALLOW_PROTOCOL,'');
+     assert.ok(args.includes('core.fsmonitor=false'));
+     if(args.includes('config'))return {status:0,stdout:'filter.demo.process\0'};
+     for(const flag of ['status','--porcelain=v1','-z','--ignore-submodules=all','filter.demo.process=','filter.demo.clean='])
+       assert.ok(args.includes(flag));
+     return {status,stdout};
+   });
+   assert.equal(simulate(''),'Git: clean');
+   assert.equal(simulate('MM private\0 D another\0?? new\nname\0UU conflict\0'),'Git: staged 1 | unstaged 2 | untracked 1 | conflicts 1');
+   assert.equal(simulate('partial'),'Git: unavailable');
+   assert.equal(simulate('private',128),'Git: unavailable');
+   fs.rmdirSync(metadata);
  });
  await t.test('nested project',()=>{run(sub,'init','child');assert.match(run(sub),/child/);assert.doesNotMatch(run(sub,'resume'),/validate CSV/)});
 });

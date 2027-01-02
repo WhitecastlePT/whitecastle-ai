@@ -3,6 +3,7 @@
 On the development branch, run `wcai brief` from any directory to review
 registered projects locally. Use `wcai brief demo` to limit the report
 to one project and `wcai resume demo` to read its latest handoff.
+Add `--git` for local change counts in trusted repositories.
 See [memory](docs/MEMORY.md) for selection rules.
 
 The latest stable release is [0.7.0](https://github.com/WhitecastlePT/whitecastle-ai/releases/tag/v0.7.0).

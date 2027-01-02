@@ -2,6 +2,9 @@
 
 ## 0.8.0 · Unreleased
 
+- Add `wcai brief [project] --git` for local staged, unstaged, untracked
+  and conflicted file counts without exposing filenames.
+
 - Review latest handoffs, unchecked tasks and recent decision notes
   locally across registered projects with `wcai brief [project]`.
 

@@ -51,6 +51,10 @@ The explicit `brief` route passes registered vault sources to
 provider context. The dashboard advertises the command without processing
 other projects' notes.
 
+Only the explicit `--git` option enables the local Git adapter in
+`workspace.js`. It reduces NUL-delimited porcelain records to counts.
+The report remains independent of provider context and the SQLite index.
+
 | Module | Responsibility |
 | --- | --- |
 | start.cmd and start.sh | Check the local Node.js runtime and start the source CLI without npm |

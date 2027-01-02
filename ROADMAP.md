@@ -122,6 +122,7 @@ Manual acceptance with real installations and separate machines
 ## 0.8.0 · Knowledge and local models
 
 - [x] Offer an explicit local daily brief across registered project vaults.
+- [x] Include optional read-only Git change counts in the daily brief.
 
 - [x] Rebuild a project-scoped SQLite full-text index from Markdown. Preserve
   stable source IDs, provenance, filtering and cross-snapshot deduplication.

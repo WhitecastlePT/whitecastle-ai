@@ -1,5 +1,14 @@
 # Security and privacy
 
+Use `brief --git` only with trusted repositories and a trusted Git on PATH.
+The command runs local Git configuration and status queries with explicit
+repository paths, optional locks disabled, no shell and no fetch. It clears
+inherited Git overrides and disables filesystem monitors and discovered
+clean/process filters. Files using transformations such as Git LFS may
+therefore appear modified. This is not a sandbox for hostile Git metadata.
+Each query has a five-second timeout and a 1 MiB output limit. Raw Git output,
+paths and errors are excluded from the report. Plain `brief` never runs Git.
+
 The optional 0.8.0 project index stores a plaintext copy of eligible
 Markdown under private state. Treat the cache and any exported excerpts
 as sensitive. File and credential screening is heuristic. Rebuilding

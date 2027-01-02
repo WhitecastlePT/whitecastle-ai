@@ -67,7 +67,7 @@ wcai setup "Name"                        Set your local display name
 wcai language <en|pt-PT|...>             Set the assistant response language
 wcai init [short-name]                   Register this folder and create a vault
 wcai projects | status | doctor          Inspect local state
-wcai brief [project]                     Review local handoffs and open tasks
+wcai brief [project] [--git]             Review handoffs, tasks and Git status
 wcai doctor --versions [tool]            Check profile or tool versions
   --min X.Y.Z                            Compare a named tool to your minimum
 wcai session "summary"                   Save a handoff
@@ -198,12 +198,14 @@ async function main(){
  }
  const last=p=>notes(sessions(p))[0];
  if(command==='brief'){
-   if(args.length>1)fail('Use wcai brief [project]');
-   const selected=args.length?[pick(valid(args[0]))]:projects;
+   const git=args.includes('--git');
+   const ids=args.filter(arg=>arg!=='--git');
+   if(ids.length>1 || args.length!==ids.length+Number(git))fail('Use wcai brief [project] [--git]');
+   const selected=ids.length?[pick(valid(ids[0]))]:projects;
    return brief(selected,p=>{
      const root=vault(pick(p.id).id);
      return {latest:last(p),files:notes(folder(root,'Notes','Notas'))};
-   });
+   },{git});
  }
  function workspace(forDashboard=false){
    const project=forDashboard?current:current&&pick();

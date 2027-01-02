@@ -1,4 +1,6 @@
 import path from 'node:path';
+import {spawnSync} from 'node:child_process';
+import {inside} from './projects.js';
 import {safe,read} from './storage.js';
 import {blockedContext,sensitiveName} from './redaction.js';
 import { styleText } from 'node:util';
@@ -65,20 +67,66 @@ export function dashboard({version, person, project, ready, catalog, stack, late
   row('CLI only','Gemini: ' + status('gemini') + sep + 'Ollama: ' + status('ollama'));
   row('Missing',missing.join(', ') || 'No missing dependencies',missing.length ? 'yellow' : 'green');
   row('Checks','Runtime and login unchecked','dim');
-  row('Brief','wcai brief [project]');
+  row('Brief','wcai brief [project] [--git]');
 }
 
-export function brief(projects,sources,now=new Date()) {
+export function gitSummary(root,command,runGit=spawnSync) {
+  const unavailable='Git: unavailable';
+  try {
+    if(!local(root) || !safe(root)?.isDirectory())return unavailable;
+    const metadata=path.join(root,'.git');
+    const entry=safe(metadata);
+    if(!entry)return 'Git: no repository at project root';
+    if(!entry.isDirectory())return 'Git: separate metadata unsupported';
+    if(!command || inside(root,command[0]))return unavailable;
+    const env=Object.fromEntries(Object.entries(process.env).filter(([key])=>!/^GIT_/i.test(key)));
+    Object.assign(env,{GIT_OPTIONAL_LOCKS:'0',GIT_TERMINAL_PROMPT:'0',GIT_ALLOW_PROTOCOL:'',GIT_NO_LAZY_FETCH:'1'});
+    const base=['--no-pager','--git-dir',metadata,'--work-tree',root,'-c','core.fsmonitor=false'];
+    const invoke=args=>runGit(command[0],[...base,...args],{
+      cwd:root,env,windowsHide:true,shell:false,timeout:5000,maxBuffer:1024*1024,
+      encoding:'utf8',stdio:['ignore','pipe','ignore']
+    });
+    // Attribute filters can start external programs even during a status check.
+    const filters=invoke(['config','--null','--name-only','--get-regexp','^filter[.].*[.](clean|process)$']);
+    if(filters.error || ![0,1].includes(filters.status))return unavailable;
+    const drivers=new Set(filters.stdout.split('\0').filter(Boolean).map(key=>key.slice(0,key.lastIndexOf('.'))));
+    if(drivers.size>64)return unavailable;
+    for(const driver of drivers){
+      if(!/^filter\.[a-z0-9_.-]+$/i.test(driver))return unavailable;
+      base.push('-c',driver+'.clean=','-c',driver+'.process=','-c',driver+'.required=false');
+    }
+    const result=invoke(['status','--porcelain=v1','-z','--no-renames','--untracked-files=all','--ignore-submodules=all']);
+    if(result.error || result.status!==0)return unavailable;
+    if(!result.stdout)return 'Git: clean';
+    if(!result.stdout.endsWith('\0'))return unavailable;
+    let staged=0,unstaged=0,untracked=0,conflicts=0;
+    for(const record of result.stdout.slice(0,-1).split('\0')){
+      const xy=record.slice(0,2);
+      if(record[2]!==' ' || record.length<4)return unavailable;
+      if(xy==='??')untracked++;
+      else if(['DD','AU','UD','UA','DU','AA','UU'].includes(xy))conflicts++;
+      else if(/^[ MADT]{2}$/.test(xy) && xy!=='  '){
+        if(xy[0]!==' ')staged++;
+        if(xy[1]!==' ')unstaged++;
+      }else return unavailable;
+    }
+    return 'Git: staged '+staged+' | unstaged '+unstaged+' | untracked '+untracked+' | conflicts '+conflicts;
+  } catch { return unavailable; }
+}
+
+export function brief(projects,sources,{git=false,now=new Date()}={}) {
   const since=new Date(now);
   since.setDate(since.getDate()-1);
   since.setHours(0,0,0,0);
   if(!projects.length)return console.log('No registered projects.');
   console.log('Local brief | Open tasks | Decisions edited since yesterday (local time)');
+  const command=git && executable('git');
   for(const project of projects){
     let data;
     try { data=sources(project); }
     catch { console.log('Project unavailable.'); continue; }
     console.log('\n'+project.id+' | wcai resume '+project.id);
+    if(git)console.log(gitSummary(project.root,command));
     let skipped=0;
     function inspect(file){
       try {
