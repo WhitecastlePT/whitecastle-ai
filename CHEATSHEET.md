@@ -5,15 +5,15 @@ Quick reference for Whitecastle AI 0.8.0 development · Linux and WSL2 (Bash) an
 ### Document excerpts in 0.8.0 development
 
 Paths are relative to the registered project root. Use your own existing
-Markdown or plain text files. Commands below assume a project README.
+Markdown or plain text files. The examples use the installation guide in this repository.
 
 ```sh
-wcai reference add guide README.md
+wcai reference add guide docs/INSTALL.md
 wcai reference list
 wcai context preview --ref guide "setup"
 wcai context explain --ref guide "setup"
 wcai ask --ref guide "How does setup work?"
-wcai chat --attach README.md --topic "setup"
+wcai chat --attach docs/INSTALL.md --topic "setup"
 wcai reference remove guide
 ```
 
