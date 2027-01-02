@@ -1,7 +1,7 @@
 # Security and privacy
 
 Antigravity CLI uses its own Google sign-in and native permissions.
-Only run it in trusted directories. Plan mode and disabled slash expansion
+Only run it in trusted directories. Session deny rules and disabled slash expansion
 limit one-shot requests but do not isolate the working tree. Interactive
 context can be visible in process arguments. Native login, status, usage
 and diagnostics may show private information. Never paste authorization

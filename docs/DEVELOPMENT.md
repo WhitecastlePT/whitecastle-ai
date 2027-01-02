@@ -100,7 +100,16 @@ Do not treat this fixture as a recommendation for engineering work.
 
 On Windows, Gemini CLI 0.74.1 returned code 41 in a disposable working
 directory before answering a synthetic question. Authentication remains
-pending. No account stores were inspected.
+unverified for Gemini CLI. No account stores were inspected.
+
+On Windows, Antigravity CLI 1.6.7 returned a successful login status and
+answered a synthetic no-context request with WCAI_OK in an empty directory.
+The installed CLI warned that disabling slash expansion overrides plan mode.
+It also rejected the unsandboxed rule. The final session-only deny rules
+use command, file, URL and MCP actions. The repeat request exited 0 without
+warnings. This checks argument compatibility and authenticated inference,
+not independent enforcement of every rule. Interactive chat and sharing
+remain covered by synthetic tests.
 
 Run `node --test --test-name-pattern=Ollama assistant.test.js` for synthetic
 inventory, refusal, duplicate detection, approval and inference checks.

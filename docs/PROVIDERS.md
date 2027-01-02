@@ -38,8 +38,11 @@ provider discovery remains passive.
 Version 1.6.7 help was checked on Windows. Start with
 `wcai ask --provider antigravity --no-context "Reply only WCAI_OK"`.
 The [headless protocol](https://antigravity.google/docs/cli/headless/)
-receives one user event on stdin with plan mode and slash command expansion
-disabled. WCAI accepts one successful result within 8 MiB of event output.
+receives one user event on stdin with slash expansion disabled. CLI 1.6.7
+ignores plan mode with that flag. WCAI supplies session-only
+[deny rules](https://antigravity.google/docs/permissions/?tab=cli) for
+files, commands, URLs and MCP.
+WCAI accepts one successful result within 8 MiB of event output.
 Native stderr remains visible. For `wcai chat --provider antigravity`,
 approve a reviewed initial prompt or choose W to open a bare terminal.
 Use `wcai switch antigravity` only to make the selection persistent.

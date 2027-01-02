@@ -145,7 +145,7 @@ Manual acceptance with real installations and separate machines
 - [x] Demonstrate a real model download and network-disconnected inference.
   See the [isolated acceptance evidence](docs/DEVELOPMENT.md).
 - [x] Add Google Antigravity CLI as a separate provider for personal accounts.
-- [ ] Validate a signed-in Antigravity request. Gemini CLI returned code 41
+- [x] Validate a signed-in Antigravity request. Gemini CLI returned code 41
   and consumer Google sign-in has been retired. Keep Gemini available
   for supported configurations.
 - [x] Review quota support. Leave account usage unknown without a verified

@@ -8,7 +8,10 @@ import {apiChat,compatibleConfig} from './chat-api.js';
 
 const adapters = {
   antigravity: {
-    askArgs:['--mode','plan','--disable-slash-commands','--input-format','stream-json','--output-format','stream-json'],
+    // agy 1.6.7 ignores --mode plan when slash expansion is disabled.
+    askArgs:['--disable-slash-commands','--settings',JSON.stringify({permissions:{deny:[
+      'read_file(*)','write_file(*)','command(*)','read_url(*)','execute_url(*)','mcp(*)'
+    ]}}),'--input-format','stream-json','--output-format','stream-json'],
     chat:'argument',chatArgs:['--prompt-interactive']
   },
   gemini: {askArgs:['--prompt','Respond to the user request above.'],chat:'argument',chatArgs:['--prompt-interactive']},

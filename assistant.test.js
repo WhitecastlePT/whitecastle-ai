@@ -658,7 +658,12 @@ test('Antigravity isolates native login, interactive chat and structured ask eve
   run('switch','codex');
   const query='/model\n--dangerously-skip-permissions';
   const result=JSON.parse(run('ask','--provider','antigravity','--no-context',query));
-  assert.deepEqual(result.args,['--mode','plan','--disable-slash-commands','--input-format','stream-json','--output-format','stream-json']);
+  const [disable,flag,settings,...formats]=result.args;
+  assert.equal(disable,'--disable-slash-commands');
+  assert.equal(flag,'--settings');
+  assert.deepEqual(JSON.parse(settings).permissions.deny,
+    ['read_file(*)','write_file(*)','command(*)','read_url(*)','execute_url(*)','mcp(*)']);
+  assert.deepEqual(formats,['--input-format','stream-json','--output-format','stream-json']);
   assert.deepEqual(result.request,{event:'user',message:{content:query}});
   assert.match(run('provider','status'),/Preferred provider: codex/);
   run('switch','antigravity');
