@@ -19,7 +19,7 @@ export function testEnv(home, bin = path.join(home, 'bin')) {
 
 const cli = path.resolve('cli.js');
 const windows = process.platform === 'win32';
-export function fixture(t, prefix = 'wcai São João ') {
+export function fixture(t, prefix = 'wcai São João ', {configured=true}={}) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
   t.after(() => fs.rmSync(home, {recursive:true, force:true}));
   const project = path.join(home, 'app á');
@@ -54,6 +54,6 @@ export function fixture(t, prefix = 'wcai São João ') {
     'process.exitCode = Number(process.env.MOCK_EXIT || 0);'
   ].join('\n'));
   const run = (...args) => invoke(args).stdout.trim();
-  run('setup','--non-interactive','--name','Demo User','--language','pt-PT');
+  if(configured)run('setup','--non-interactive','--name','Demo User','--language','pt-PT');
   return {run,invoke,env,home,project,vault,bin,provider,mock};
 }

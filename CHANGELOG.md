@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Document the setup and maintenance sequence. Exercise first launch
+  through simulated npm recovery with an existing tool and saved session.
+
 - Document selective project recovery across computers and rehearse
   legacy Markdown transfer, collision handling and provider continuity
   with isolated profiles.

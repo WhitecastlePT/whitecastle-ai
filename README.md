@@ -1,5 +1,8 @@
 # Whitecastle AI
 
+For first launch, tool detection, installation and maintenance, follow
+the [installation guide](docs/INSTALL.md).
+
 Moving to another machine? Follow the [manual recovery guide](docs/INSTALL.md)
 to transfer selected preferences, notes and handoffs without replacing local edits.
 

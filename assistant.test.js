@@ -1380,7 +1380,39 @@ test('Windows preference export resolves only destination platform prerequisites
 });
 
 test('verified npm upgrades reject bad inputs, recover interrupted WCAI and preserve a project', t => {
-  const {home,project,vault,invoke,run,mock,env} = fixture(t);
+  const {home,project,vault,invoke,run,mock,env,bin} = fixture(t,undefined,{configured:false});
+  const profile=path.join(home,'.whitecastle-ai','profile.json');
+  const existing=path.join(bin,windows?'gemini.exe':'gemini');
+  const missing=path.join(bin,windows?'codex.exe':'codex');
+  const installation=path.join(home,'installation');
+  fs.writeFileSync(existing,'existing launcher',{mode:0o700});
+  mock('npm',[
+    'const fs=require("fs");',
+    'fs.appendFileSync('+JSON.stringify(installation)+',JSON.stringify(process.argv.slice(2))+"\\n");',
+    'fs.writeFileSync('+JSON.stringify(missing)+',"installed",{flag:"wx",mode:0o700});'
+  ].join('\n'));
+  assert.ok(!fs.existsSync(profile));
+  const wizard=invoke([],{tty:true,input:'Demo\npt-PT\ncustom\ngemini,codex\n'});
+  const saved=fs.readFileSync(profile);
+  const plan=run('install','--profile','--dry-run');
+  assert.ok(wizard.stdout.includes(plan));
+  assert.match(plan,/gemini already detected/);
+  assert.match(plan,/codex .*@openai\/codex/);
+  const apply=['install','--profile','--apply'];
+  invoke(apply,{tty:true,input:'n\n',code:1});
+  assert.ok(!fs.existsSync(installation) && !fs.existsSync(missing));
+  const approve={tty:true,input:'yes\n'};
+  assert.match(invoke(apply,approve).stdout,/codex verified/);
+  assert.match(invoke(apply).stdout,/codex already detected/);
+  assert.deepEqual(JSON.parse(fs.readFileSync(installation)),recipe('codex',process.platform).slice(1));
+  const queries=path.join(home,'queries');
+  const calls=mockUpdateQueries(mock,queries);
+  const checkTool=['update','--check','codex'];
+  invoke(checkTool,{tty:true,input:'n\n',code:1});
+  assert.ok(!fs.existsSync(queries));
+  assert.match(invoke(checkTool,approve).stdout,/installed 0\.9\.9 .*candidate 0\.10\.0 .*update available/);
+  assert.deepEqual(calls().map(args=>args[0]),['ls','view']);
+  assert.deepEqual(fs.readFileSync(profile),saved);
   // Respond only when each separate approval prompt is visible.
   fs.appendFileSync(path.join(home,'tty.mjs'),[
     'import {PassThrough} from "node:stream";',
@@ -1409,6 +1441,7 @@ test('verified npm upgrades reject bad inputs, recover interrupted WCAI and pres
   fs.writeFileSync(path.join(tool,'package.json'),JSON.stringify({name:'@openai/codex',version:'0.9.9'}));
   fs.writeFileSync(path.join(tool,'bin','codex.js'),'console.log("codex-cli "+require("../package.json").version)');
   run('init','demo');
+  run('session','save','Reviewed environment recovery checkpoint');
   const note = path.join(vault,'legacy.md');
   fs.writeFileSync(note,'Preserve this legacy note');
   const snapshot = () => [note,path.join(state,'profile.json'),path.join(state,'projects.json')].map(p=>fs.readFileSync(p));
@@ -1417,6 +1450,9 @@ test('verified npm upgrades reject bad inputs, recover interrupted WCAI and pres
     const r = spawnSync(process.execPath,[path.join(app,'cli.js'),'status'],{env,cwd:project,encoding:'utf8'});
     assert.equal(r.status,0,r.stderr);
     assert.ok(r.stdout.includes(vault));
+    const resumed=spawnSync(process.execPath,[path.join(app,'cli.js'),'session','resume'],{env,cwd:project,encoding:'utf8'});
+    assert.equal(resumed.status,0,resumed.stderr);
+    assert.match(resumed.stdout,/Reviewed environment recovery checkpoint/);
     assert.deepEqual(snapshot(),before);
   }
   status();
@@ -1486,6 +1522,8 @@ test('verified npm upgrades reject bad inputs, recover interrupted WCAI and pres
   assert.match(invoke(codex,yes).stdout,/Verified global package @openai\/codex 0\.10\.0/);
   for (const args of [next,codex]) assert.match(invoke(args,yes).stdout,/Keep installed version .*current/);
   assert.equal(installs().length,4);
+  assert.equal(fs.readFileSync(existing,'utf8'),'existing launcher');
+  assert.deepEqual(fs.readFileSync(profile),saved);
   for (const args of installs()) assert.ok(args.includes('--global') && args.includes('--ignore-scripts'));
   env.WRONG='1';
   assert.match(invoke(archive('codex',{name:'@openai/codex',version:'0.11.0'}),fail).stderr,/unverified/);

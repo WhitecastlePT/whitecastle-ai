@@ -84,6 +84,22 @@ line interactively with `node cli.js session save` and verify it with
 a summary never save a WCAI session. Saving grants no permission to share.
 See [memory](MEMORY.md) for selection rules and legacy storage.
 
+## 1.0.0 environment rehearsal
+
+Run `node --test --test-name-pattern="verified npm upgrades|profile retry|manual recovery moves" assistant.test.js recovery.test.js`.
+The upgrade scenario begins without a saved profile. A simulated terminal
+selects one existing launcher and one missing package. Compare first launch
+with dry run, decline installation, approve it once and verify a repeat
+does no work. Require separate approval for npm version queries. Preserve
+the configured profile and existing launcher. Open the reviewed handoff
+through the simulated global CLI before interruption, after restoring
+the previous version and after the successful upgrade.
+
+The WSL2 rehearsal used Ubuntu and temporary Node.js 22.24.0 with the
+checkout on a mounted Windows volume. All three scenarios passed. The
+fixtures simulate package operations and release metadata. This evidence
+does not cover a new OS account, live updates or graphical integration.
+
 ## 1.0.0 manual recovery rehearsal
 
 Run `node --test recovery.test.js`.

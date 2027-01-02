@@ -164,6 +164,9 @@ Manual acceptance with real installations and separate machines
 
 - [x] Rehearse selective manual transfer between disposable profiles,
   including legacy folders, a conflicting edit and simulated provider change.
+- [x] Exercise first launch, mixed installed and missing tools, approved
+  installation, version checks and interrupted upgrade recovery in one
+  disposable profile with synthetic npm. Verify the saved session survives.
 
 - [ ] Demonstrate setup, approved updates and recovery on Windows 11, Linux
   and WSL2 using documented, stable interfaces and a fresh user account.

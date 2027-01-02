@@ -1,5 +1,41 @@
 # Assisted installation
 
+## From first launch to a maintained project
+
+Use an interactive terminal. If you have the source and Node.js 22+,
+open the source directory and run `.\start.cmd` on Windows or
+`bash ./start.sh` on Linux or WSL2. If the CLI is already on PATH,
+run `wcai`. With a source-only installation, substitute
+`node /absolute/path/to/cli.js` for `wcai` in the steps below.
+If PowerShell blocks the npm-generated `wcai.ps1`, use the matching
+`wcai.cmd` launcher from your trusted installation. No execution policy
+change is required.
+
+1. Select the language, profile and integrations. An existing profile
+   opens the dashboard. Use `wcai configure` to change your choices.
+2. Run `wcai install --profile --dry-run`. Confirm that existing tools
+   are detected. If an installed tool appears missing, check its launcher
+   and PATH in this terminal before approving any installation.
+3. If you want the missing packages, review the manager and commands
+   in `wcai install --profile --apply`. Declining leaves the plan unapplied.
+   After a failure, resolve the reported problem, reopen the terminal if
+   necessary and preview again. Detected tools are skipped on retry.
+4. Run `wcai doctor --versions` and review the proposed probes. A detected
+   launcher alone cannot establish the version, login or service readiness.
+5. From a project directory, check `wcai projects`. Register a new
+   project once with `wcai init demo` using your chosen ID. Save a
+   reviewed summary with `wcai session save` before maintenance.
+6. Use `wcai update --check --profile` for selected integrations and
+   `wcai update --check` for WCAI itself. Approve metadata queries only
+   when ready. An unknown result requires investigation. Updates are
+   separate operations. Follow the relevant installation method below.
+7. After an upgrade or recovery, check `wcai --version`, `wcai status`
+   and `wcai session resume` from the project. Compare the project path,
+   vault and reviewed summary with your pre-update record.
+
+Windows and WSL2 use separate environments. Repeat detection within
+each one. A tool available in PowerShell may be absent from Ubuntu.
+
 ## Check for a newer WCAI release
 
 Run `node cli.js update --check` from the checkout or `wcai update --check`
