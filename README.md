@@ -18,6 +18,9 @@ only the reviewed messages. No automatic access to project files is granted.
 
 Add `--tool git_status` before `--task` to offer aggregate Git counts to
 the first role. Approve local MCP access and the model request separately.
+For project progress, use `/git` in the local conversation to see the
+latest handoff and pending work alongside Git status. A clean working
+tree alone cannot establish completion or remote synchronization.
 
 Whitecastle AI 0.9.0 adds ordered, local workflows. From a registered
 project run `wcai workflow preview brief recall --topic "exports"`.

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Explain how to run a workflow when a shell command is pasted into local
+  conversation. Clarify the limits of Git counts in the first role preview.
+
 - Document the setup and maintenance sequence. Exercise first launch
   through simulated npm recovery with an existing tool and saved session.
 

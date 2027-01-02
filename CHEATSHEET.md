@@ -31,6 +31,10 @@ its JSON file out of the plugins directory.
 
 ### Local agent handoffs in 0.9.0
 
+Run the commands below in PowerShell or a shell. At the `wcai [project] >`
+prompt, use `/brief` for pending work, `/git` for a summary with Git status,
+or `/exit` to return to the shell.
+
 ```sh
 wcai agents
 wcai ollama list

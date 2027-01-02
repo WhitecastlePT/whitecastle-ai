@@ -117,7 +117,9 @@ async function agentWorkflow(action,roles,task,{id,root},person,agents,tool){
       const approved=await withPrompt(async ask=>{
         let include=Boolean(handoff);
         while(true){
-          const messages=[{role:'system',content:system},
+          const guidance=include && i===0 && tool==='git_status'?
+            ' Git status reports local change counts only. State the observed status. A clean tree gives no evidence of progress, code quality, tests or remote sync. Identify missing evidence separately without assigning it severity.':'';
+          const messages=[{role:'system',content:system+guidance},
             {role:'user',content:JSON.stringify({task,...(include?{handoff}:{})})}];
           console.error('Step '+(i+1)+'/'+roles.length+' | '+role+' | '+api.target+' | '+api.model);
           console.error(JSON.stringify(messages));

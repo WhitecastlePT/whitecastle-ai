@@ -889,8 +889,10 @@ test('agent workflow reviews every transfer and never treats output as a step',a
     const granted=await dialog('yy','Reviewed');
     assert.equal(granted.code,0,granted.stderr);
     assert.match(JSON.parse(granted.calls[0][1].content).handoff.text,/untracked 1/);
+    assert.match(granted.calls[0][0].content,/without assigning it severity/);
     assert.doesNotMatch(granted.stderr,/private.txt/);
     const removed=await dialog('ywy','Reviewed');
+    assert.doesNotMatch(removed.calls[0][0].content,/Git status reports/);
     assert.deepEqual(JSON.parse(removed.calls[0][1].content),{task:'Review counts'});
     plan.splice(0,plan.length,'architect','reviewer','tester','--task','Compare formats');
   }
@@ -947,6 +949,11 @@ test('local conversation scopes topics, declines Git and never forwards unknown 
   assert.match(result.stdout,/Decision \| direct .*central/);
   assert.match(result.stdout,/Reviewed handoff/);
   assert.match(result.stderr,/wcai \[demo\]/);
+  const pasted=invoke([],{tty:true,input:'wcai workflow run reviewer --tool git_status --task "Review changes"\n/brief\n/exit\n'});
+  assert.match(pasted.stderr,/Use \/exit .*wcai workflow .*PowerShell/);
+  assert.doesNotMatch(pasted.stderr,/Allow MCP|Send to reviewer/);
+  assert.doesNotMatch(pasted.stdout,/No matches|Running reviewer|Review changes/);
+  assert.match(pasted.stdout,/Reviewed handoff/);
   assert.doesNotMatch(result.stdout,/Git:|provider diagnostic|"args"/);
   const rejected=invoke([],{cwd:home,tty:true,input:'/use demo\n/chat\n',code:1});
   assert.match(rejected.stderr,/Cancelled/);
