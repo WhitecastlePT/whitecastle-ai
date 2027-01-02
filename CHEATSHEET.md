@@ -1,5 +1,11 @@
 # wcai cheat sheet
 
+### Moving a project
+
+Follow the [manual recovery guide](docs/INSTALL.md). Export preferences
+separately. Register a new destination before copying reviewed Markdown.
+Verify `wcai session resume` and `wcai context preview` before sharing.
+
 ### Local workflow plugins
 
 In 0.9.0, create the `plugins` directory under

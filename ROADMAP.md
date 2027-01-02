@@ -162,6 +162,9 @@ Manual acceptance with real installations and separate machines
 
 ## 1.0.0 · Reproducible personal environment
 
+- [x] Rehearse selective manual transfer between disposable profiles,
+  including legacy folders, a conflicting edit and simulated provider change.
+
 - [ ] Demonstrate setup, approved updates and recovery on Windows 11, Linux
   and WSL2 using documented, stable interfaces and a fresh user account.
 - [ ] Restore backed-up Markdown and preferences on a second computer,

@@ -107,6 +107,85 @@ the current list with a custom profile. Linux skips the Windows-only WSL
 entry. The destination keeps its local identity and provider. No packages
 are installed. Export excludes credentials, projects, paths and notes.
 
+## Recover a project on another computer
+
+This manual procedure covers reviewed project notes, session handoffs and
+selected preferences in 0.9.0. Keep the original computer and an independent
+backup intact until verification succeeds. Recover source code separately.
+Use a private transfer location outside repositories, vaults and WCAI state.
+The Markdown and JSON are plaintext. Treat received material as untrusted.
+
+### Prepare the backup
+
+1. In the source project, run `wcai projects`, `wcai session list` and
+   `wcai session resume`. Record the project ID, latest reviewed session
+   filename and one searchable decision. Pause edits and file sync.
+2. In an empty private transfer folder use the preference export above.
+   If no integration selection is saved, export just `language`.
+3. Under your home directory open `WhitecastleWorkspaces/ID`. Copy only
+   reviewed regular Markdown files from `Notes` and `Sessions` into separate
+   folders with those names in the transfer folder. Preserve filenames.
+   Older vaults use `Notas` and `Sessoes` respectively. If both spellings
+   exist, inspect both separately. The legacy name takes precedence for
+   each pair. Resolve differences manually before selecting files.
+4. Compare the selected files with the originals. Record relative names
+   and SHA-256 values separately for verification. Use
+   `Get-FileHash -LiteralPath 'file.md' -Algorithm SHA256` in PowerShell
+   or `sha256sum -- file.md` on Linux or WSL2 for each selected file.
+   Transfer privately and check the received files against this record.
+   Stop if any file differs or is missing.
+
+Keep personal notes in `.whitecastle-ai/Knowledge` separate. Do not copy
+the entire state directory, registry, provider credentials, indexes,
+locks, plugins, links, imports or instruction files into the new profile.
+Review custom project pages separately. Re-register document references
+against the destination sources if needed.
+
+### Restore without replacing files
+
+1. Install WCAI and complete local setup on the destination. In the
+   received folder, inspect `portable.json` and run
+   `wcai preferences import portable.json`. Check the plan before saving.
+   Run `wcai install --profile --dry-run` to inspect selected tools if
+   integrations were transferred. Authentication remains local.
+2. Open the destination source directory. Use `wcai projects` to check
+   existing mappings. For a new project run `wcai init demo`, replacing
+   `demo` with the original ID. **Register before copying any files into
+   the destination vault.** If the ID, source or vault already exists,
+   stop and verify the mapping. Never delete an existing vault to retry.
+   For a verified existing mapping, back up the destination before merging.
+3. In the registered vault, create `Notes` if missing and use the existing
+   `Sessions` folder. For an older destination use its active legacy folder
+   for each pair where present. Copy individual verified files with the
+   file manager. Decline all replacements. A restored session can become
+   the latest handoff and appear in future context previews.
+4. If interrupted, compare each destination file with the recorded hash.
+   Skip identical copies. Keep a differing local file and the backup
+   separate for manual review. Resume with missing files only. Do not
+   rename conflicting sessions just to bypass a collision. Check hashes
+   again and verify ownership and access permissions before continuing.
+
+### Verify offline before sharing
+
+In the destination project, run the following with a term from the saved
+decision in place of `export`. No provider is needed for these checks.
+
+```sh
+wcai projects
+wcai memory search export
+wcai session resume
+wcai context preview export
+```
+
+Confirm the new source path, project label, expected session and decision.
+Memory search can also show separately labelled global matches. Automatic
+context must exclude global notes and imports. If the wrong handoff appears,
+check filenames, active folders and `wcai context explain export` before
+sharing. To continue with another configured provider, use
+`wcai chat --provider codex` or another supported provider. Inspect the
+actual preview for that invocation and approve only the intended context.
+Keep the backup until this review is complete.
+
 ## First launch from source
 
 Use a trusted checkout or extract a reviewed source archive into a new

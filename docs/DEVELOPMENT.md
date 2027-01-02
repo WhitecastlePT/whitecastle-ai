@@ -84,6 +84,16 @@ line interactively with `node cli.js session save` and verify it with
 a summary never save a WCAI session. Saving grants no permission to share.
 See [memory](MEMORY.md) for selection rules and legacy storage.
 
+## 1.0.0 manual recovery rehearsal
+
+Run `node --test --test-name-pattern="manual recovery moves" assistant.test.js`.
+Two disposable homes exercise the [transfer procedure](INSTALL.md) with
+legacy source folders, current destination folders and synthetic Claude
+and Codex executables. The test copies selected files exclusively, edits
+a partial restore, verifies collision handling and compares resumed context
+with the approved request. File copies simulate operator actions. This
+does not validate physical media, a second computer or real authentication.
+
 ## 0.9.0 workflow checks
 
 Run `node --test --test-name-pattern="plugin API" assistant.test.js`.
