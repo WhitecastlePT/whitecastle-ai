@@ -168,9 +168,11 @@ test('update check uses one approved anonymous request and never reads the profi
   assert.equal(request.body,undefined);
   assert.deepEqual(Object.keys(request.headers).sort(),['Accept','User-Agent']);
   assert.doesNotMatch(ok.stdout,/Impact|Recovery/);
-  env.DATA=JSON.stringify({...release,html_url:'private-url',body:'private-body'});
+  const {version}=JSON.parse(fs.readFileSync('package.json','utf8'));
+  const futureTag='v'+(Number(version.split('.')[0])+1)+'.0.0';
+  env.DATA=JSON.stringify({...release,tag_name:futureTag,html_url:'private-url',body:'private-body'});
   const preview=invoke('y\n',0,['--preview']);
-  assert.match(preview.stdout,/github\.com\/WhitecastlePT\/whitecastle-ai\/releases\/tag\/v0\.10\.0/);
+  assert.ok(preview.stdout.includes('https://github.com/WhitecastlePT/whitecastle-ai/releases/tag/'+futureTag));
   assert.match(preview.stdout,/Impact .*all projects/);
   assert.match(preview.stdout,/profile, project registry and vaults/);
   assert.match(preview.stdout,/Recovery .*wcai status/);

@@ -1,4 +1,4 @@
-# Architecture · 0.9.0
+# Architecture · 1.0.0
 
 ## Ordered local workflows
 
@@ -41,6 +41,30 @@ tool update checks bypass private state. Only the profile variant reads
 the saved selection. There is no daemon, hosted WCAI service or background index.
 [The repository diagram](https://github.com/WhitecastlePT/whitecastle-ai/blob/main/architecture.png) uses solid teal for implemented features
 and dashed gold for planned work.
+
+## Manual recovery for the 1.0.0 milestone
+
+The operator controls file selection and transfer. A project ID can stay
+the same while its registered source path changes. The destination keeps
+its own identity, credentials and provider selection.
+
+```mermaid
+flowchart TD
+  Settings[Selected preferences] --> Export[Export portable JSON]
+  Export --> Review[Review destination plan]
+  Review -->|Approve| Profile[Local profile]
+  Source[Destination source directory] --> Register[Register or verify local mapping]
+  Register --> Vault[Destination vault]
+  Backup[Reviewed notes and handoffs] --> Compare[Verify files and check conflicts]
+  Vault --> Compare
+  Compare -->|Different local copy| Keep[Preserve both for review]
+  Compare -->|Missing files| Copy[Copy without replacement]
+  Copy --> Offline[Check offline search and resume]
+  Offline --> Preview[Review actual context]
+  Preview -->|Approve once| Provider[Selected provider]
+```
+
+See the [manual procedure](INSTALL.md) and [acceptance evidence](DEVELOPMENT.md).
 
 ## Project indexing in 0.8.0
 

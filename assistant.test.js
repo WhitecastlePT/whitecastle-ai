@@ -9,51 +9,12 @@ import { pathToFileURL } from 'node:url';
 import { recipe, sourceRecipe, sourceEvidence } from './install.js';
 import { nodeCompatibility, parseVersion, toolCompatibility } from './versions.js';
 import { windowsObsidianUri } from './workspace.js';
-import { testEnv } from './fixtures.js';
+import { fixture, testEnv } from './fixtures.js';
 import { launchers, validateLaunchers } from './launchers.js';
 import { providerCommand } from './providers.js';
 
 const cli = path.resolve('cli.js');
 const windows = process.platform === 'win32';
-function fixture(t, prefix = 'wcai São João ') {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
-  t.after(() => fs.rmSync(home, {recursive:true, force:true}));
-  const project = path.join(home, 'app á');
-  const vault = path.join(home, 'WhitecastleWorkspaces', 'demo');
-  const bin = path.join(home, 'mock bin');
-  for (const dir of [project,bin]) fs.mkdirSync(dir);
-  const env = testEnv(home,bin);
-  function invoke(args, {cwd=project, code=0, input, tty=false} = {}) {
-    const argv = tty ? ['--import', pathToFileURL(path.join(home,'tty.mjs')).href, cli] : [cli];
-    const r = spawnSync(process.execPath, [...argv,...args], {
-      env:tty ? {...env,CI:''} : env, cwd, encoding:'utf8', input, timeout:10000
-    });
-    assert.equal(r.status, code, r.error?.message || r.stderr || r.stdout);
-    return r;
-  }
-  // Exercise consent with isolated streams, including Windows CI without a console.
-  fs.writeFileSync(path.join(home,'tty.mjs'),
-    'for (const stream of [process.stdin, process.stdout, process.stderr]) stream.isTTY = true;');
-  function mock(id, body) {
-    const entry = {codex:'@openai/codex/bin/codex.js',claude:'@anthropic-ai/claude-code/cli.js',gemini:'@google/gemini-cli/bundle/gemini.js',
-      npm:'npm/bin/npm-cli.js'}[id];
-    const dest = windows ? path.join(bin, 'node_modules',entry) : path.join(bin,id);
-    fs.mkdirSync(path.dirname(dest), {recursive:true});
-    if (windows) fs.writeFileSync(path.join(bin,id+'.cmd'), '@exit /b 44');
-    fs.writeFileSync(dest, '#!' + process.execPath + '\n' + body, {mode:0o700});
-  }
-  const provider = id => mock(id, [
-    'const args = process.argv.slice(2);',
-    'const input = !process.stdin.isTTY ? require("fs").readFileSync(0,"utf8") : null;',
-    'console.log(JSON.stringify({id:"'+id+'",args,input,cwd:process.cwd()}));',
-    'console.error("\\x1b[32mprovider diagnostic\\x1b[0m");',
-    'process.exitCode = Number(process.env.MOCK_EXIT || 0);'
-  ].join('\n'));
-  const run = (...args) => invoke(args).stdout.trim();
-  run('setup','--non-interactive','--name','Demo User','--language','pt-PT');
-  return {run,invoke,env,home,project,vault,bin,provider,mock};
-}
-
 test('plugin API 1 validates local manifests and requires every capability before access',t=>{
   const {home,project,invoke,run}=fixture(t);
   run('init','demo');
@@ -928,8 +889,10 @@ test('agent workflow reviews every transfer and never treats output as a step',a
     const granted=await dialog('yy','Reviewed');
     assert.equal(granted.code,0,granted.stderr);
     assert.match(JSON.parse(granted.calls[0][1].content).handoff.text,/untracked 1/);
+    assert.match(granted.calls[0][0].content,/without assigning it severity/);
     assert.doesNotMatch(granted.stderr,/private.txt/);
     const removed=await dialog('ywy','Reviewed');
+    assert.doesNotMatch(removed.calls[0][0].content,/Git status reports/);
     assert.deepEqual(JSON.parse(removed.calls[0][1].content),{task:'Review counts'});
     plan.splice(0,plan.length,'architect','reviewer','tester','--task','Compare formats');
   }
@@ -986,6 +949,11 @@ test('local conversation scopes topics, declines Git and never forwards unknown 
   assert.match(result.stdout,/Decision \| direct .*central/);
   assert.match(result.stdout,/Reviewed handoff/);
   assert.match(result.stderr,/wcai \[demo\]/);
+  const pasted=invoke([],{tty:true,input:'wcai workflow run reviewer --tool git_status --task "Review changes"\n/brief\n/exit\n'});
+  assert.match(pasted.stderr,/Use \/exit .*wcai workflow .*PowerShell/);
+  assert.doesNotMatch(pasted.stderr,/Allow MCP|Send to reviewer/);
+  assert.doesNotMatch(pasted.stdout,/No matches|Running reviewer|Review changes/);
+  assert.match(pasted.stdout,/Reviewed handoff/);
   assert.doesNotMatch(result.stdout,/Git:|provider diagnostic|"args"/);
   const rejected=invoke([],{cwd:home,tty:true,input:'/use demo\n/chat\n',code:1});
   assert.match(rejected.stderr,/Cancelled/);
@@ -1419,7 +1387,39 @@ test('Windows preference export resolves only destination platform prerequisites
 });
 
 test('verified npm upgrades reject bad inputs, recover interrupted WCAI and preserve a project', t => {
-  const {home,project,vault,invoke,run,mock,env} = fixture(t);
+  const {home,project,vault,invoke,run,mock,env,bin} = fixture(t,undefined,{configured:false});
+  const profile=path.join(home,'.whitecastle-ai','profile.json');
+  const existing=path.join(bin,windows?'gemini.exe':'gemini');
+  const missing=path.join(bin,windows?'codex.exe':'codex');
+  const installation=path.join(home,'installation');
+  fs.writeFileSync(existing,'existing launcher',{mode:0o700});
+  mock('npm',[
+    'const fs=require("fs");',
+    'fs.appendFileSync('+JSON.stringify(installation)+',JSON.stringify(process.argv.slice(2))+"\\n");',
+    'fs.writeFileSync('+JSON.stringify(missing)+',"installed",{flag:"wx",mode:0o700});'
+  ].join('\n'));
+  assert.ok(!fs.existsSync(profile));
+  const wizard=invoke([],{tty:true,input:'Demo\npt-PT\ncustom\ngemini,codex\n'});
+  const saved=fs.readFileSync(profile);
+  const plan=run('install','--profile','--dry-run');
+  assert.ok(wizard.stdout.includes(plan));
+  assert.match(plan,/gemini already detected/);
+  assert.match(plan,/codex .*@openai\/codex/);
+  const apply=['install','--profile','--apply'];
+  invoke(apply,{tty:true,input:'n\n',code:1});
+  assert.ok(!fs.existsSync(installation) && !fs.existsSync(missing));
+  const approve={tty:true,input:'yes\n'};
+  assert.match(invoke(apply,approve).stdout,/codex verified/);
+  assert.match(invoke(apply).stdout,/codex already detected/);
+  assert.deepEqual(JSON.parse(fs.readFileSync(installation)),recipe('codex',process.platform).slice(1));
+  const queries=path.join(home,'queries');
+  const calls=mockUpdateQueries(mock,queries);
+  const checkTool=['update','--check','codex'];
+  invoke(checkTool,{tty:true,input:'n\n',code:1});
+  assert.ok(!fs.existsSync(queries));
+  assert.match(invoke(checkTool,approve).stdout,/installed 0\.9\.9 .*candidate 0\.10\.0 .*update available/);
+  assert.deepEqual(calls().map(args=>args[0]),['ls','view']);
+  assert.deepEqual(fs.readFileSync(profile),saved);
   // Respond only when each separate approval prompt is visible.
   fs.appendFileSync(path.join(home,'tty.mjs'),[
     'import {PassThrough} from "node:stream";',
@@ -1448,6 +1448,7 @@ test('verified npm upgrades reject bad inputs, recover interrupted WCAI and pres
   fs.writeFileSync(path.join(tool,'package.json'),JSON.stringify({name:'@openai/codex',version:'0.9.9'}));
   fs.writeFileSync(path.join(tool,'bin','codex.js'),'console.log("codex-cli "+require("../package.json").version)');
   run('init','demo');
+  run('session','save','Reviewed environment recovery checkpoint');
   const note = path.join(vault,'legacy.md');
   fs.writeFileSync(note,'Preserve this legacy note');
   const snapshot = () => [note,path.join(state,'profile.json'),path.join(state,'projects.json')].map(p=>fs.readFileSync(p));
@@ -1456,6 +1457,9 @@ test('verified npm upgrades reject bad inputs, recover interrupted WCAI and pres
     const r = spawnSync(process.execPath,[path.join(app,'cli.js'),'status'],{env,cwd:project,encoding:'utf8'});
     assert.equal(r.status,0,r.stderr);
     assert.ok(r.stdout.includes(vault));
+    const resumed=spawnSync(process.execPath,[path.join(app,'cli.js'),'session','resume'],{env,cwd:project,encoding:'utf8'});
+    assert.equal(resumed.status,0,resumed.stderr);
+    assert.match(resumed.stdout,/Reviewed environment recovery checkpoint/);
     assert.deepEqual(snapshot(),before);
   }
   status();
@@ -1525,6 +1529,8 @@ test('verified npm upgrades reject bad inputs, recover interrupted WCAI and pres
   assert.match(invoke(codex,yes).stdout,/Verified global package @openai\/codex 0\.10\.0/);
   for (const args of [next,codex]) assert.match(invoke(args,yes).stdout,/Keep installed version .*current/);
   assert.equal(installs().length,4);
+  assert.equal(fs.readFileSync(existing,'utf8'),'existing launcher');
+  assert.deepEqual(fs.readFileSync(profile),saved);
   for (const args of installs()) assert.ok(args.includes('--global') && args.includes('--ignore-scripts'));
   env.WRONG='1';
   assert.match(invoke(archive('codex',{name:'@openai/codex',version:'0.11.0'}),fail).stderr,/unverified/);

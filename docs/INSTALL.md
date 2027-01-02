@@ -1,5 +1,41 @@
 # Assisted installation
 
+## From first launch to a maintained project
+
+Use an interactive terminal. If you have the source and Node.js 22+,
+open the source directory and run `.\start.cmd` on Windows or
+`bash ./start.sh` on Linux or WSL2. If the CLI is already on PATH,
+run `wcai`. With a source-only installation, substitute
+`node /absolute/path/to/cli.js` for `wcai` in the steps below.
+If PowerShell blocks the npm-generated `wcai.ps1`, use the matching
+`wcai.cmd` launcher from your trusted installation. No execution policy
+change is required.
+
+1. Select the language, profile and integrations. An existing profile
+   opens the dashboard. Use `wcai configure` to change your choices.
+2. Run `wcai install --profile --dry-run`. Confirm that existing tools
+   are detected. If an installed tool appears missing, check its launcher
+   and PATH in this terminal before approving any installation.
+3. If you want the missing packages, review the manager and commands
+   in `wcai install --profile --apply`. Declining leaves the plan unapplied.
+   After a failure, resolve the reported problem, reopen the terminal if
+   necessary and preview again. Detected tools are skipped on retry.
+4. Run `wcai doctor --versions` and review the proposed probes. A detected
+   launcher alone cannot establish the version, login or service readiness.
+5. From a project directory, check `wcai projects`. Register a new
+   project once with `wcai init demo` using your chosen ID. Save a
+   reviewed summary with `wcai session save` before maintenance.
+6. Use `wcai update --check --profile` for selected integrations and
+   `wcai update --check` for WCAI itself. Approve metadata queries only
+   when ready. An unknown result requires investigation. Updates are
+   separate operations. Follow the relevant installation method below.
+7. After an upgrade or recovery, check `wcai --version`, `wcai status`
+   and `wcai session resume` from the project. Compare the project path,
+   vault and reviewed summary with your pre-update record.
+
+Windows and WSL2 use separate environments. Repeat detection within
+each one. A tool available in PowerShell may be absent from Ubuntu.
+
 ## Check for a newer WCAI release
 
 Run `node cli.js update --check` from the checkout or `wcai update --check`
@@ -61,7 +97,7 @@ creates a backup or applies changes.
 
 ## Upgrade a global npm package
 
-Use the 0.9.0 CLI in a separate trusted checkout. This flow targets
+Use the 1.0.0 CLI in a separate trusted checkout. This flow targets
 an existing stable global npm installation of `whitecastle-ai` or
 `@openai/codex`. A linked checkout, WinGet installation or standalone
 binary must be maintained separately. Check the global npm root and
@@ -107,10 +143,89 @@ the current list with a custom profile. Linux skips the Windows-only WSL
 entry. The destination keeps its local identity and provider. No packages
 are installed. Export excludes credentials, projects, paths and notes.
 
+## Recover a project on another computer
+
+This manual procedure covers reviewed project notes, session handoffs and
+selected preferences in 1.0.0. Keep the original computer and an independent
+backup intact until verification succeeds. Recover source code separately.
+Use a private transfer location outside repositories, vaults and WCAI state.
+The Markdown and JSON are plaintext. Treat received material as untrusted.
+
+### Prepare the backup
+
+1. In the source project, run `wcai projects`, `wcai session list` and
+   `wcai session resume`. Record the project ID, latest reviewed session
+   filename and one searchable decision. Pause edits and file sync.
+2. In an empty private transfer folder use the preference export above.
+   If no integration selection is saved, export just `language`.
+3. Under your home directory open `WhitecastleWorkspaces/ID`. Copy only
+   reviewed regular Markdown files from `Notes` and `Sessions` into separate
+   folders with those names in the transfer folder. Preserve filenames.
+   Older vaults use `Notas` and `Sessoes` respectively. If both spellings
+   exist, inspect both separately. The legacy name takes precedence for
+   each pair. Resolve differences manually before selecting files.
+4. Compare the selected files with the originals. Record relative names
+   and SHA-256 values separately for verification. Use
+   `Get-FileHash -LiteralPath 'file.md' -Algorithm SHA256` in PowerShell
+   or `sha256sum -- file.md` on Linux or WSL2 for each selected file.
+   Transfer privately and check the received files against this record.
+   Stop if any file differs or is missing.
+
+Keep personal notes in `.whitecastle-ai/Knowledge` separate. Do not copy
+the entire state directory, registry, provider credentials, indexes,
+locks, plugins, links, imports or instruction files into the new profile.
+Review custom project pages separately. Re-register document references
+against the destination sources if needed.
+
+### Restore without replacing files
+
+1. Install WCAI and complete local setup on the destination. In the
+   received folder, inspect `portable.json` and run
+   `wcai preferences import portable.json`. Check the plan before saving.
+   Run `wcai install --profile --dry-run` to inspect selected tools if
+   integrations were transferred. Authentication remains local.
+2. Open the destination source directory. Use `wcai projects` to check
+   existing mappings. For a new project run `wcai init demo`, replacing
+   `demo` with the original ID. **Register before copying any files into
+   the destination vault.** If the ID, source or vault already exists,
+   stop and verify the mapping. Never delete an existing vault to retry.
+   For a verified existing mapping, back up the destination before merging.
+3. In the registered vault, create `Notes` if missing and use the existing
+   `Sessions` folder. For an older destination use its active legacy folder
+   for each pair where present. Copy individual verified files with the
+   file manager. Decline all replacements. A restored session can become
+   the latest handoff and appear in future context previews.
+4. If interrupted, compare each destination file with the recorded hash.
+   Skip identical copies. Keep a differing local file and the backup
+   separate for manual review. Resume with missing files only. Do not
+   rename conflicting sessions just to bypass a collision. Check hashes
+   again and verify ownership and access permissions before continuing.
+
+### Verify offline before sharing
+
+In the destination project, run the following with a term from the saved
+decision in place of `export`. No provider is needed for these checks.
+
+```sh
+wcai projects
+wcai memory search export
+wcai session resume
+wcai context preview export
+```
+
+Confirm the new source path, project label, expected session and decision.
+Memory search can also show separately labelled global matches. Automatic
+context must exclude global notes and imports. If the wrong handoff appears,
+check filenames, active folders and `wcai context explain export` before
+sharing. To continue with another configured provider, use
+`wcai chat --provider codex` or another supported provider. Inspect the
+actual preview for that invocation and approve only the intended context.
+Keep the backup until this review is complete.
+
 ## First launch from source
 
 Use a trusted checkout or extract a reviewed source archive into a new
-folder. These launchers belong to the 0.9.0 source. They are
+folder. These launchers belong to the 1.0.0 source. They are
 absent from 0.5.0. Open a terminal in the folder containing `cli.js`.
 
 | Platform | Start or resume |
@@ -119,19 +234,19 @@ absent from 0.5.0. Open a terminal in the folder containing `cli.js`.
 | Linux or Ubuntu inside WSL2 | `bash ./start.sh` |
 
 If Git is already available, the following commands combine download
-and first launch from the 0.9.0 tag. Use a parent folder
+and first launch from the 1.0.0 tag. Use a parent folder
 without an existing `whitecastle-ai` directory.
 
 Windows PowerShell
 
 ```powershell
-git clone --depth 1 --branch v0.9.0 https://github.com/WhitecastlePT/whitecastle-ai.git whitecastle-ai; if ($LASTEXITCODE -eq 0) { .\whitecastle-ai\start.cmd }
+git clone --depth 1 --branch v1.0.0 https://github.com/WhitecastlePT/whitecastle-ai.git whitecastle-ai; if ($LASTEXITCODE -eq 0) { .\whitecastle-ai\start.cmd }
 ```
 
 Linux and WSL2
 
 ```bash
-git clone --depth 1 --branch v0.9.0 https://github.com/WhitecastlePT/whitecastle-ai.git whitecastle-ai && bash ./whitecastle-ai/start.sh
+git clone --depth 1 --branch v1.0.0 https://github.com/WhitecastlePT/whitecastle-ai.git whitecastle-ai && bash ./whitecastle-ai/start.sh
 ```
 
 The launcher checks Node.js before loading the CLI. If the check fails,
@@ -155,7 +270,7 @@ run `node /absolute/path/to/cli.js init demo` in your project once.
 
 ## Preview and apply a saved profile
 
-The 0.9.0 build shows a read-only plan after interactive setup
+The 1.0.0 build shows a read-only plan after interactive setup
 or configuration. To repeat the preview without saving preferences, run
 `wcai install --profile --dry-run`. From the checkout, use
 `node cli.js install --profile --dry-run`.

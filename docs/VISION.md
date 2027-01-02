@@ -30,7 +30,7 @@ A person should be able to choose a language and tools, review changes,
 start a project and later restore that environment on another computer.
 A minimal installation must keep working without an AI account.
 
-| User decision | What works in 0.7.0 | Planned outcome |
+| User decision | What works in 1.0.0 | Planned outcome |
 | --- | --- | --- |
 | What should I install? | Profile plans include missing selections and show required managers. | Expand verification for additional managers. |
 | Can I start working? | Approved checks distinguish CLI response from unchecked service or login status. | Verify model readiness as adapters become available. |
@@ -68,7 +68,7 @@ It uses lexical matches and explicit shared labels inside each vault.
 Explicit Markdown and text excerpts now pass through a separate review
 and consent step for each invocation. Other document formats are outside
 the current implementation.
-Whitecastle AI 0.9.0
+Whitecastle AI 1.0.0
 implements ordered local steps and reviewed sequential Ollama role
 handoffs in `workflow.js`. Scoped MCP access covers one bundled Git status
 tool. API 1 plugins compose built-in local steps from JSON manifests.
@@ -87,11 +87,11 @@ and a context engine. Its solid boxes describe available operations. For
 example, agents and skills are templates interpreted by an assistant.
 Omission from a diagram does not retire a goal.
 
-The matrix describes **0.9.0**. **Implemented** means
+The matrix describes **1.0.0**. **Implemented** means
 the stated operation exists, **Partial** means only part of the goal works
 and **Planned** means there is no executable implementation of that goal.
 These are capability assessments, independent of release acceptance.
-The 27 goals comprise 12 implemented, 10 partial and 5 planned components.
+The 27 goals comprise 13 implemented, 13 partial and 1 planned component.
 These counts describe capabilities of different sizes. They do not measure
 the fraction of engineering work completed.
 
@@ -100,20 +100,20 @@ Version numbers are planning targets. A1 to A4 refer to deferred checks
 under the 0.5.0 release history. Unscheduled goals remain in scope without
 a target release.
 
-| Component or goal | Evidence in 0.9.0 | Maturity | Debt or missing capability | Target or follow-up |
+| Component or goal | Evidence in 1.0.0 | Maturity | Debt or missing capability | Target or follow-up |
 | --- | --- | --- | --- | --- |
 | CLI, core and dashboard | `cli.js` routes both binaries, `workspace.js` renders status details | Implemented | JSON inspection covers providers only | Extend as consumers require |
 | Global identity and configuration | `setup.js` validates preferences, `cli.js` locks and saves the local profile | Implemented | Only language and integrations are portable | 1.0.0 cross-device acceptance |
 | Project discovery from any directory | `projects.js` and `cli.js` resolve the deepest registered root or vault. `resume ID` works elsewhere | Partial | Outside a project automatic context is global. Explicit IDs apply only to selected commands | Ongoing scoped lookup, broader selection unscheduled |
 | Arbitrary programming languages | `cli.js` scans filenames using `stack.json` and local overrides. Notes work without a match | Implemented | Bounded scan and incomplete mappings | Ongoing compatibility |
-| Personal and project memory | `cli.js` stores separate Markdown notes and searches by line | Implemented | Linear search, limited results, plaintext storage | 0.8.0 indexing, 1.0.0 offline recovery |
+| Personal and project memory | `cli.js` stores separate Markdown notes and searches by line | Implemented | Linear search, limited results, plaintext storage | 1.0.0 offline recovery |
 | Markdown vault and assistant instructions | `vault-core.js` creates editable files, AGENTS.md and CLAUDE.md. `cli.js` reads legacy folders | Implemented | Stale locks require review | 1.0.0 restore |
 | Optional Obsidian integration | `workspace.js` dispatches a vault or note URI | Implemented | Handler success cannot verify the window or focus | Deferred checks A1 and A2 |
 | Provider-independent continuity | `workspace.js` saves and resumes reviewed summaries. `context.js` considers the latest | Partial | Explicit save required, no transcript transfer, handoff may be filtered | 1.0.0 cross-provider recovery |
 | Retrieval and context | `context.js` ranks by source and word overlap with a UTF-8 budget, preview and explanation | Implemented | Limited provenance, byte count cannot predict model token use | 0.8.0 provenance and token budgets |
 | SQLite index and semantic memory | `project-index.js` rebuilds FTS5 with snapshot deduplication. `recall.js` groups direct and linked evidence | Partial | Semantic retrieval remains experimental | Evaluate on broader multilingual data |
 | Document references and attachments | `documents.js` verifies selected passages, freshness and revocation before approved use | Implemented | Markdown and text only. Token budget is an estimate | Preserve scope and consent |
-| Modular agents and reusable skills | `catalog.json` and `vault-core.js` render five roles, five procedures and a manual | Partial | External assistants interpret files. Catalog IDs confer no execution rights | Extend role portability |
+| Modular agents and reusable skills | `catalog.json` and `vault-core.js` render five roles, five procedures and a manual. `workflow.js` runs roles through Ollama | Partial | External assistants interpret skill files. Catalog IDs confer no execution rights | Extend role portability |
 | Provider manager and remote access | Native Codex, Claude, Gemini and Antigravity adapters plus compatible Chat Completions | Partial | Google sign-in depends on product and account. API compatibility limited to text | Extend live acceptance |
 | Local inference | `ollama.js` supports installed GGUF models, approved downloads, ask and chat | Implemented | Requires a trusted local service and compatible model | Maintain offline acceptance |
 | Privacy and permissions | `projects.js`, `redaction.js`, `context.js` and `providers.js` guard paths, screen records and request consent | Partial | Heuristic filters, visible arguments on some transports, limited tool scope | Review future capabilities |
@@ -129,6 +129,27 @@ a target release.
 | Cross-device knowledge | `preferences.js` transfers language and integration choices | Partial | Manual copying and local registration. Independent hardware validation pending | 1.0.0 manual restore, automatic sync unscheduled |
 | Windows 11, Linux and WSL2 | Platform branches in `diagnostics.js`, `execution.js` and `workspace.js`, Windows and Ubuntu CI definitions | Implemented | Hosted runners do not cover WSL mounts or desktop behavior | 1.0.0 clean setup and recovery, deferred check A4 |
 | Self-development | `projects.js` allows source registration, `node cli.js` runs the checkout | Implemented | Private state stays external. Recovery depends on reviewed summaries and repository instructions | Ongoing, see [development](DEVELOPMENT.md) |
+
+### Recovery assessment against 0.9.0
+
+The table below records the starting point. The [1.0.0 acceptance
+review](DEVELOPMENT.md) records the subsequent cross-profile and
+maintenance rehearsals and the remaining physical-device checks.
+
+The [1.0.0 milestone](../ROADMAP.md) covers reproducible setup and manual
+recovery. The matrix includes longer-term goals. Editor extensions, automatic
+sync, macOS acceptance and general third-party MCP access have no 1.0.0 gate.
+
+| Priority | Evidence at 9c9fa34 | Remaining acceptance work |
+| --- | --- | --- |
+| 1. Restore knowledge | On Windows, three disposable profiles reproduced the existing-vault refusal and a successful selective restore. Registering a fresh local root first, then copying individual synthetic Markdown files into Notes and Sessions without replacement, restored offline search and session resume. The source personal marker was absent. | Rehearse on a second computer with reviewed backups, portable preferences and a different provider. Check personal memory independently, legacy folders, conflicts and interrupted copies. |
+| 2. Reproduce the environment | Launchers, profile plans, tool detection and verified archive recovery have separate tests. Windows and Ubuntu CI cover Node 22, 24 and 26. | Record the complete setup, approved update and recovery sequence per target platform. Record fresh-account checks as deferred where skipped. Hosted Ubuntu does not cover WSL2. |
+| 3. Publish recovery guidance | The installation guide covers source launch and interrupted WCAI upgrades. | Document the verified transfer order, backup boundaries, compatibility and safe recovery from partial operations. |
+
+`vault-core.js` deliberately refuses an existing destination except when
+resuming its own interrupted registration. Preserve that safeguard. The
+selective restore exercise did not validate whole-vault replacement,
+document references, custom instructions, credentials or automatic migration.
 
 Use the [architecture](ARCHITECTURE.md) for module boundaries and
 [security](SECURITY.md) for trust boundaries. When changing a component,

@@ -17,6 +17,12 @@ export async function conversation({projects,current,person,pick,showBrief,findT
       try{
         if(line.length>512 || blockedContext(line))throw Error('Use a short, non-sensitive topic.');
         const query=fold(line).replace(/[?!]+$/,'').trim();
+        if(/^wcai(?:\.cmd)?\s+workflow(?:\s|$)/.test(query)){
+          console.error(pt?
+            'Use /exit e execute o comando wcai workflow no PowerShell ou no terminal. Aqui, /brief mostra o resumo e /git acrescenta o estado do Git.':
+            'Use /exit and run wcai workflow in your shell. Here, /brief shows the summary and /git adds Git status.');
+          continue;
+        }
         if(query==='/help'){console.error(help);continue;}
         if(query==='/projects' || /^(quais (sao )?os (meus )?projetos|list projects)$/.test(query)){
           console.log(projects.map(p=>p.id).join(', ') || 'No registered projects.');

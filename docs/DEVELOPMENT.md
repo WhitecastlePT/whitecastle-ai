@@ -84,6 +84,56 @@ line interactively with `node cli.js session save` and verify it with
 a summary never save a WCAI session. Saving grants no permission to share.
 See [memory](MEMORY.md) for selection rules and legacy storage.
 
+## 1.0.0 acceptance review
+
+Reviewed on 2027-01-02 at commit `3e16b9f`, relative to `v0.9.0`.
+Version 1.0.0 ships with the following limitations. Live upgrades from a
+fresh OS account on each platform and recovery on a second physical computer
+remain open in the [roadmap](../ROADMAP.md).
+
+| Area | Evidence | Limit |
+| --- | --- | --- |
+| Platform compatibility | Windows local suite passed 117 tests with five skips. [CI run 53328399695](https://github.com/WhitecastlePT/whitecastle-ai/actions/runs/53328399695) passed Windows and Ubuntu on Node 22, 24 and 26. | WSL2 ran the three targeted scenarios below on Node 22.24.0. Hosted Ubuntu does not establish WSL desktop behavior. |
+| Setup and maintenance | The Windows full profile detected all eleven selected integrations. The rehearsal exercised existing and missing launchers, refusal, retry, approved replacement and recovery. | The rehearsal uses synthetic managers. Earlier real Windows upgrade evidence is recorded under 0.7.0. A fresh OS account with live upgrades on each target remains unverified. |
+| Project continuity | The two-profile rehearsal recovered selected legacy Markdown, retained local edits and verified offline access, personal memory isolation and a reviewed transfer between simulated providers. | A second physical computer with independent authentication and a real provider change remains unverified. |
+| Live operation | On Windows, Codex, Claude Code, Antigravity and Ollama returned the requested marker without WCAI context. Docker Desktop ran a disposable Linux container. | Ollama passed on retry after an unexplained failure. Gemini CLI responded to a version probe only. No new Obsidian GUI acceptance was performed. |
+| Documentation | The [installation guide](INSTALL.md) covers initial setup, manager limits, interrupted upgrades, legacy folders, collision handling and offline verification. | Check version-specific instructions, archive contents and digests against the actual release build before publishing. |
+
+No release-critical regression was identified in the reviewed changes.
+The workflow prompt change limits conclusions from aggregate Git status.
+The local conversation explains where to run workflow commands. Neither
+change grants new access to repository contents or providers.
+
+The [release page](https://github.com/WhitecastlePT/whitecastle-ai/releases/tag/v1.0.0)
+contains the archive and SHA-256 checksum. Review the installation method
+and backup requirements before changing an existing environment.
+
+## 1.0.0 environment rehearsal
+
+Run `node --test --test-name-pattern="verified npm upgrades|profile retry|manual recovery moves" assistant.test.js recovery.test.js`.
+The upgrade scenario begins without a saved profile. A simulated terminal
+selects one existing launcher and one missing package. Compare first launch
+with dry run, decline installation, approve it once and verify a repeat
+does no work. Require separate approval for npm version queries. Preserve
+the configured profile and existing launcher. Open the reviewed handoff
+through the simulated global CLI before interruption, after restoring
+the previous version and after the successful upgrade.
+
+The WSL2 rehearsal used Ubuntu and temporary Node.js 22.24.0 with the
+checkout on a mounted Windows volume. All three scenarios passed. The
+fixtures simulate package operations and release metadata. This evidence
+does not cover a new OS account, live updates or graphical integration.
+
+## 1.0.0 manual recovery rehearsal
+
+Run `node --test recovery.test.js`.
+Two disposable homes exercise the [transfer procedure](INSTALL.md) with
+legacy source folders, current destination folders and synthetic Claude
+and Codex executables. The test copies selected files exclusively, edits
+a partial restore, verifies collision handling and compares resumed context
+with the approved request. File copies simulate operator actions. This
+does not validate physical media, a second computer or real authentication.
+
 ## 0.9.0 workflow checks
 
 Run `node --test --test-name-pattern="plugin API" assistant.test.js`.
