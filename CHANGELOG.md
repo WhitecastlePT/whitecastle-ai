@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0 · Unreleased
+
+- Show local edit times, source lines, separate totals and incomplete
+  coverage in English and Portuguese briefs. Keep open tasks visible
+  alongside decisions from recently edited notes.
+- Declining Git at the local prompt still shows the notes-only brief.
+  The local Git comparison remains separate from MCP and model input.
+
 ## 1.0.0 · 2027-01-02
 
 - Explain how to run a workflow when a shell command is pasted into local

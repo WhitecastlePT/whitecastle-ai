@@ -1,5 +1,10 @@
 # Whitecastle AI
 
+On the 1.1 development branch, run `wcai brief` for a dated local review.
+Each task and decision cites its project, Markdown file and line. Use
+`wcai brief demo --git` for a trusted registered project to compare its
+saved handoff with local HEAD. See [daily review](docs/MEMORY.md).
+
 Version 1.0.0 supports manual recovery of selected project notes, handoffs
 and preferences. The [acceptance review](docs/DEVELOPMENT.md) details
 platform coverage and deferred fresh-account and second-computer trials.

@@ -11,8 +11,19 @@ lines beginning with `Decision:` or `Decisão:` in notes modified since
 local midnight yesterday. Editing a note can surface older decisions.
 Mark the original checkbox as done in the vault to close a task.
 
-The first ten matching lines per project include source locations and
-up to 240 characters each. Links, files over 64 KiB and files flagged by
+The 1.1 development brief groups tasks and decisions by project. It
+sorts the scanned notes by decreasing modification time, retaining
+filename order on ties and line order within each note. Each entry
+includes the project, vault-relative source, line number and local
+file edit time. The session preview also shows its source and edit time.
+The session is still chosen by filename. The timestamp is neither a
+task creation date nor proof of when a decision was made.
+
+The display reserves five lines for each category and gives unused
+places to the other category. Totals include all matches in eligible
+scanned notes. Excerpts are limited to 240 characters per line. A partial
+brief reports skipped files, including those beyond the scan limit.
+Zero matches only describes the scanned notes. Links, files over 64 KiB and files flagged by
 privacy checks are skipped. Treat excerpts as untrusted text. Patterns
 can also match examples. The report excludes global notes, imports,
 repository text and, by default, Git status. It never launches a provider or adds

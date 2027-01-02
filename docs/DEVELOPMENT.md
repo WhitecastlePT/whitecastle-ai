@@ -84,6 +84,14 @@ line interactively with `node cli.js session save` and verify it with
 a summary never save a WCAI session. Saving grants no permission to share.
 See [memory](MEMORY.md) for selection rules and legacy storage.
 
+## 1.1 daily review checks
+
+Run `node --test --test-name-pattern="daily review|persistent memory|local conversation" cli.test.js assistant.test.js`.
+Cover local midnight across a year boundary, identical tasks in separate
+projects, legacy paths, redaction, missing Git, an older saved commit on
+a clean tree, balanced output and both prompt languages. Use synthetic
+Git results and isolated profiles. No model or remote lookup is needed.
+
 ## 1.0.0 acceptance review
 
 Reviewed on 2027-01-02 at commit `3e16b9f`, relative to `v0.9.0`.

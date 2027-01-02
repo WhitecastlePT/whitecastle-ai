@@ -5,7 +5,7 @@ import path from 'node:path';
 import os from 'node:os';
 import {spawnSync} from 'node:child_process';
 import {testEnv} from './fixtures.js';
-import {gitSummary} from './workspace.js';
+import {brief,gitSummary} from './workspace.js';
 const base=fs.mkdtempSync(path.join(os.tmpdir(),'whitecastle á '));
 const a=path.join(base,'one'), b=path.join(base,'two'), sub=path.join(a,'src');
 fs.mkdirSync(sub,{recursive:true});fs.mkdirSync(b);
@@ -15,6 +15,44 @@ function run(cwd,...args){
  assert.equal(r.status,0,r.stderr);
  return r.stdout.trim();
 }
+test('daily review dates source edits, balances categories and marks incomplete scans',t=>{
+ const home=fs.mkdtempSync(path.join(os.tmpdir(),'wcai-dates-'));
+ t.after(()=>fs.rmSync(home,{recursive:true,force:true}));
+ const root=path.join(home,'Notes');
+ fs.mkdirSync(root);
+ const files=[];
+ const now=new Date(2026,0,1,9,30);
+ function add(name,body,date){
+   const file=path.join(root,name+'.md');
+   fs.writeFileSync(file,body);
+   fs.utimesSync(file,date,date);
+   files.push(file);
+ }
+ add('old','Decision: outside window\n- [ ] Old task',new Date(2025,11,30,23,59));
+ add('boundary','Decisão: earlier decision',new Date(2025,11,31));
+ add('next','Decision: future',new Date(2026,0,1,9,31));
+ add('today','- [x] closed\nDecision: recent edit',now);
+ const output=[];
+ t.mock.method(console,'log',line=>output.push(line));
+ const report=()=>{
+   output.length=0;
+   brief([{id:'demo'}],()=>({files}),{now});
+   return output.join('\n');
+ };
+ const first=report();
+ assert.match(first,/demo\/Notes\/old.md:2 .*2025-12-30 23:59 .*Old task/);
+ assert.match(first,/recent edit[\s\S]*boundary.md:1 .*2025-12-31 00:00 .*earlier decision/);
+ assert.doesNotMatch(first,/outside window|future|closed/);
+ add('many','- [ ] Pending\n'.repeat(12),now);
+ const busy=report();
+ assert.equal(busy.match(/Pending/g).length,8);
+ assert.match(busy,/Open tasks \(13\)[\s\S]*Additional matches: 5[\s\S]*Decisions found \(2\)/);
+ files.length=0;
+ assert.match(report(),/No matches in scanned notes/);
+ files.push(...Array(201).fill(path.join(root,'unavailable.md')));
+ assert.match(report(),/Partial brief .*Files skipped: 201/);
+});
+
 test('persistent memory',async t=>{
  t.after(()=>fs.rmSync(base,{recursive:true,force:true}));
  await t.test('global profile',()=>{run(a,'setup','Sample User');assert.match(run(b),/Sample User/)});
@@ -75,11 +113,12 @@ test('persistent memory',async t=>{
    assert.equal(simulate('MM private\0 D another\0?? new\nname\0UU conflict\0'),'Git: staged 1 | unstaged 2 | untracked 1 | conflicts 1');
    assert.equal(simulate('partial'),'Git: unavailable');
    assert.equal(simulate('private',128),'Git: unavailable');
-   const check=(body,name)=>gitSummary(b,command,(_file,args)=>{
+   const check=(body,name,pt=false)=>gitSummary(b,command,(_file,args)=>{
      if(args.includes('log'))return {status:0,stdout:'a'.repeat(40)+' 1700000000\n'};
      if(args.includes('describe'))return {status:0,stdout:'v1.2.3\n'};
      return {status:0,stdout:''};
-   },{session:{body,name}});
+   },{session:{body,name},pt});
+   assert.match(check('commit bbbbbbb','old.md',true),/sem alterações locais[\s\S]*HEAD difere do commit bbbbbbb/);
    assert.match(check('commit aaaaaaa','old.md'),/Git: clean[\s\S]*v1.2.3.*matches HEAD/);
    assert.match(check('commit bbbbbbb','old.md'),/HEAD differs from saved commit bbbbbbb/);
    assert.match(check('Earlier work','2022-01-01T10-00-00.000Z-abcd.md'),/HEAD is newer/);

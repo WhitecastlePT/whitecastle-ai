@@ -72,20 +72,25 @@ export function dashboard({version, person, project, ready, catalog, stack, late
   row('Recall','wcai recall --all "topic"');
 }
 
-function continuity(invoke,session,state){
+function continuity(invoke,session,state,pt=false){
   const head=invoke(['log','-1','--no-show-signature','--format=%H %ct','HEAD','--']);
   const match=!head.error && head.status===0 && /^([a-f0-9]{40}|[a-f0-9]{64}) (\d{1,12})$/.exec(head.stdout.trim());
-  if(!match)return state+'\nHEAD unavailable. Handoff freshness unchecked.';
+  if(!match)return state+(pt?'\nHEAD indisponível. Atualidade da sessão por verificar.':'\nHEAD unavailable. Handoff freshness unchecked.');
   const [,hash,seconds]=match;
   const saved=session?.body.match(/\bcommit ([a-f0-9]{7,64})\b/i)?.[1].toLowerCase();
   const timestamp=session?.name.match(/^(\d{4}-\d\d-\d\dT\d\d)-(\d\d)-(\d\d\.\d{3}Z)-/);
   const date=timestamp && Date.parse(timestamp[1]+':'+timestamp[2]+':'+timestamp[3]);
-  let status='No comparable handoff.';
-  if(saved)status=hash.startsWith(saved)?'Handoff matches HEAD.':'HEAD differs from saved commit '+saved+'. Review the handoff.';
-  else if(Number.isFinite(date) && Number(seconds)*1000>date)status='HEAD is newer than the handoff. Review the handoff.';
+  let status=pt?'Sem referência de sessão comparável.':'No comparable handoff.';
+  if(saved){
+    if(hash.startsWith(saved))status=pt?'O commit da sessão coincide com HEAD.':'Handoff matches HEAD.';
+    else status=pt?'HEAD difere do commit '+saved+' da sessão. Reveja o resumo.':
+      'HEAD differs from saved commit '+saved+'. Review the handoff.';
+  }else if(Number.isFinite(date) && Number(seconds)*1000>date){
+    status=pt?'A data de HEAD é posterior à da sessão. Reveja o resumo.':'HEAD is newer than the handoff. Review the handoff.';
+  }
   const tag=invoke(['describe','--tags','--abbrev=0','--match','v[0-9]*','HEAD']);
   const version=!tag.error && tag.status===0 && /^v\d{1,9}\.\d{1,9}\.\d{1,9}$/.test(tag.stdout.trim())?
-    ' Nearest version tag '+tag.stdout.trim()+'.':'';
+    (pt?' Etiqueta de versão mais próxima ':' Nearest version tag ')+tag.stdout.trim()+'.':'';
   return {state,hash:hash.slice(0,12),version,status};
 }
 
@@ -97,13 +102,14 @@ export function gitSummary(root,command,runGit=spawnSync,review){
 }
 
 function gitReport(root,command,runGit,review) {
-  const unavailable='Git: unavailable';
+  const pt=review?.pt;
+  const unavailable=pt?'Git: indisponível. Atualidade por verificar.':'Git: unavailable';
   try {
     if(!local(root) || !safe(root)?.isDirectory())return unavailable;
     const metadata=path.join(root,'.git');
     const entry=safe(metadata);
-    if(!entry)return 'Git: no repository at project root';
-    if(!entry.isDirectory())return 'Git: separate metadata unsupported';
+    if(!entry)return pt?'Git: sem repositório na raiz do projeto.':'Git: no repository at project root';
+    if(!entry.isDirectory())return pt?'Git: metadados separados não suportados.':'Git: separate metadata unsupported';
     if(!command || inside(root,command[0]))return unavailable;
     const env=Object.fromEntries(Object.entries(process.env).filter(([key])=>!/^GIT_/i.test(key)));
     Object.assign(env,{GIT_OPTIONAL_LOCKS:'0',GIT_TERMINAL_PROMPT:'0',GIT_ALLOW_PROTOCOL:'',GIT_NO_LAZY_FETCH:'1'});
@@ -123,8 +129,8 @@ function gitReport(root,command,runGit,review) {
     }
     const result=invoke(['status','--porcelain=v1','-z','--no-renames','--untracked-files=all','--ignore-submodules=all']);
     if(result.error || result.status!==0)return unavailable;
-    const report=state=>review?continuity(invoke,review.session,state):state;
-    if(!result.stdout)return report('Git: clean');
+    const report=state=>review?continuity(invoke,review.session,state,pt):state;
+    if(!result.stdout)return report(pt?'Git: sem alterações locais detetadas.':'Git: clean');
     if(!result.stdout.endsWith('\0'))return unavailable;
     let staged=0,unstaged=0,untracked=0,conflicts=0;
     for(const record of result.stdout.slice(0,-1).split('\0')){
@@ -137,53 +143,87 @@ function gitReport(root,command,runGit,review) {
         if(xy[1]!==' ')unstaged++;
       }else return unavailable;
     }
+    if(pt)return report('Git: no índice '+staged+' | fora do índice '+unstaged+' | novos sem seguimento '+untracked+' | conflitos '+conflicts);
     return report('Git: staged '+staged+' | unstaged '+unstaged+' | untracked '+untracked+' | conflicts '+conflicts);
   } catch { return unavailable; }
 }
 
-export function brief(projects,sources,{git=false,now=new Date()}={}) {
+function localMinute(date){
+  const pad=value=>String(value).padStart(2,'0');
+  return date.getFullYear()+'-'+pad(date.getMonth()+1)+'-'+pad(date.getDate())+' '+
+    pad(date.getHours())+':'+pad(date.getMinutes());
+}
+
+export function brief(projects,sources,{git=false,now=new Date(),language='en'}={}) {
+  const pt=/^pt\b/i.test(language);
   const since=new Date(now);
   since.setDate(since.getDate()-1);
   since.setHours(0,0,0,0);
-  if(!projects.length)return console.log('No registered projects.');
-  console.log('Local brief | Open tasks | Decisions edited since yesterday (local time)');
+  if(!projects.length)return console.log(pt?'Sem projetos registados.':'No registered projects.');
+  console.log((pt?'Resumo local | ':'Local brief | ')+localMinute(now));
+  console.log((pt?'Decisões em notas editadas desde ':'Decisions in notes edited since ')+localMinute(since)+
+    (pt?' | A data de edição pode diferir da data da decisão.':' | Edit time may differ from decision time.'));
+  if(git)console.log(pt?'Git local | Sem comparação com o remoto.':'Local Git | Remote sync unchecked.');
   const command=git && executable('git');
   for(const project of projects){
     let data;
     try { data=sources(project); }
-    catch { console.log('Project unavailable.'); continue; }
+    catch {
+      const id=typeof project.id==='string' && /^[a-z][a-z0-9-]{0,39}$/.test(project.id)?project.id+' | ':'';
+      console.log(id+(pt?'Projeto indisponível.':'Project unavailable.'));
+      continue;
+    }
     console.log('\n'+project.id+' | wcai resume '+project.id);
     let skipped=0;
     function inspect(file){
       try {
         const name=path.basename(file);
         const st=safe(file);
-        if(st?.isFile() && st.nlink===1 && st.size<=65536 && !sensitiveName(name) && !blockedContext(name)){
+        if(st?.isFile() && st.nlink===1 && st.size<=65536 && !sensitiveName(name) &&
+           !blockedContext(name) && !/[\r\n\t\u2028\u2029]/.test(name)){
           const body=read(file);
-          if(!blockedContext(body))return {body,name,mtime:st.mtime};
+          if(!blockedContext(body))return {body,name,mtime:st.mtime,source:path.basename(path.dirname(file))+'/'+name};
         }
       } catch { /* Continue with other readable notes. */ }
       skipped++;
     }
     const session=data.latest && inspect(data.latest);
-    if(git)console.log(gitSummary(project.root,command,spawnSync,{session}));
-    if(session)console.log('Latest session ('+session.name+'): '+session.body.replace(/^# Handoff · \[\[Project\]\]\s*/, '').trim().replace(/\s+/g,' ').slice(0,300));
-    else console.log(data.latest?'Latest session withheld.':'No saved sessions.');
-    if(!git && session)console.log('Saved text only. Check for changes with wcai brief '+project.id+' --git');
-    let count=0;
-    for(const file of data.files.slice(0,200)){
-      const note=inspect(file);
-      if(!note)continue;
+    if(git)console.log(gitSummary(project.root,command,spawnSync,{session,pt}));
+    const stamp=note=>(pt?'editado ':'edited ')+localMinute(note.mtime);
+    if(session){
+      const excerpt=session.body.replace(/^# Handoff · \[\[Project\]\]\s*/, '').trim().replace(/\s+/g,' ');
+      console.log((pt?'Última sessão':'Latest session')+' ('+session.source+' | '+stamp(session)+'): '+excerpt.slice(0,300));
+      if(!git)console.log((pt?'Atualidade por verificar. Use ':'Freshness unchecked. Use ')+'wcai brief '+project.id+' --git');
+    }else if(data.latest)console.log(pt?'Última sessão omitida.':'Latest session withheld.');
+    else console.log(pt?'Sem sessões guardadas.':'No saved sessions.');
+    const tasks=[],decisions=[];
+    let open=0,recent=0;
+    const notes=data.files.slice(0,200).map(inspect).filter(Boolean).sort((a,b)=>b.mtime-a.mtime);
+    for(const note of notes){
       for(const [index,line] of note.body.split(/\r?\n/).entries()){
         const task=line.match(/^\s*[-*+] \[ \]\s+(.+)/);
         const decision=note.mtime>=since && note.mtime<=now && line.match(/^\s*(?:decision|decisão):\s*(.+)/i);
         if(!task && !decision)continue;
-        if(++count<=10)console.log((task?'Open':'Decision')+' ('+note.name+':'+(index+1)+'): '+(task||decision)[1].slice(0,240));
+        if(task)open++;else recent++;
+        const group=task?tasks:decisions;
+        if(group.length<10){
+          const excerpt=(task||decision)[1].replace(/[\t\u2028\u2029]/g,' ').slice(0,240);
+          group.push('  '+project.id+'/'+note.source+':'+(index+1)+' | '+stamp(note)+' | '+excerpt);
+        }
       }
     }
-    if(count>10)console.log('Additional matches: '+(count-10));
+    // Reserve five places per category, then reuse any empty places.
+    const taskLimit=Math.min(open,10-Math.min(5,recent));
+    function section(label,lines,total,limit){
+      console.log(label+' ('+total+')');
+      for(const line of lines.slice(0,limit))console.log(line);
+      if(total>limit)console.log((pt?'  Outros resultados: ':'  Additional matches: ')+(total-limit));
+    }
+    section(pt?'Tarefas em aberto':'Open tasks',tasks,open,taskLimit);
+    section(pt?'Decisões encontradas':'Decisions found',decisions,recent,10-taskLimit);
+    if(!open && !recent)console.log(pt?'Sem correspondências nas notas analisadas.':'No matches in scanned notes.');
     skipped+=Math.max(0,data.files.length-200);
-    if(skipped)console.log('Files skipped: '+skipped);
+    if(skipped)console.log((pt?'Resumo parcial | Ficheiros omitidos: ':'Partial brief | Files skipped: ')+skipped);
   }
 }
 

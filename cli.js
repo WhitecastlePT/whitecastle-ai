@@ -228,7 +228,7 @@ async function main(){
    return brief(selected,p=>{
      const root=vault(pick(p.id).id);
      return {latest:last(p),files:notes(folder(root,'Notes','Notas'))};
-   },{git});
+   },{git,language:person.language});
  }
  if(command==='brief')return showBrief(args);
  if(command==='workflow'||command==='plugin'){

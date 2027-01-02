@@ -10,6 +10,7 @@
 | 0.8.0 | Retrieve relevant sources and use a local model or another provider | Released |
 | 0.9.0 | Run a workflow with scoped permissions and inspect each action | Released |
 | 1.0.0 | Reproduce and recover the environment across supported platforms | Released with deferred checks |
+| 1.1.0 | Trace a daily review to dated, project-scoped evidence | In development |
 
 Future versions are planning targets without delivery dates. The
 [architecture matrix](docs/VISION.md) records the current evidence and
@@ -186,13 +187,18 @@ The source checkout includes an offline map of all 27 goals in
 `docs/architecture-1.0.html` and an eleven-ecosystem comparison in
 `docs/ECOSYSTEMS.md`. These research files are separate from the npm package.
 
-Proposed priorities for review, with no release dates or approved integrations:
+### 1.1.0 · Daily review
 
-1. **1.1 candidate.** Make the daily review traceable to dated local
-   evidence. Distinguish stale handoffs, missing information and open work.
-2. **1.2 candidate.** Offer selected project evidence to one workflow role
+- [x] Cite local project files, line numbers and edit times, distinguish
+  open tasks from recent edits and report incomplete coverage.
+- [x] Keep Git opt-in, distinguish handoff freshness from working tree
+  state and support Portuguese and English pending-work questions.
+
+Proposed follow-ups with no release dates or approved integrations:
+
+1. **1.2 candidate.** Offer selected project evidence to one workflow role
    with an exact preview and per-request consent. Preserve project isolation.
-3. **Research.** Measure multilingual retrieval on synthetic projects
+2. **Research.** Measure multilingual retrieval on synthetic projects
    before considering an optional local semantic index.
 
 ## Work without a release target

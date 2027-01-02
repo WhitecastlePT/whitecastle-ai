@@ -937,6 +937,35 @@ test('Ollama inventory and chat stay on loopback with explicit model and context
   assert.match(invoke(['ask','hello'],{code:1}).stderr,/Local Ollama request failed/);
 });
 
+test('daily review keeps projects distinct and accepts Portuguese and English questions offline',t=>{
+  const {home,run,invoke,vault}=fixture(t);
+  run('init','demo');
+  run('memory','add','- [ ] Review documentation');
+  run('memory','global','- [ ] Personal marker');
+  run('session','save','password=hidden');
+  const other=path.join(home,'other');
+  fs.mkdirSync(other);
+  invoke(['init','other'],{cwd:other});
+  invoke(['memory','add','- [ ] Review documentation'],{cwd:other});
+  const both=run('brief');
+  for(const id of ['demo','other'])assert.ok(both.includes(id+'/Notes/'));
+  assert.equal(both.match(/Review documentation/g).length,2);
+  assert.match(both,/Última sessão omitida/);
+  assert.match(both,/Resumo parcial/);
+  assert.doesNotMatch(both,/hidden|Personal marker/);
+  assert.match(run('brief','demo','--git'),/Git: sem repositório na raiz do projeto/);
+  const ask=input=>invoke([],{tty:true,input:input+'\n/exit\n'}).stdout;
+  for(const line of ['O que é que tenho pendente desde ontem?','What do I have pending since yesterday?','/git\nn']){
+    const report=ask(line);
+    assert.match(report,/demo\/Notes\/.*:1 .*Review documentation/);
+    assert.doesNotMatch(report,/other\/Notes|Personal marker|Git:|hidden/);
+  }
+  run('language','en');
+  assert.match(ask('/git\nn'),/Open tasks \(1\)[\s\S]*Review documentation/);
+  fs.renameSync(path.join(vault,'Notes'),path.join(vault,'Notas'));
+  assert.match(run('brief','demo'),/demo\/Notas\/.*:1 .*edited/);
+});
+
 test('local conversation scopes topics, declines Git and never forwards unknown text', t=>{
   const {home,run,invoke,provider}=fixture(t);
   run('init','demo');

@@ -110,7 +110,14 @@ Use `/exit` to finish chat. Optionally select it with `wcai switch ollama`.
 
 Quick reference for Whitecastle AI 1.0.0 · Linux and WSL2 (Bash) and Windows (PowerShell) · Node.js 22+
 
-### Daily review in 1.0.0
+### Daily review in 1.1 development
+
+Ask “What do I have pending since yesterday?” in the local prompt.
+Use `/all` before `/brief` to cover all registered projects. The shell
+command `wcai brief` already covers all projects. Use `/git` to opt in
+to Git checks. Declining shows the same local notes without Git.
+An edit date belongs to the source file. Check the cited line before
+assuming the decision itself was made on that date.
 
 Run `wcai` after setup. At the local prompt use `/projects`, `/use demo`,
 `/all`, `/brief`, `/find export format`, or `/git` for a confirmed Git check.

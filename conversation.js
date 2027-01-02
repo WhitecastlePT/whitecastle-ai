@@ -49,11 +49,14 @@ export async function conversation({projects,current,person,pick,showBrief,findT
           return {project};
         }
         if(query==='/git' || /^(que projetos tem alteracoes( por concluir)?|which projects have changes)$/.test(query)){
-          const ok=await ask(pt?'Consultar Git em pastas de confiança? [s/N] ':'Check Git in trusted folders? [y/N] ');
-          if(/^(s|sim|y|yes)$/i.test(ok??''))showBrief([...(project?[project.id]:[]),'--git']);
+          const ok=await ask(pt?'Incluir Git de pastas de confiança no resumo local? [s/N] ':'Include Git from trusted folders in the local brief? [y/N] ');
+          if(ok==null)return;
+          const args=project?[project.id]:[];
+          if(/^(s|sim|y|yes)$/i.test(ok))args.push('--git');
+          showBrief(args);
           continue;
         }
-        if(query==='/brief' || /^(o que (tenho|ficou) (pendente|por fazer)|onde ficamos|resumo|what is pending|what did we leave open|where did we stop)\b/.test(query)){
+        if(query==='/brief' || /^(o que (?:e que )?(tenho|ficou) (pendente|por fazer)|onde ficamos|resumo|what is pending|what do i have pending|what did we leave open|where did we stop)\b/.test(query)){
           showBrief(project?[project.id]:[]);
           continue;
         }

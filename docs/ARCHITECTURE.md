@@ -1,5 +1,13 @@
 # Architecture · 1.0.0
 
+## 1.1 development · Daily review
+
+The CLI resolves active vault folders and passes the profile language
+to `workspace.js`. The same bounded local report serves the shell, local
+conversation and approved workflow steps. Portuguese profiles receive
+Portuguese report labels. Other profiles use English. The Git tool for
+MCP retains its counts-only contract. No provider receives the report.
+
 ## Ordered local workflows
 
 `wcai plugin preview|run ID` resolves a single user-selected JSON manifest

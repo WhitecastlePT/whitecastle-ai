@@ -66,7 +66,9 @@ accepted by the service. Inventory verification is not a provenance check.
 
 The local prompt searches all registered vaults outside a project or
 after `/all`. Check the prompt scope before displaying private notes.
-Git requires confirmation. Only `/chat` enters provider consent. It exits
+At the local prompt, `/git` requests a brief and asks separately about
+Git. A negative answer or Enter displays the local notes only. Avoid
+requesting a brief on a shared screen. Only `/chat` enters provider consent. It exits
 the local loop and uses the selected source root, or the launch directory
 in global mode outside a project. Check the printed directory before
 approval. Local dialogue and cross-project results are never forwarded.
