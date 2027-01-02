@@ -6,6 +6,7 @@
 | .whitecastle-ai/projects.json | Array of project IDs and canonical source roots |
 | .whitecastle-ai/Knowledge | Global notes |
 | .whitecastle-ai/indexes/ID.sqlite | Optional plaintext project search cache in 0.8.0 development |
+| .whitecastle-ai/references/ID.json | Project-relative reference paths, identifiers, content hashes and revisions |
 | .whitecastle-ai/stack.json | Optional local overrides for stack.json |
 | WhitecastleWorkspaces/ID | Obsidian-compatible project vault and assistant templates |
 | WhitecastleWorkspaces/ID/Notes | Project notes and reviewed decisions |
@@ -57,6 +58,28 @@ Changed or missing results are skipped. Rebuild after editing, moving or
 removing notes to refresh results and remove stale indexed text. Rebuild
 without `--imports` to replace an index that included snapshots. The original
 `wcai memory search` works without SQLite and follows its existing scope.
+
+## Selected documents
+
+References pin a project-relative file and its content digest. Use
+`wcai reference list` to check availability. Review changed material
+locally before removing and adding the reference again. Removing a
+reference leaves its file intact. An attachment lasts for one invocation.
+Neither mechanism adds files to the SQLite index or to automatic retrieval.
+
+Each selected UTF-8 Markdown or text document can contain up to 256 KiB.
+Blank lines separate passages. Long passages are split into chunks of
+up to 600 characters. Ranking counts distinct query terms in common,
+ignoring case and accents. Ties favor the earliest passage. Selection
+is lexical and independent of provider tokenizers. One passage per
+document is reserved before the ordinary memory ranking.
+
+`WCAI_DOCUMENT_TOKENS` defaults to 4096 and accepts integers from 1 to
+24000. It charges one estimated token per UTF-8 byte in the encoded
+document records, including JSON overhead. Actual provider counts can
+differ. The complete background must also fit `WCAI_CONTEXT_BYTES`.
+Oversized selections fail before launch. Select fewer files or shorter
+passages. See [provider review](PROVIDERS.md).
 
 ## Context and explicit handoffs
 

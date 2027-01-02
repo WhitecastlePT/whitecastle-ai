@@ -25,6 +25,7 @@
     "launchers.json",
     "execution.js",
     "context.js",
+    "documents.js",
     "project-index.js",
     "redaction.js",
     "workspace.js",

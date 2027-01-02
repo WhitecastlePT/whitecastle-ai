@@ -86,6 +86,11 @@ See [memory](MEMORY.md) for selection rules and legacy storage.
 
 ## 0.8.0 development checks
 
+Run `node --test --test-name-pattern="document selection|document access|document changes" assistant.test.js`.
+Compare the final reviewed snapshot with synthetic Codex and Claude input.
+Change files and revoke references while the prompt is open. Verify
+removal, rejection of unattended sharing and both excerpt limits.
+
 Run `node --test --test-name-pattern="project index|index imports" assistant.test.js`.
 Use disposable vaults with duplicate snapshots, stale documents, blocked
 content and links. Confirm a failed rebuild preserves the prior database,

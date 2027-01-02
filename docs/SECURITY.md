@@ -128,6 +128,21 @@ Review the preview yourself. Keep credentials and unrelated private data
 out of the project vault. No imported files, global notes or provider
 transcripts are automatically attached. See [memory](MEMORY.md) for scope.
 
+### Selected document boundary
+
+Saved references grant no standing permission to transmit content.
+Only explicitly selected project-relative `.md` and `.txt` sources can
+contribute document records. The CLI rejects traversal, hidden and
+sensitive names, import directories, nested registered projects, linked
+files and blocked content anywhere in the file. The same checks and
+content hashes are verified again after approval. Replacing or removing
+a saved reference invalidates its pending review. Sharing uses the
+in-memory text. This does not lock the filesystem against concurrent edits.
+
+Review documents locally first. The terminal preview itself may expose
+content to logs, scrollback or other observers. Ordinary credential
+screening and native provider access limitations still apply.
+
 ## Local integrations
 
 The 0.7.0 command `update --check` displays a fixed public

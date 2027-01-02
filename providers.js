@@ -2,6 +2,7 @@ import { detection, disableColor, inspectTools } from './diagnostics.js';
 import { withPrompt, executable, runProcess } from './execution.js';
 import { interactive } from './setup.js';
 import { launchers } from './launchers.js';
+import { documentOption } from './documents.js';
 
 const adapters = {
   claude: {
@@ -70,7 +71,7 @@ export function providerCommand(args, profile, persist, {authorize} = {}) {
 
 const argumentWarning = 'Shared chat context is visible in process arguments.';
 
-function consent(provider, snapshot, usesArguments, signal) {
+function consent(provider, snapshot, usesArguments, signal, items, rebuild) {
   console.error([
     'Share project context?',
     'Project: ' + snapshot.project + '  |  Provider: ' + provider,
@@ -81,13 +82,30 @@ function consent(provider, snapshot, usesArguments, signal) {
     'The provider keeps its normal workspace access even without context.'
   ].join('\n'));
   return withPrompt(async ask => {
-    const menu = '\n[Y] Share context and continue\n[V] View complete context\n' +
-      '[W] Continue without context\n[N] Cancel\nChoice [N]: ';
+    function show() {
+      if (items.length) {
+        if (!snapshot.verifyDocuments) throw Error('Document verification unavailable.');
+        console.error(snapshot.labels.join('\n'));
+      }
+      console.error(snapshot.preview);
+    }
+    if (items.length) show();
     while (true) {
+      const menu = '\n[Y] Share context and continue\n[V] View complete context\n' +
+        (items.length ? '[R number] Remove a document from this request and review again\n' : '')+
+        '[W] Continue without context\n[N] Cancel\nChoice [N]: ';
       const answer = (await ask(menu))?.toLowerCase();
-      if (answer === 'v') { console.error(snapshot.preview); continue; }
-      if (answer === 'y' || answer === 'yes') return 'share';
-      if (answer === 'w') return 'omit';
+      if (answer === 'v') { show(); continue; }
+      if (answer === 'y' || answer === 'yes') return {choice:'share',snapshot};
+      if (answer === 'w') return {choice:'omit'};
+      const remove = /^r\s+([1-4])$/.exec(answer);
+      if (remove && Number(remove[1]) <= items.length) {
+        items.splice(Number(remove[1])-1,1);
+        snapshot = rebuild();
+        console.error('Revised context | '+snapshot.size+' | '+snapshot.sources.join(', '));
+        show();
+        continue;
+      }
       return;
     }
   },signal);
@@ -95,20 +113,28 @@ function consent(provider, snapshot, usesArguments, signal) {
 
 export async function request(mode, args, profile, context, {signal,authorize} = {}) {
   if (!['ask','chat'].includes(mode)) throw Error('Unsupported provider action.');
-  const usage = 'Use wcai ' + mode + ' [--provider codex|claude] [--share-context|--no-context]' +
+  const usage = 'Use wcai ' + mode + ' [--provider codex|claude] [--share-context|--no-context|--ref ID|--attach FILE]' +
     (mode === 'ask' ? ' "question"' : '');
-  let provider, sharing;
+  let provider, sharing, topic;
+  const items = [];
   let i = 0;
   while (args[i]?.startsWith('--')) {
     const option = args[i++];
     if (option === '--') break;
     if (option === '--no-color') disableColor();
+    else if (documentOption(args,i-1,items)) i++;
+    else if (option === '--topic' && mode === 'chat' && !topic && args[i]?.trim() &&
+        !args[i].startsWith('--') && args[i].length <= 512) topic = args[i++];
     else if (option === '--provider' && !provider && providers.has(args[i])) provider = args[i++];
     else if (['--share-context','--no-context'].includes(option) && !sharing) sharing = option;
     else throw Error(usage);
   }
   const question = args.slice(i).join(' ');
   if (mode === 'chat' ? i !== args.length : !question.trim()) throw Error(usage);
+  if (topic && !items.length) throw Error('Use --topic with --ref or --attach in chat.');
+  if (items.length && (sharing || !interactive() || !process.stderr.isTTY)) {
+    throw Error('Documents require interactive review without --share-context or --no-context.');
+  }
   const id = provider ?? profile.provider;
   const entry = providers.get(id);
   if (!entry?.adapter) throw Error('Choose an executable provider with wcai switch codex or wcai switch claude. ' + usage);
@@ -128,13 +154,16 @@ export async function request(mode, args, profile, context, {signal,authorize} =
   const usesArguments = mode === 'chat' && adapter.chat === 'argument';
   let background = '';
   if (sharing === '--share-context' || (!sharing && interactive() && process.stderr.isTTY)) {
-    const snapshot = context(question);
-    const {preview,resource} = snapshot;
+    const rebuild = () => Object.freeze({...context(topic ?? question,items.slice())});
+    const snapshot = rebuild();
     if (signal?.aborted) return stopped('cancelled',130);
-    const choice = sharing ? 'share' : await consent(entry.name,snapshot,usesArguments,signal);
-    if (signal?.aborted || !choice) return stopped('cancelled',signal?.aborted || process.exitCode === 130 ? 130 : 1);
-    if (choice === 'share') {
+    const decision = sharing ? {choice:'share',snapshot} :
+      await consent(entry.name,snapshot,usesArguments,signal,items,rebuild);
+    if (signal?.aborted || !decision) return stopped('cancelled',signal?.aborted || process.exitCode === 130 ? 130 : 1);
+    if (decision.choice === 'share') {
+      const {preview,resource,verifyDocuments} = decision.snapshot;
       if (!permitted(authorize,id,mode,'share-context',resource)) return stopped('denied',1);
+      verifyDocuments?.();
       if (sharing && usesArguments) console.error(argumentWarning);
       background = preview;
     }

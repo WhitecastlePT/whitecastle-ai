@@ -11,6 +11,7 @@ import {preferences} from './preferences.js';
 import {isDeepStrictEqual} from 'node:util';
 import {providerCommand, execute} from './providers.js';
 import {buildContext} from './context.js';
+import {referenceCommand,documentOption,selectDocuments} from './documents.js';
 import {dashboard, sessionCommand, vaultCommand} from './workspace.js';
 import {install, previewProfile} from './install.js';
 import fs from 'node:fs';
@@ -45,6 +46,10 @@ wcai switch codex|claude                 Set the preferred provider
 wcai chat [--provider ID]                Start a native interactive session
 wcai ask [--provider ID] [--] question   Send one question
   --share-context | --no-context         Approve once or omit local context
+  --ref ID | --attach FILE               Review selected passages before sharing
+  --topic "terms"                        Rank passages for chat
+wcai reference add ID FILE               Pin a project Markdown or text file
+wcai reference list | remove ID          Inspect or revoke a saved reference
 wcai context [preview|explain] [query]   Preview background or explain ranking
 wcai dashboard [--no-color] [--ascii]    Show local project and provider status
 wcai install [missing|tool] [--dry-run]  Plan or approve installation
@@ -203,13 +208,23 @@ async function main(){
    if(command==='dashboard'&&args.some(arg=>arg!=='--ascii'))fail('Use wcai dashboard [--no-color] [--ascii]');
    return dashboard({...workspace(true),globalCount:notes(personal).length,ascii:args.includes('--ascii')});
  }
+ const documentScope=()=>({project:pick(),state,registry});
+ if(command==='reference')return referenceCommand(args,documentScope());
+ function snapshot(query,items=[]){
+   const documents=items.length?selectDocuments(documentScope(),items,query):[];
+   return buildContext(workspace(),query,documents);
+ }
  if(command==='context'){
    const [action='preview',...query]=args;
    if(!['preview','explain'].includes(action))fail('Use wcai context preview | explain [query]');
-   return console.log(buildContext(workspace(),query.join(' '))[action]);
+   const items=[];
+   while(documentOption(query,0,items))query.splice(0,2);
+   const result=snapshot(query.join(' '),items);
+   if(action==='preview'&&items.length)console.error(result.labels.join('\n'));
+   return console.log(result[action]);
  }
  if(command==='chat'||command==='ask'){
-   return execute(command,args,person,query=>buildContext(workspace(),query));
+   return execute(command,args,person,snapshot);
  }
  if(command==='init'){
    const id=valid(args[0]??path.basename(cwd).toLowerCase());
@@ -281,7 +296,7 @@ async function main(){
    }
  }
  const choices=['setup','configure','providers','provider','switch','chat','ask','context','dashboard',
-   'install','update','preferences','language','init','projects','status','doctor','session','resume','vault','memory','index','agents',
+   'install','update','preferences','language','init','projects','status','doctor','session','resume','vault','memory','index','reference','agents',
    'skills','stack','migrate','legacy','help'];
  const guess=choices.sort((a,b)=>distance(command,a)-distance(command,b))[0];
  fail('Unknown command or arguments. '+(distance(command,guess)<=3?'Try wcai '+guess+' or ':'Try ')+'wcai --help.');

@@ -127,9 +127,9 @@ Manual acceptance with real installations and separate machines
 - [x] Compare lexical search, local co-occurrence embeddings and one-hop
   links on synthetic notes. Keep FTS5 as the default. See the
   [retrieval evaluation](docs/DEVELOPMENT.md) for limitations.
-- [ ] Retrieve passages from references and manage per-request attachments.
-  Demonstrate preview, removal, byte and token limits, revoked or changed
-  sources and per-invocation consent.
+- [x] Retrieve Markdown and text passages from project references or
+  per-request attachments. Require preview and consent. Support removal,
+  changed and revoked sources, a byte limit and a conservative token estimate.
 - [ ] Add adapters for Gemini, Ollama, OpenAI-compatible endpoints and local
   models. Demonstrate an approved model download and offline inference.
   Report quotas only through supported interfaces and leave login stores private.

@@ -2,6 +2,10 @@
 
 ## 0.8.0 · Unreleased
 
+- Select project Markdown and text passages with `--ref` or `--attach`.
+  Preview the exact background, remove documents and approve one request.
+  Cancel sharing if the selected content or saved reference changes.
+
 - Add manual SQLite FTS5 indexing, local project search and Markdown
   excerpt export. Recheck live sources before showing hits. Require
   explicit inclusion of imported snapshots at build and query time.

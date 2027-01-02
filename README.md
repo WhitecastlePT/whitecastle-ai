@@ -5,6 +5,11 @@ The 0.8.0 development branch adds optional [project indexing](docs/MEMORY.md).
 In a registered project run `wcai index rebuild`, then `wcai index search "terms"`.
 This local search requires a Node.js build with SQLite FTS5. It never starts a provider.
 
+The development branch also supports [selected document excerpts](docs/PROVIDERS.md).
+In a registered project, try `wcai context preview --attach README.md "setup"`.
+Use `wcai ask --attach README.md "Explain setup"` to review the selected
+passage and approve a single request. Document sharing requires a terminal.
+
 Version 0.7.0 adds [update checks](docs/INSTALL.md).
 `wcai update --check` compares WCAI with the latest stable GitHub release.
 Use `wcai update --check git` for one package or `wcai update --check --profile`
@@ -186,7 +191,7 @@ Search includes personal notes and the current project by default. Use `--all` f
 
 ## Scope
 
-WCAI generates five role descriptions and five skills. An external assistant interprets these files. Automated orchestration, MCP connections, editor extensions, further execution adapters and SQLite indexing are planned.
+WCAI generates five role descriptions and five skills. An external assistant interprets these files. Automated orchestration, MCP connections, editor extensions and further execution adapters are planned.
 
 See the [vision and traceability matrix](docs/VISION.md),
 [architecture](docs/ARCHITECTURE.md), [memory](docs/MEMORY.md),

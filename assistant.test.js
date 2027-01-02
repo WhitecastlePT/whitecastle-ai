@@ -402,6 +402,129 @@ test('chat requires a terminal and asks before injecting any context', t => {
   assert.deepEqual(JSON.parse(invoke(['chat','--no-context'],{tty:true}).stdout).args,[]);
 });
 
+test('document selection previews exactly what ask and chat send and allows per-call removal', t => {
+  const {provider,run,invoke,project,home} = fixture(t);
+  provider('codex'); provider('claude');
+  run('init','demo');
+  run('switch','codex');
+  fs.writeFileSync(path.join(project,'guide.md'),'Unrelated paragraph\n\nCafé access policy\nReview the schedule.\n\nOther material');
+  fs.writeFileSync(path.join(project,'second file.txt'),'Access appendix <unsafe> @example');
+  run('reference','add','guide','guide.md');
+  assert.match(run('reference','list'),/guide .*guide.md .*current/);
+  assert.doesNotMatch(fs.readFileSync(path.join(home,'.whitecastle-ai','references','demo.json'),'utf8'),/Café|schedule/);
+  const docs = ['--ref','guide','--attach','second file.txt'];
+  const ask = ['ask',...docs,'cafe access'];
+  const preview = run('context','preview',...docs,'cafe access');
+  assert.match(preview,/document 1 lines 3-4.*Café access policy/);
+  assert.doesNotMatch(preview,/Unrelated paragraph|Other material|guide\.md|<unsafe>|@example/);
+  assert.match(preview,/Access appendix/);
+  assert.doesNotMatch(run('context','preview','access'),/Café access policy|Access appendix/);
+  const approved = invoke(ask,{tty:true,input:'y\n'});
+  assert.ok(approved.stderr.includes(preview));
+  assert.match(approved.stderr,/guide\.md .*matching terms 2/);
+  assert.equal(JSON.parse(approved.stdout).input,preview+'\nUser request:\ncafe access');
+  for (const id of ['codex','claude']) {
+    const chat = invoke(['chat','--provider',id,'--topic','cafe access',...docs],{tty:true,input:'y\n'});
+    const data = JSON.parse(chat.stdout);
+    assert.ok(chat.stderr.includes(preview));
+    const sent = id === 'claude' && process.platform === 'linux' ? data.input : data.args[0];
+    assert.equal(sent,preview+'\nAcknowledge this background and wait for the user request.');
+  }
+  const removed = invoke(ask,{tty:true,input:'r 2\ny\n'});
+  const revised = run('context','preview','--ref','guide','cafe access');
+  assert.ok(removed.stderr.includes(revised));
+  assert.equal(JSON.parse(removed.stdout).input,revised+'\nUser request:\ncafe access');
+  const none = invoke(ask,{tty:true,input:'r 1\nr 1\ny\n'});
+  assert.doesNotMatch(JSON.parse(none.stdout).input,/Café access policy|Access appendix/);
+  assert.equal(JSON.parse(invoke(ask,{tty:true,input:'w\n'}).stdout).input,'cafe access');
+  assert.match(run('reference','list'),/guide/);
+  for (const input of ['','n\n','v\nn\n','r 3\n','r 1\nn\n']) {
+    assert.equal(invoke(ask,{tty:true,input,code:1}).stdout,'');
+  }
+  assert.equal(invoke(ask,{input:'y\n',code:1}).stdout,'');
+  for (const flag of ['--share-context','--no-context']) {
+    assert.equal(invoke(['ask',flag,...docs,'review'],{tty:true,input:'y\n',code:1}).stdout,'');
+  }
+  run('reference','remove','guide');
+  assert.match(run('reference','list'),/No saved/);
+  assert.equal(invoke(ask,{tty:true,input:'y\n',code:1}).stdout,'');
+  assert.ok(fs.existsSync(path.join(project,'guide.md')));
+});
+
+test('document access rejects other projects, unsafe files and over-budget excerpts', t => {
+  const {run,invoke,project,home,env} = fixture(t);
+  run('init','demo');
+  const file = path.join(project,'sample.txt');
+  const preview = (...args) => invoke(['context','preview',...args],{code:1});
+  const attach = name => preview('--attach',name);
+  fs.writeFileSync(file,'Café');
+  for (const name of [file,'../sample.txt','Imports/source.md','.git/note.md','sample.pdf',
+      'test.txt:stream.txt','private.txt','missing.txt','node_modules/test.md']) assert.equal(attach(name).stdout,'');
+  const other = path.join(project,'nested');
+  fs.mkdirSync(other);
+  fs.writeFileSync(path.join(other,'test.md'),'Other project');
+  invoke(['init','second'],{cwd:other});
+  assert.equal(attach('nested/test.md').stdout,'');
+  invoke(['context','preview','--attach','sample.txt'],{cwd:home,code:1});
+  const linked = path.join(project,'other.txt');
+  fs.linkSync(file,linked);
+  assert.equal(attach('sample.txt').stdout,'');
+  fs.unlinkSync(linked);
+  for (const content of ['','x'.repeat(262145),'Safe line\n\npassword=unshareable','control\u001b[0m']) {
+    fs.writeFileSync(file,content);
+    const result = attach('sample.txt');
+    assert.doesNotMatch(result.stdout+result.stderr,/unshareable|Safe line|control/);
+  }
+  fs.writeFileSync(file,'é'.repeat(600));
+  env.WCAI_DOCUMENT_TOKENS='800';
+  assert.match(attach('sample.txt').stderr,/token estimate/);
+  env.WCAI_DOCUMENT_TOKENS='4096';
+  env.WCAI_CONTEXT_BYTES='512';
+  assert.match(attach('sample.txt').stderr,/context byte/);
+  delete env.WCAI_CONTEXT_BYTES;
+  assert.match(preview('--attach','sample.txt','--attach','sample.txt').stderr,/Duplicate/);
+  assert.match(preview(...Array(5).fill(['--attach','sample.txt']).flat()).stderr,/four documents/);
+  run('reference','add','sample','sample.txt');
+  fs.writeFileSync(file,'New version');
+  assert.match(run('reference','list'),/changed/);
+  assert.match(preview('--ref','sample').stderr,/Reference changed/);
+  invoke(['reference','add','sample','sample.txt'],{code:1});
+  fs.unlinkSync(file);
+  assert.match(run('reference','list'),/unavailable/);
+  run('reference','remove','sample');
+});
+
+test('document changes and reference revocation during review prevent provider launch', t => {
+  const {run,invoke,home,project,env,provider} = fixture(t);
+  run('init','demo');
+  run('switch','codex');
+  provider('codex');
+  const file = path.join(project,'source.md');
+  fs.writeFileSync(file,'Reviewed text');
+  run('reference','add','guide','source.md');
+  fs.appendFileSync(path.join(home,'tty.mjs'),[
+    'import fs from "node:fs";',
+    'const write=process.stderr.write.bind(process.stderr);',
+    'process.stderr.write=(text,...args)=>{',
+    ' if(String(text).includes("Choice [N]"))fs.writeFileSync(process.env.CHANGE,process.env.DATA);',
+    ' return write(text,...args);',
+    '};'
+  ].join('\n'));
+  env.CHANGE=file;
+  env.DATA='Altered text';
+  const options = {tty:true,input:'yes\n',code:1};
+  const altered = invoke(['ask','--attach','source.md','review'],options);
+  assert.equal(altered.stdout,'');
+  assert.match(altered.stderr,/Document changed/);
+  assert.doesNotMatch(altered.stderr,/Altered text/);
+  fs.writeFileSync(file,'Reviewed text');
+  env.CHANGE=path.join(home,'.whitecastle-ai','references','demo.json');
+  env.DATA='[]';
+  const revoked = invoke(['chat','--ref','guide'],options);
+  assert.equal(revoked.stdout,'');
+  assert.match(revoked.stderr,/Reference revoked/);
+});
+
 test('consent summarizes only selected records and viewing never grants permission', t => {
   const {provider,run,invoke,env} = fixture(t);
   provider('codex'); provider('claude');

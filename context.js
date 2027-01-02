@@ -5,7 +5,7 @@ const words = value => new Set(value.toLowerCase().match(/[\p{L}\p{N}]{2,}/gu));
 const encode = value => JSON.stringify(value).replaceAll('<','\\u003c').replaceAll('>','\\u003e')
   .replaceAll('@','\\u0040').replaceAll('\u2028','\\u2028').replaceAll('\u2029','\\u2029');
 
-export function buildContext({person, project, root, catalog, stack, latest, memory, safe, read}, query = '') {
+export function buildContext({person, project, root, catalog, stack, latest, memory, safe, read}, query = '', documents = []) {
   const limit = Number(process.env.WCAI_CONTEXT_BYTES ?? 8192);
   if (!Number.isInteger(limit) || limit < 512 || limit > 24000) {
     throw Error('Set WCAI_CONTEXT_BYTES to an integer from 512 to 24000.');
@@ -66,6 +66,26 @@ export function buildContext({person, project, root, catalog, stack, latest, mem
   const reasons = [];
   const sources = new Set(['language']);
   let preview = header;
+  const labels = [];
+  if (documents.length) {
+    const budget = Number(process.env.WCAI_DOCUMENT_TOKENS ?? 4096);
+    if (!Number.isInteger(budget) || budget < 1 || budget > 24000) {
+      throw Error('Set WCAI_DOCUMENT_TOKENS to an integer from 1 to 24000.');
+    }
+    let bytes = 0;
+    for (const {source,label,value} of documents) {
+      const line = encode({source,value})+'\n';
+      bytes += Buffer.byteLength(line);
+      if (bytes > budget || Buffer.byteLength(preview+line+footer) > limit) {
+        throw Error('Selected excerpts exceed the document token estimate or context byte limit. Select fewer documents.');
+      }
+      preview += line;
+      sources.add(source);
+      labels.push(label);
+    }
+    labels.push('Document records | '+bytes+' UTF-8 bytes | '+bytes+'/'+budget+' estimated token budget (one per byte)');
+    reasons.push(...labels);
+  }
   // Stable sort preserves newest-first notes and document order on ties.
   for (const {source, value, score, matches} of candidates.sort((a,b) => b.score - a.score)) {
     const key = value.normalize().toLowerCase().replace(/\s+/g,' ').trim();
@@ -84,10 +104,12 @@ export function buildContext({person, project, root, catalog, stack, latest, mem
   preview += footer;
   const size = Buffer.byteLength(preview) + '/' + limit + ' UTF-8 bytes';
   return {preview, size, sources:[...sources], project:project?.id ?? 'global',
+    ...(documents.length ? {labels,verifyDocuments:()=>documents.forEach(doc=>doc.verify())} : {}),
     resource:project ? 'project:'+project.id : 'global', explain:[
     'Context ' + size,
     ...reasons, 'Filtered, duplicate or over budget: ' + excluded,
     'Scope: profile and catalog' + (project ? ' plus current project only' : '') +
-      '. Global notes, imports and source contents excluded.'
+      (documents.length ? '. Only explicitly selected project documents included from source files. Global notes and imports excluded.' :
+        '. Global notes, imports and source contents excluded.')
   ].join('\n')};
 }

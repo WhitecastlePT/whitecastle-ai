@@ -62,6 +62,9 @@ The 0.8.0 development branch implements the full-text portion of SQLite
 indexing in `project-index.js`. The [offline evaluation](DEVELOPMENT.md)
 compares direct links and co-occurrence embeddings. Semantic retrieval
 remains experimental and does not feed provider context.
+Explicit Markdown and text excerpts now pass through a separate review
+and consent step for each invocation. Other document formats are outside
+the current implementation.
 The released baseline below remains at 0.7.0.
 
 Version 0.7.0 adds approved checks for the latest stable WCAI release

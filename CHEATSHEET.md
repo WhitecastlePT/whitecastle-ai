@@ -2,6 +2,25 @@
 
 Quick reference for Whitecastle AI 0.8.0 development · Linux and WSL2 (Bash) and Windows (PowerShell) · Node.js 22+
 
+### Document excerpts in 0.8.0 development
+
+Paths are relative to the registered project root. Use your own existing
+Markdown or plain text files. Commands below assume a project README.
+
+```sh
+wcai reference add guide README.md
+wcai reference list
+wcai context preview --ref guide "setup"
+wcai context explain --ref guide "setup"
+wcai ask --ref guide "How does setup work?"
+wcai chat --attach README.md --topic "setup"
+wcai reference remove guide
+```
+
+In the terminal, `R 1` drops document one and shows the revised background.
+`Y` shares once, `W` omits all background and Enter cancels. See
+[document review](docs/PROVIDERS.md) for transport privacy and limits.
+
 ### Optional project search
 
 Run these commands in a registered project with Node.js and built-in SQLite FTS5.

@@ -43,6 +43,42 @@ To use the previous task, save a reviewed summary with
 `wcai session save`, switch providers and check `wcai context preview`.
 WCAI has no access to private conversation history.
 
+## Selected documents in 0.8.0 development
+
+Inside a registered project, use paths relative to its source root, even
+from a subdirectory. Save a reference for reuse or attach a file to one
+invocation. Select up to four distinct files before the question.
+
+```sh
+wcai reference add design docs/design.md
+wcai reference list
+wcai context preview --ref design --attach notes.txt "authentication"
+wcai context explain --ref design "authentication"
+wcai ask --ref design --attach notes.txt "Review authentication"
+wcai chat --provider claude --ref design --topic "authentication"
+wcai reference remove design
+```
+
+The question ranks passages for ask. The optional chat topic ranks
+passages without sending a separate question. A missing topic or zero
+matches selects the first passage and the review labels that fallback.
+Use `context preview` with the same terms to inspect locally without
+starting a provider. The invocation itself always builds a fresh snapshot.
+
+Review the printed destination, filenames, line ranges, limits and complete
+background. **R 2** removes the second selection from this call, renumbers
+the remaining items and displays a fresh preview. Repeat as needed.
+**Y** approves the last preview once. **W** launches without any WCAI
+background. **N** or Enter cancels. Removal cannot revoke data already sent
+or prevent a native agent reading files through its own workspace access.
+File paths appear in the local review. Document records sent to the
+provider contain a number, line range and passage. The passage itself
+can include paths or other private information.
+
+Document requests reject CI, redirected streams, `--share-context` and
+`--no-context`. Ordinary requests retain the behavior below. Read the
+transport table before selecting sensitive material for interactive chat.
+
 ## Approval and I/O
 
 - Interactive calls summarize the provider, project, included sources, UTF-8

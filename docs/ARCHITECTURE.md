@@ -56,6 +56,7 @@ and clears it after successful verification. Codex recovery is manual.
 | vault-core.js, vault.js and catalog.json | Shared vault operations, staged registration and recovery, legacy entry point and reviewed templates |
 | workspace.js | Dashboard, session commands and desktop URI dispatch |
 | context.js | Compose, rank, filter and explain a bounded context snapshot |
+| documents.js | Pin project references, validate selected sources, rank passages and verify freshness after approval |
 | project-index.js | Explicit project index rebuild, FTS5 search, source verification and Markdown excerpt export |
 | redaction.js | Shared sensitive names and credential checks, plus control character screening for provider context |
 | launchers.json and launchers.js | Packaged provider and npm entry metadata with validation |
@@ -86,8 +87,10 @@ writes compare validated values under the lock and skip unchanged data.
    same builder for preview, explanation and execution.
 4. A terminal user sees a summary and can inspect the complete in-memory
    snapshot, share it once, proceed without it or cancel. An explicit option
-   approves one invocation. Without approval, unattended calls pass only
-   the user request. No prompt files are written to the project.
+   approves one ordinary invocation. Explicit documents always require
+   terminal review. Removing a selection rebuilds the displayed snapshot.
+   After approval the launcher rechecks selected documents and references
+   before using the reviewed text. No prompt files are written to the project.
 5. The native process owns authentication, access policies and model calls.
    WCAI propagates its status. A reviewed summary enters Markdown only when
    explicitly saved, independently of any provider session identifier.
