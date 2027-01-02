@@ -27,6 +27,7 @@
     "context.js",
     "documents.js",
     "project-index.js",
+    "recall.js",
     "redaction.js",
     "workspace.js",
     "install.js",

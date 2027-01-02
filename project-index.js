@@ -9,7 +9,7 @@ const sourceId = (id,relative,digest,imported) =>
   hash(id+'\0'+(imported ? 'snapshot:'+digest : 'markdown:'+relative));
 const usage = 'Use wcai index rebuild [--imports] or wcai index search|export [--imports] "terms"';
 
-function eligible(file) {
+export function eligibleMarkdown(file) {
   const name = path.basename(file);
   if (/^\.|private|personal|[\r\n\t]/i.test(name) || sensitiveName(name) || blockedContext(name)) return;
   const stat = safe(file);
@@ -40,7 +40,7 @@ function build(db,scope,imports) {
   let skipped = 0, duplicates = 0;
   db.exec('BEGIN');
   for (const {file,imported} of files(scope,imports)) {
-    const body = eligible(file);
+    const body = eligibleMarkdown(file);
     if (!body) { skipped++; continue; }
     const relative = path.relative(scope.root,file).split(path.sep).join('/');
     const digest = hash(body);
@@ -83,7 +83,7 @@ function search(db,scope,imports,query,markdown) {
     const paths = [];
     for (const {file} of origins.all(row.source)) {
       const live = current.get(file);
-      const body = live && eligible(live.file);
+      const body = live && eligibleMarkdown(live.file);
       if (!body || body !== row.body || live.imported !== row.imported ||
           hash(body) !== row.digest || sourceId(scope.id,file,row.digest,live.imported) !== row.source) {
         stale = true;

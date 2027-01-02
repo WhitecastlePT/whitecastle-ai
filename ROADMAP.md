@@ -123,6 +123,8 @@ Manual acceptance with real installations and separate machines
 
 - [x] Offer an explicit local daily brief across registered project vaults.
 - [x] Include optional read-only Git change counts in the daily brief.
+- [x] Recall decisions, tasks and session evidence by topic across explicitly
+  selected vaults. Keep links within a project and cite the source lines.
 
 - [x] Rebuild a project-scoped SQLite full-text index from Markdown. Preserve
   stable source IDs, provenance, filtering and cross-snapshot deduplication.

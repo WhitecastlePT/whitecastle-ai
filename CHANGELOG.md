@@ -2,6 +2,9 @@
 
 ## 0.8.0 · Unreleased
 
+- Find decisions, open tasks and session excerpts by topic with `wcai recall`.
+  Support explicit cross-project lookup, local wiki labels and file citations.
+
 - Add `wcai brief [project] --git` for local staged, unstaged, untracked
   and conflicted file counts without exposing filenames.
 

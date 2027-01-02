@@ -68,6 +68,7 @@ export function dashboard({version, person, project, ready, catalog, stack, late
   row('Missing',missing.join(', ') || 'No missing dependencies',missing.length ? 'yellow' : 'green');
   row('Checks','Runtime and login unchecked','dim');
   row('Brief','wcai brief [project] [--git]');
+  row('Recall','wcai recall --all "topic"');
 }
 
 export function gitSummary(root,command,runGit=spawnSync) {

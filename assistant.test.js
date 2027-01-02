@@ -54,6 +54,84 @@ function fixture(t, prefix = 'wcai São João ') {
   return {run,invoke,env,home,project,vault,bin,provider,mock};
 }
 
+test('recall groups direct matches and one-hop evidence without crossing vault boundaries', t => {
+  const {home,vault,invoke,run}=fixture(t);
+  run('init','demo');
+  run('memory','add','Decisão: autenticação central [[AUTH-42]]');
+  run('session','Review enrolment [[AUTH-42]]');
+  run('session','Unrelated recent work');
+  fs.writeFileSync(path.join(vault,'Tasks.md'),[
+    '# Tasks','- [ ] Verify login [[AUTH-42]] [[SEC-1]]','- [x] Finished [[AUTH-42]]',
+    '- [ ] Two hops [[SEC-1]]','- [ ] External [[../AUTH-42]]','- [ ] Bare AUTH-42'
+  ].join('\n'));
+  fs.writeFileSync(path.join(vault,'Decisions.md'),'- Approved: Central service for autenticação');
+  const other=path.join(home,'other');
+  fs.mkdirSync(other);
+  invoke(['init','other'],{cwd:other});
+  invoke(['memory','add','- [ ] Different issue [[AUTH-42]]'],{cwd:other});
+  invoke(['session','Autenticação central for reports'],{cwd:other});
+  const before=run('context','preview');
+  const topic='AUTENTICACAO central';
+  const local=run('recall',topic);
+  assert.match(local,/\[demo\][\s\S]*Decision \| direct \| Notes\/.+\.md:1.*central[\s\S]*Decisions\.md:1/);
+  assert.match(local,/Open task \| via \[\[AUTH-42\]\] \| Tasks\.md:2 \| Verify login/);
+  assert.match(local,/Session \| via \[\[AUTH-42\]\] \| Sessions\/.+\.md:3 \| Review enrolment/);
+  assert.doesNotMatch(local,/Two hops|Finished|recent work|Bare|External|other|reports/);
+  assert.equal(invoke(['recall','--project','demo',topic],{cwd:home,tty:true}).stdout.trim(),local);
+  const all=invoke(['recall','--all',topic],{cwd:home}).stdout;
+  assert.match(all,/\[other\][\s\S]*Session \| direct .*reports/);
+  assert.doesNotMatch(all,/Different issue/);
+  invoke(['memory','add','- [ ] Verify autenticação central'],{cwd:other});
+  assert.match(run('recall','--all',topic),/^\[other\][\s\S]*\[demo\]/);
+  fs.renameSync(path.join(home,'WhitecastleWorkspaces','other'),path.join(home,'archived'));
+  const partial=invoke(['recall','--all',topic]);
+  assert.equal(partial.stdout.trim(),local);
+  assert.match(partial.stderr,/Projects unavailable: 1/);
+  assert.equal(run('context','preview'),before);
+  assert.equal(fs.existsSync(path.join(home,'.whitecastle-ai','indexes')),false);
+  assert.equal(run('recall','missing topic'),'No matches.');
+  for(const args of [[],['--all'],['--project','missing','demo'],['--project','--all','demo'],
+    ['--all','--project','demo','x'],['--imports','x'],['!'],['x'.repeat(513)]]){
+    assert.equal(invoke(['recall',...args],{code:1}).stdout,'');
+  }
+  assert.equal(invoke(['recall',topic],{cwd:home,code:1}).stdout,'');
+});
+
+test('recall screens live sources in legacy folders and limits results', t => {
+  const {home,project,vault,invoke,run}=fixture(t);
+  run('init','demo');
+  const folder=path.join(vault,'Notas');
+  const sessions=path.join(vault,'Sessoes');
+  fs.mkdirSync(folder);
+  fs.mkdirSync(sessions);
+  run('memory','global','Decision: query private global');
+  fs.mkdirSync(path.join(vault,'Imports'));
+  const hidden='Decision: query excluded';
+  fs.writeFileSync(path.join(vault,'Imports','demo.md'),hidden);
+  fs.writeFileSync(path.join(project,'Tasks.md'),'- [ ] query excluded');
+  for(const [name,value] of [['.hidden',hidden],['personal',hidden],['credentials',hidden],
+    ['large',hidden+' '.repeat(65536)],['control',hidden+'\x1b'],['data',hidden+'\npassword=sample'],
+    ['code','~~~md\n'+hidden+'\n~~~']]){
+    fs.writeFileSync(path.join(folder,name+'.md'),value);
+  }
+  fs.linkSync(path.join(vault,'Imports','demo.md'),path.join(folder,'copy.md'));
+  fs.writeFileSync(path.join(sessions,'old.md'),'old query handoff');
+  const file=path.join(folder,'history.md');
+  fs.writeFileSync(file, ['first','first','second','third','fourth'].map(x=>'Decision: query '+x).join('\n'));
+  const result=invoke(['recall','query']);
+  assert.match(result.stdout,/Notas\/history\.md:1 .*first/);
+  assert.match(result.stdout,/Notas\/history\.md:4 .*third/);
+  assert.match(result.stdout,/Sessoes\/old\.md:1 .*old query/);
+  assert.doesNotMatch(result.stdout,/fourth|excluded|private global|history\.md:2/);
+  assert.match(result.stderr,/Files skipped: 7/);
+  fs.writeFileSync(file,'- [ ] query updated');
+  fs.unlinkSync(path.join(sessions,'old.md'));
+  const updated=run('recall','query');
+  assert.match(updated,/query updated/);
+  assert.doesNotMatch(updated,/first|old query|excluded/);
+  assert.ok(!updated.includes(home));
+});
+
 test('project index filters sensitive data, checks live sources and keeps stable IDs', async t => {
   const {home,vault,invoke,run} = fixture(t);
   run('init','demo');

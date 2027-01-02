@@ -1,5 +1,7 @@
 # wcai cheat sheet
 
+Quick reference for Whitecastle AI 0.8.0 development · Linux and WSL2 (Bash) and Windows (PowerShell) · Node.js 22+
+
 ### Daily review in 0.8.0 development
 
 Save separate notes inside a registered project. Run the brief anywhere.
@@ -13,7 +15,20 @@ wcai brief demo --git
 wcai resume demo
 ```
 
-Quick reference for Whitecastle AI 0.8.0 development · Linux and WSL2 (Bash) and Windows (PowerShell) · Node.js 22+
+### Recall by topic
+
+For example, save these two notes in a registered demo project.
+
+```sh
+wcai memory add "Decision: Require authentication for exports [[EXP-42]]"
+wcai memory add "- [ ] Verify the login prompt [[EXP-42]]"
+wcai recall "authentication"
+wcai recall --project demo "authentication"
+wcai recall --all "authentication"
+```
+
+The decision matches directly. Its shared label also retrieves the task
+in the same project. The last two commands work from any directory.
 
 ### Document excerpts in 0.8.0 development
 

@@ -57,6 +57,47 @@ Back up both private roots together. Registry paths are machine-specific.
 No background synchronization or indexing runs. See the roadmap for proposed
 retrieval and synchronization work.
 
+## Recall by topic
+
+Run `wcai recall "export format"` inside a registered project or vault.
+Use `wcai recall --project demo "export format"` from elsewhere.
+`wcai recall --all "export format"` searches all registered projects.
+Choose keywords in the language of the notes. Recall neither translates
+the query nor calls a model. No index rebuild is needed.
+
+Recall looks for these records regardless of age.
+
+| Category | Sources |
+| --- | --- |
+| Decision | Lines marked `Decision:`, `Decisão:` or `Approved:` in notes and Decisions.md, optionally preceded by a list marker |
+| Open task | Unchecked Markdown list items in notes and Tasks.md |
+| Session | Lines in session files, including older handoffs |
+
+Session text describes past work. Verify current status in the source.
+The parser skips fenced code blocks but may match other examples.
+Each excerpt shows its project, vault-relative filename and line number.
+
+All query words must occur on one line for a direct match. Matching
+ignores case and accents and prefers consecutive words in query order.
+Use up to 32 words and 512 characters. A direct excerpt containing a
+simple wiki label such as `[[EXP-42]]` can also bring in records with
+that exact label from the same project. These are marked `via`. Labels
+are case-sensitive and limited to 64 characters. They are never opened.
+Indirect matches cannot add further links. A shared label indicates
+possible relevance, not approval or a verified dependency.
+
+Recall checks up to 200 notes and 100 sessions per project in reverse
+filename order, plus Tasks.md and Decisions.md. Legacy directories take
+precedence. Only direct files up to 64 KiB that pass the indexer's safety
+checks qualify. Global notes, imports and repository files stay outside
+the search. A warning counts skipped files and unavailable vaults.
+
+The report shows up to three distinct excerpts per category and project,
+each drawn from a window of up to 320 characters. Direct evidence comes
+first. Projects with direct hits in more categories rank higher, then those
+with more phrase matches across categories. Registration order breaks ties.
+Use a project ID to inspect results beyond the first ten projects.
+
 ## Optional SQLite project search
 
 Use a Node.js build exposing `node:sqlite` and FTS5. Run `wcai index rebuild`

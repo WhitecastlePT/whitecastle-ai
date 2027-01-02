@@ -68,6 +68,7 @@ wcai language <en|pt-PT|...>             Set the assistant response language
 wcai init [short-name]                   Register this folder and create a vault
 wcai projects | status | doctor          Inspect local state
 wcai brief [project] [--git]             Review handoffs, tasks and Git status
+wcai recall [--all|--project ID] topic   Find related decisions, tasks and sessions
 wcai doctor --versions [tool]            Check profile or tool versions
   --min X.Y.Z                            Compare a named tool to your minimum
 wcai session "summary"                   Save a handoff
@@ -183,6 +184,14 @@ async function main(){
  }
  const folder=(root,name,old)=>path.join(root,safe(path.join(root,old))?old:name);
  const sessions=p=>folder(vault(p.id),'Sessions','Sessoes');
+ if(command==='recall'){
+   const {recall}=await import('./recall.js');
+   return recall(args,{projects,pick,scope:p=>{
+     const root=vault(p.id);
+     if(!safe(root)?.isDirectory())fail('Missing vault.');
+     return {root,files:notes(folder(root,'Notes','Notas')),history:notes(sessions(p))};
+   }});
+ }
  if(command==='index'){
    const project=pick(),root=vault(project.id);
    const {projectIndex}=await import('./project-index.js');
@@ -306,7 +315,7 @@ async function main(){
      return;
    }
  }
- const choices=['setup','configure','providers','provider','switch','chat','ask','context','dashboard','brief',
+ const choices=['setup','configure','providers','provider','switch','chat','ask','context','dashboard','brief','recall',
    'install','update','preferences','language','init','projects','status','doctor','session','resume','vault','memory','index','reference','agents',
    'skills','stack','migrate','legacy','help'];
  const guess=choices.sort((a,b)=>distance(command,a)-distance(command,b))[0];

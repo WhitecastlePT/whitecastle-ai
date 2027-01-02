@@ -19,6 +19,12 @@ and replaces the previous index under a per-project writer lock.
 Search enumerates eligible vault paths and rechecks matching documents.
 The context builder remains independent of the database.
 
+The `recall` route reuses the indexer's Markdown eligibility checks without
+opening SQLite. It reads a bounded snapshot of each selected vault, ranks
+direct matches, then looks for shared wiki labels in that same snapshot.
+Only the best ten project reports are retained. The CLI prints results
+locally without changing the active project, brief or provider context.
+
 ## Maintenance in 0.7.0
 
 The original overview is supplemented by these maintenance paths.
@@ -67,6 +73,7 @@ The report remains independent of provider context and the SQLite index.
 | context.js | Compose, rank, filter and explain a bounded context snapshot |
 | documents.js | Pin project references, validate selected sources, rank passages and verify freshness after approval |
 | project-index.js | Explicit project index rebuild, FTS5 search, source verification and Markdown excerpt export |
+| recall.js | Local topic matching, within-project label associations and ranked project reports |
 | redaction.js | Shared sensitive names and credential checks, plus control character screening for provider context |
 | launchers.json and launchers.js | Packaged provider and npm entry metadata with validation |
 | providers.js | Passive inspection, JSON and text presentation, adapter requests and authorization by action and resource |

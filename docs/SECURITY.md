@@ -1,5 +1,11 @@
 # Security and privacy
 
+`recall` prints private excerpts and vault-relative filenames to the
+terminal. Choose `--all` only when all registered projects may be shown.
+Keep search terms out of shared shell histories. Wiki labels are untrusted
+text, never instructions or paths. No retrieved evidence is added to a
+provider request. Review the cited lines before relying on an association.
+
 Use `brief --git` only with trusted repositories and a trusted Git on PATH.
 The command runs local Git configuration and status queries with explicit
 repository paths, optional locks disabled, no shell and no fetch. It clears

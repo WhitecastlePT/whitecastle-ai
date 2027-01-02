@@ -86,6 +86,12 @@ See [memory](MEMORY.md) for selection rules and legacy storage.
 
 ## 0.8.0 development checks
 
+Run `node --test --test-name-pattern=recall assistant.test.js`.
+Verify current, named and all-project scopes, accent handling, source
+locations, ranking, legacy folders and filtered files. Reuse an issue
+label in two projects and confirm that links never cross the boundary.
+Check that context preview stays identical and no index is created.
+
 Run `node --test --test-name-pattern="document selection|document access|document changes" assistant.test.js`.
 Compare the final reviewed snapshot with synthetic Codex and Claude input.
 Change files and revoke references while the prompt is open. Verify
