@@ -1,5 +1,10 @@
 # Whitecastle AI
 
+The 0.8.0 development build supports local Ollama inference. Start a trusted
+local service, run `wcai ollama list` and use an exact installed model name
+with `wcai ask --provider ollama --model NAME --no-context "Hello"`.
+See [provider setup](docs/PROVIDERS.md) for chat and privacy boundaries.
+
 After setup, run `wcai` again in an interactive terminal. The development
 build opens a local conversation below the dashboard. Try “What is pending?”
 or “What did we decide about authentication?”. Outside a registered project

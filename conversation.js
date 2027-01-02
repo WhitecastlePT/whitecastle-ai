@@ -31,6 +31,10 @@ export async function conversation({projects,current,person,pick,showBrief,findT
         }
         if(query==='/chat'){
           if(!project && current)throw Error('Use /use ID to choose the chat workspace.');
+          if(person.provider==='ollama'){
+            console.error(pt?'Ollama local. O histórico local fica de fora.':'Local Ollama. Local dialogue is excluded.');
+            return {project};
+          }
           const root=project?.root??process.cwd();
           if(blockedContext(root) || /[\r\n]/.test(root))throw Error('Unsafe workspace path.');
           console.error((pt?'Conversa externa':'External chat')+' | '+(person.provider??'none')+' | '+root);

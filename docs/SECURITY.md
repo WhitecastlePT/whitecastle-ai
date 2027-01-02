@@ -1,5 +1,13 @@
 # Security and privacy
 
+Ollama requires a trusted local server and installed model. WCAI connects
+only to 127.0.0.1:11434 without following redirects or using OLLAMA_HOST.
+It checks model metadata before every turn and excludes known cloud names
+and remote entries. Metadata cannot guarantee server behavior. A local
+service can log or forward requests. Verify isolation separately before
+processing sensitive material. Chat resends its in-memory history and
+approved background each turn. No tools or workspace access are granted.
+
 The local prompt searches all registered vaults outside a project or
 after `/all`. Check the prompt scope before displaying private notes.
 Git requires confirmation. Only `/chat` enters provider consent. It exits

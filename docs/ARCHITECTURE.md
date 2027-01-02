@@ -52,6 +52,11 @@ and clears it after successful verification. Codex recovery is manual.
 
 ## Implemented boundaries
 
+The Ollama adapter in `ollama.js` uses Node HTTP directly. The provider
+layer retains launch and context authorization, including attachment
+review. Model selection stays in the machine profile. No CLI process,
+automatic download, background service startup or fallback is involved.
+
 On interactive repeat launches, `conversation.js` routes fixed Portuguese
 and English question patterns to brief and recall. Other text is a local
 keyword search. This loop has no model or persistent transcript. Project

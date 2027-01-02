@@ -1,5 +1,18 @@
 # wcai cheat sheet
 
+### Local Ollama in 0.8.0 development
+
+Replace NAME with a model listed by the first command.
+
+```sh
+wcai ollama list
+wcai ollama use NAME
+wcai ask --provider ollama --no-context "Hello"
+wcai chat --provider ollama
+```
+
+Use `/exit` to finish chat. Optionally select it with `wcai switch ollama`.
+
 Quick reference for Whitecastle AI 0.8.0 development · Linux and WSL2 (Bash) and Windows (PowerShell) · Node.js 22+
 
 ### Daily review in 0.8.0 development

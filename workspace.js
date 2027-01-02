@@ -64,7 +64,7 @@ export function dashboard({version, person, project, ready, catalog, stack, late
   console.log();
   row('Providers','Preferred provider: ' + (person.provider ?? 'none'),'bold');
   row('Chat / ask','Codex: ' + status('codex') + sep + 'Claude: ' + status('claude'));
-  row('CLI only','Gemini: ' + status('gemini') + sep + 'Ollama: ' + status('ollama'));
+  row('CLI status','Gemini: ' + status('gemini') + sep + 'Ollama: ' + status('ollama'));
   row('Missing',missing.join(', ') || 'No missing dependencies',missing.length ? 'yellow' : 'green');
   row('Checks','Runtime and login unchecked','dim');
   row('Brief','wcai brief [project] [--git]');

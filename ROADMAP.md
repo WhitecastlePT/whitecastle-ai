@@ -139,8 +139,9 @@ Manual acceptance with real installations and separate machines
 - [x] Retrieve Markdown and text passages from project references or
   per-request attachments. Require preview and consent. Support removal,
   changed and revoked sources, a byte limit and a conservative token estimate.
-- [ ] Add adapters for Gemini, Ollama, OpenAI-compatible endpoints and local
-  models. Demonstrate an approved model download and offline inference.
+- [x] Support installed local GGUF models through Ollama inventory, ask and chat.
+- [ ] Add adapters for Gemini and OpenAI-compatible endpoints.
+  Demonstrate an approved model download and network-disconnected inference.
   Report quotas only through supported interfaces and leave login stores private.
 
 ## 0.9.0 · Automation under user control

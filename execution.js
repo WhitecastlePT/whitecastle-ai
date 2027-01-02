@@ -8,14 +8,14 @@ export function executable(tool) {
   return inspectTool(tool).command;
 }
 
-export async function withPrompt(dialog, signal) {
+export async function withPrompt(dialog, signal, interrupt) {
   if (signal?.aborted || !process.stdin.isTTY || !process.stderr.isTTY || process.env.CI) return;
   const rl = createInterface({input:process.stdin, output:process.stderr});
   const lines = rl[Symbol.asyncIterator]();
   const stop = () => rl.close();
   signal?.addEventListener('abort',stop,{once:true});
   try {
-    rl.once('SIGINT', () => { process.exitCode = 130; rl.close(); });
+    rl.once('SIGINT', () => { process.exitCode = 130; interrupt?.(); rl.close(); });
     return await dialog(async message => {
       process.stderr.write(message);
       const line = await lines.next();

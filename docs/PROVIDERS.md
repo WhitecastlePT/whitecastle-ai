@@ -15,7 +15,24 @@ through the provider's own CLI before using WCAI.
 | --- | --- | --- |
 | codex | codex with optional initial prompt | codex exec - |
 | claude | claude with optional initial prompt | claude --print |
-| gemini, ollama | CLI discovery only | Planned |
+| ollama | Local chat over loopback HTTP | Local chat API with one user turn |
+| gemini | CLI discovery only | Planned |
+
+### Local Ollama
+
+Start a trusted Ollama service on 127.0.0.1 port 11434. Run `wcai ollama list`
+to query supported installed GGUF models. Use `wcai ollama use NAME` with
+the exact name including the tag. This saves only the model selection.
+`wcai switch ollama` sets the provider preference separately. For a single
+invocation use `wcai ask --provider ollama --model NAME --no-context "Hello"`
+or `wcai chat --provider ollama --model NAME`. Use a terminal outside CI
+for chat. Exit with an empty line or `/exit`. No model is downloaded.
+
+The inventory timeout is five seconds and each non-streaming response
+has a three-minute timeout and a 4 MiB limit. Chat accepts up to 30 turns,
+16,000 characters per input and 128 KiB of message text before a request.
+The CLI discovery field reports executable presence independently of
+service availability. Ollama uses the `loopback` transport for both modes.
 | openai-compatible, local | Preference only | Planned |
 
 For 0.6.0, local help was verified on Windows 11 on 2027-01-01 with
@@ -164,15 +181,15 @@ Each command writes one JSON object. No paths or credentials are included.
 | providers[].id | Provider ID string |
 | providers[].name | Display name string |
 | providers[].discovery | `unchecked`, `unsupported`, `missing`, `unsupported-launcher` or `available` |
-| providers[].ask | `stdin` or null for unsupported requests |
-| providers[].chat | Shared background transport `argument`, `stdin` or null for unsupported chat |
+| providers[].ask | `stdin`, `loopback` or null for unsupported requests |
+| providers[].chat | Shared background transport `argument`, `stdin`, `loopback` or null for unsupported chat |
 
 ### Internal request contract
 
 `request(mode, args, profile, context, options)` returns a promise. It
 resolves with provider, mode, status, exitCode, transport, inputBytes and
 contextBytes. Status is completed, failed, cancelled, denied or timeout.
-Transport is terminal, argument, stdin or none. Counts measure UTF-8 bytes
+Transport is terminal, argument, stdin, loopback or none. Counts measure UTF-8 bytes
 of the initial payload and the included context. They exclude later terminal
 input, native output and service traffic. Invalid requests, unavailable
 launchers and startup errors throw. The CLI passes native output through.

@@ -633,6 +633,41 @@ test('consent summarizes only selected records and viewing never grants permissi
   assert.equal(JSON.parse(ask('v\nw\n').stdout).input,'review');
 });
 
+test('Ollama inventory and chat stay on loopback with explicit model and context', t=>{
+  const {home,env,run,invoke}=fixture(t);
+  const mock=path.join(home,'http.mjs');
+  const log=path.join(home,'requests');
+  fs.writeFileSync(mock,[
+    "import http from 'node:http'; import {EventEmitter} from 'node:events'; import fs from 'node:fs';",
+    "import {Readable} from 'node:stream'; import assert from 'node:assert/strict';",
+    "http.request=(url,options,respond)=>{",
+    "assert.match(url,/^http:\\/\\/127\\.0\\.0\\.1:11434\\/api\\/(tags|chat)$/);",
+    "const req=new EventEmitter(); req.end=body=>{",
+    "const local={name:'demo:1',size:256,details:{format:'gguf'}};",
+    "if(body) fs.appendFileSync(process.env.LOG,body+'\\n');",
+    "const result=body?{done:true,message:{content:'answer'}}:{models:[local,{...local,name:'other',remote_host:'remote'}]};",
+    "const res=Readable.from([Buffer.from(JSON.stringify(result))]); res.statusCode=Number(process.env.STATUS||200);",
+    "respond(res);req.emit('close');};return req;};"
+  ].join('\n'));
+  env.NODE_OPTIONS='--import='+pathToFileURL(mock).href;
+  env.LOG=log;
+  assert.equal(run('ollama','list'),'demo:1');
+  run('ollama','use','demo:1');
+  run('switch','ollama');
+  invoke(['ask','--model','other','hidden'],{code:1});
+  invoke(['ask','hidden'],{tty:true,input:'n\n',code:1});
+  assert.ok(!fs.existsSync(log));
+  assert.equal(run('ask','--no-context','hello'),'answer');
+  invoke(['ask','question'],{tty:true,input:'v\ny\n'});
+  invoke(['chat','--no-context'],{tty:true,input:'one\ntwo\n/exit\n'});
+  const calls=fs.readFileSync(log,'utf8').trim().split('\n').map(line=>JSON.parse(line));
+  assert.deepEqual(calls[0].messages,[{role:'user',content:'hello'}]);
+  assert.equal(calls[1].messages[0].content,run('context','preview','question'));
+  assert.deepEqual(calls[3].messages.map(m=>m.content),['one','answer','two']);
+  env.STATUS='302';
+  assert.match(invoke(['ask','hello'],{code:1}).stderr,/Local Ollama request failed/);
+});
+
 test('local conversation scopes topics, declines Git and never forwards unknown text', t=>{
   const {home,run,invoke,provider}=fixture(t);
   run('init','demo');

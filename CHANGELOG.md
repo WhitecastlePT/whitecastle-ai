@@ -2,6 +2,9 @@
 
 ## 0.8.0 · Unreleased
 
+- Add loopback Ollama inventory, model selection, ask and multi-turn chat.
+  Keep model selection separate from the provider preference.
+
 - Start an interactive local conversation after the dashboard on subsequent
   launches. Support Portuguese and English shortcuts and explicit native chat.
 

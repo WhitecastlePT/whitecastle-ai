@@ -21,6 +21,7 @@
     "vault-core.js",
     "setup.js",
     "providers.js",
+    "ollama.js",
     "launchers.js",
     "launchers.json",
     "execution.js",
