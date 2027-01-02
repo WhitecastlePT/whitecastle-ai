@@ -35,6 +35,22 @@ test('persistent memory',async t=>{
  await t.test('stack detection',()=>{fs.writeFileSync(path.join(sub,'pom.xml'),'');fs.writeFileSync(path.join(a,'data.sql'),'');assert.match(run(sub,'stack'),/Java\/Maven, SQL/)});
  await t.test('resume by name',()=>{run(sub,'session','validate CSV');assert.match(run(base,'resume','alfa'),/validate CSV/);assert.doesNotMatch(run(b,'resume'),/validate CSV/)});
  await t.test('scoped search',()=>{run(a,'memory','add','sample private');run(base,'memory','global','sample public');assert.match(run(b,'memory','search','sample'),/public/);assert.doesNotMatch(run(b,'memory','search','sample'),/private/);assert.match(run(base,'memory','search','sample','--all'),/private/)});
+ await t.test('explicit local brief across projects',()=>{
+   const old=run(a,'memory','add','Decision: outdated');
+   fs.utimesSync(old,1,1);
+   const task=run(a,'memory','add','- [ ] check CSV');
+   fs.utimesSync(task,1,1);
+   run(a,'memory','add','- [x] completed');
+   run(b,'memory','add','Decision: choose JSON');
+   run(b,'memory','add','- [ ] password=hidden');
+   run(base,'memory','global','- [ ] global task');
+   const result=run(base,'brief');
+   assert.match(result,/alfa[\s\S]*validate CSV[\s\S]*check CSV/);
+   assert.match(result,/beta[\s\S]*choose JSON/);
+   assert.doesNotMatch(result,/outdated|completed|hidden|global task/);
+   assert.doesNotMatch(run(a,'brief','beta'),/alfa|CSV/);
+   assert.doesNotMatch(run(a,'dashboard'),/check CSV|choose JSON/);
+ });
  await t.test('nested project',()=>{run(sub,'init','child');assert.match(run(sub),/child/);assert.doesNotMatch(run(sub,'resume'),/validate CSV/)});
 });
 

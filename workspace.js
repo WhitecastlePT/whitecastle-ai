@@ -1,4 +1,6 @@
 import path from 'node:path';
+import {safe,read} from './storage.js';
+import {blockedContext,sensitiveName} from './redaction.js';
 import { styleText } from 'node:util';
 import { detection, inspectTools, local, useColor } from './diagnostics.js';
 import { dependencies } from './install.js';
@@ -63,6 +65,50 @@ export function dashboard({version, person, project, ready, catalog, stack, late
   row('CLI only','Gemini: ' + status('gemini') + sep + 'Ollama: ' + status('ollama'));
   row('Missing',missing.join(', ') || 'No missing dependencies',missing.length ? 'yellow' : 'green');
   row('Checks','Runtime and login unchecked','dim');
+  row('Brief','wcai brief [project]');
+}
+
+export function brief(projects,sources,now=new Date()) {
+  const since=new Date(now);
+  since.setDate(since.getDate()-1);
+  since.setHours(0,0,0,0);
+  if(!projects.length)return console.log('No registered projects.');
+  console.log('Local brief | Open tasks | Decisions edited since yesterday (local time)');
+  for(const project of projects){
+    let data;
+    try { data=sources(project); }
+    catch { console.log('Project unavailable.'); continue; }
+    console.log('\n'+project.id+' | wcai resume '+project.id);
+    let skipped=0;
+    function inspect(file){
+      try {
+        const name=path.basename(file);
+        const st=safe(file);
+        if(st?.isFile() && st.nlink===1 && st.size<=65536 && !sensitiveName(name) && !blockedContext(name)){
+          const body=read(file);
+          if(!blockedContext(body))return {body,name,mtime:st.mtime};
+        }
+      } catch { /* Continue with other readable notes. */ }
+      skipped++;
+    }
+    const session=data.latest && inspect(data.latest);
+    if(session)console.log('Latest session ('+session.name+'): '+session.body.trim().replace(/\s+/g,' ').slice(0,300));
+    else console.log(data.latest?'Latest session withheld.':'No saved sessions.');
+    let count=0;
+    for(const file of data.files.slice(0,200)){
+      const note=inspect(file);
+      if(!note)continue;
+      for(const [index,line] of note.body.split(/\r?\n/).entries()){
+        const task=line.match(/^\s*[-*+] \[ \]\s+(.+)/);
+        const decision=note.mtime>=since && note.mtime<=now && line.match(/^\s*(?:decision|decisão):\s*(.+)/i);
+        if(!task && !decision)continue;
+        if(++count<=10)console.log((task?'Open':'Decision')+' ('+note.name+':'+(index+1)+'): '+(task||decision)[1].slice(0,240));
+      }
+    }
+    if(count>10)console.log('Additional matches: '+(count-10));
+    skipped+=Math.max(0,data.files.length-200);
+    if(skipped)console.log('Files skipped: '+skipped);
+  }
 }
 
 export async function sessionCommand(args, {pick, sessions, note, notes, text, read}) {

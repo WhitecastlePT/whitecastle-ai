@@ -46,6 +46,11 @@ and clears it after successful verification. Codex recovery is manual.
 
 ## Implemented boundaries
 
+The explicit `brief` route passes registered vault sources to
+`workspace.js`. It reads local Markdown independently of the index and
+provider context. The dashboard advertises the command without processing
+other projects' notes.
+
 | Module | Responsibility |
 | --- | --- |
 | start.cmd and start.sh | Check the local Node.js runtime and start the source CLI without npm |

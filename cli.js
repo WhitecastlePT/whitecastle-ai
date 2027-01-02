@@ -12,7 +12,7 @@ import {isDeepStrictEqual} from 'node:util';
 import {providerCommand, execute} from './providers.js';
 import {buildContext} from './context.js';
 import {referenceCommand,documentOption,selectDocuments} from './documents.js';
-import {dashboard, sessionCommand, vaultCommand} from './workspace.js';
+import {brief, dashboard, sessionCommand, vaultCommand} from './workspace.js';
 import {install, previewProfile} from './install.js';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -67,6 +67,7 @@ wcai setup "Name"                        Set your local display name
 wcai language <en|pt-PT|...>             Set the assistant response language
 wcai init [short-name]                   Register this folder and create a vault
 wcai projects | status | doctor          Inspect local state
+wcai brief [project]                     Review local handoffs and open tasks
 wcai doctor --versions [tool]            Check profile or tool versions
   --min X.Y.Z                            Compare a named tool to your minimum
 wcai session "summary"                   Save a handoff
@@ -196,6 +197,14 @@ async function main(){
    return console.log('Response language for new vaults: '+language);
  }
  const last=p=>notes(sessions(p))[0];
+ if(command==='brief'){
+   if(args.length>1)fail('Use wcai brief [project]');
+   const selected=args.length?[pick(valid(args[0]))]:projects;
+   return brief(selected,p=>{
+     const root=vault(pick(p.id).id);
+     return {latest:last(p),files:notes(folder(root,'Notes','Notas'))};
+   });
+ }
  function workspace(forDashboard=false){
    const project=forDashboard?current:current&&pick();
    const root=project&&vault(project.id);
@@ -295,7 +304,7 @@ async function main(){
      return;
    }
  }
- const choices=['setup','configure','providers','provider','switch','chat','ask','context','dashboard',
+ const choices=['setup','configure','providers','provider','switch','chat','ask','context','dashboard','brief',
    'install','update','preferences','language','init','projects','status','doctor','session','resume','vault','memory','index','reference','agents',
    'skills','stack','migrate','legacy','help'];
  const guess=choices.sort((a,b)=>distance(command,a)-distance(command,b))[0];

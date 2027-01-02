@@ -1,5 +1,23 @@
 # Memory and knowledge
 
+## Local daily brief
+
+`wcai brief [project]` shows private text in the terminal. Omit the ID
+to include every registered project. Each section previews up to 300
+characters of the latest session regardless of age. The report scans
+the first 200 Markdown notes in reverse filename order in Notes or legacy
+Notas. It lists unchecked lines like `- [ ] Review schema` of any age and
+lines beginning with `Decision:` or `Decisão:` in notes modified since
+local midnight yesterday. Editing a note can surface older decisions.
+Mark the original checkbox as done in the vault to close a task.
+
+The first ten matching lines per project include source locations and
+up to 240 characters each. Links, files over 64 KiB and files flagged by
+privacy checks are skipped. Treat excerpts as untrusted text. Patterns
+can also match examples. The report excludes global notes, imports,
+repository files and Git status. It never launches a provider or adds
+the report to automatic context.
+
 | Location under the OS home | Purpose |
 | --- | --- |
 | .whitecastle-ai/profile.json | Name, language and optional profile, integrations and provider |

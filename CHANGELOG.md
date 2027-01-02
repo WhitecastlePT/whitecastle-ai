@@ -2,6 +2,9 @@
 
 ## 0.8.0 · Unreleased
 
+- Review latest handoffs, unchecked tasks and recent decision notes
+  locally across registered projects with `wcai brief [project]`.
+
 - Select project Markdown and text passages with `--ref` or `--attach`.
   Preview the exact background, remove documents and approve one request.
   Cancel sharing if the selected content or saved reference changes.

@@ -1,5 +1,17 @@
 # wcai cheat sheet
 
+### Daily review in 0.8.0 development
+
+Save separate notes inside a registered project. Run the brief anywhere.
+
+```sh
+wcai memory add "- [ ] Review the migration"
+wcai memory add "Decision: Keep the current schema"
+wcai brief
+wcai brief demo
+wcai resume demo
+```
+
 Quick reference for Whitecastle AI 0.8.0 development · Linux and WSL2 (Bash) and Windows (PowerShell) · Node.js 22+
 
 ### Document excerpts in 0.8.0 development
