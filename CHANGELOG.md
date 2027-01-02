@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.8.0 · Unreleased
+## 0.8.0 · 2027-01-02
 
 - Integrate Google Antigravity CLI as a separate provider. Support native
   account actions, structured single requests and reviewed interactive chat.

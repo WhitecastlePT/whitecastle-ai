@@ -45,7 +45,7 @@ and next steps, then use `wcai session save` to store the reviewed text.
 | .whitecastle-ai/profile.json | Name, language and optional profile, integrations and provider |
 | .whitecastle-ai/projects.json | Array of project IDs and canonical source roots |
 | .whitecastle-ai/Knowledge | Global notes |
-| .whitecastle-ai/indexes/ID.sqlite | Optional plaintext project search cache in 0.8.0 development |
+| .whitecastle-ai/indexes/ID.sqlite | Optional plaintext project search cache in 0.8.0 |
 | .whitecastle-ai/references/ID.json | Project-relative reference paths, identifiers, content hashes and revisions |
 | .whitecastle-ai/stack.json | Optional local overrides for stack.json |
 | WhitecastleWorkspaces/ID | Obsidian-compatible project vault and assistant templates |

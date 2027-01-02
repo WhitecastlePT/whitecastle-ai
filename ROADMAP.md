@@ -1,15 +1,13 @@
 # Roadmap
 
-**Whitecastle AI 0.7.0** adds update checks, verified local npm archive
-upgrades for WCAI and Codex, WCAI recovery and portable preferences.
-The next milestone covers knowledge retrieval and local models.
+**Whitecastle AI 0.8.0** adds cross-project recall, reviewed documents and local inference. The next milestone covers controlled automation.
 
 | Version | What a user can demonstrate | Status |
 | --- | --- | --- |
 | 0.5.0 | Start an assistant, review context and resume work with another provider | Released |
 | 0.6.0 | Set up a new computer and install only the tools selected for it | Released |
 | 0.7.0 | Update WCAI and supported tools, recover from failure and reuse preferences on a second computer | Released |
-| 0.8.0 | Retrieve relevant sources and use a local model or another provider | In development |
+| 0.8.0 | Retrieve relevant sources and use a local model or another provider | Released |
 | 0.9.0 | Run a workflow with scoped permissions and inspect each action | Planned |
 | 1.0.0 | Reproduce and recover the environment across supported platforms | Planned |
 

@@ -138,7 +138,7 @@ To use the previous task, save a reviewed summary with
 `wcai session save`, switch providers and check `wcai context preview`.
 WCAI has no access to private conversation history.
 
-## Selected documents in 0.8.0 development
+## Selected documents in 0.8.0
 
 Inside a registered project, use paths relative to its source root, even
 from a subdirectory. Save a reference for reuse or attach a file to one

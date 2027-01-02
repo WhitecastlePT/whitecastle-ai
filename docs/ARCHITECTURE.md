@@ -1,4 +1,4 @@
-# Architecture · 0.8.0 development
+# Architecture · 0.8.0
 
 The [vision and traceability matrix](VISION.md) maps the original
 architecture to current modules, technical debt and planned milestones.
@@ -10,7 +10,7 @@ the saved selection. There is no daemon, hosted WCAI service or background index
 [The repository diagram](https://github.com/WhitecastlePT/whitecastle-ai/blob/main/architecture.png) uses solid teal for implemented features
 and dashed gold for planned work.
 
-## Project indexing in 0.8.0 development
+## Project indexing in 0.8.0
 
 The CLI resolves the current registered vault and legacy folders before
 loading the optional index module. A rebuild creates a private temporary

@@ -1,6 +1,6 @@
 # Whitecastle AI
 
-Google Antigravity CLI is available as `antigravity` in 0.8.0 development.
+Google Antigravity CLI is available as `antigravity` in 0.8.0.
 Install the official `agy` executable, then run `wcai antigravity login`
 and `wcai antigravity status`. Try `wcai chat --provider antigravity`.
 See [provider setup and permissions](docs/PROVIDERS.md) before sharing context.
@@ -8,23 +8,22 @@ See [provider setup and permissions](docs/PROVIDERS.md) before sharing context.
 For missing Ollama models, run `wcai ollama pull model:tag` in a terminal.
 Use an explicit library model and tag. Review the download before approving.
 
-The development branch also supports Gemini CLI and OpenAI-compatible
+Whitecastle AI also supports Gemini CLI and OpenAI-compatible
 Chat Completions services. See [provider configuration](docs/PROVIDERS.md)
 before sending a request. Selecting a provider does not authenticate it.
 
-The 0.8.0 development build supports local Ollama inference. Start a trusted
+Version 0.8.0 supports local Ollama inference. Start a trusted
 local service, run `wcai ollama list` and use an exact installed model name
 with `wcai ask --provider ollama --model NAME --no-context "Hello"`.
 See [provider setup](docs/PROVIDERS.md) for chat and privacy boundaries.
 
-After setup, run `wcai` again in an interactive terminal. The development
-build opens a local conversation below the dashboard. Try “What is pending?”
+After setup, run `wcai` again in an interactive terminal. This opens a local conversation below the dashboard. Try “What is pending?”
 or “What did we decide about authentication?”. Outside a registered project
 the local search spans registered projects. Use `/use demo` to narrow it.
 Only `/chat` hands off to the preferred provider after its consent prompt.
 Use `wcai dashboard` for a single screen.
 
-On the development branch, run `wcai brief` from any directory to review
+Run `wcai brief` from any directory to review
 registered projects locally. Use `wcai brief demo` to limit the report
 to one project and `wcai resume demo` to read its latest handoff.
 Add `--git` to check local changes and compare HEAD with the saved handoff
@@ -35,12 +34,12 @@ inside a project, or `wcai recall --all "authentication"` from anywhere.
 Each excerpt identifies the project, file, line and reason for inclusion.
 See [memory](docs/MEMORY.md) for selection rules.
 
-The latest stable release is [0.7.0](https://github.com/WhitecastlePT/whitecastle-ai/releases/tag/v0.7.0).
-The 0.8.0 development branch adds optional [project indexing](docs/MEMORY.md).
+The latest stable release is [0.8.0](https://github.com/WhitecastlePT/whitecastle-ai/releases/tag/v0.8.0).
+Version 0.8.0 adds optional [project indexing](docs/MEMORY.md).
 In a registered project run `wcai index rebuild`, then `wcai index search "terms"`.
 This local search requires a Node.js build with SQLite FTS5. It never starts a provider.
 
-The development branch also supports [selected document excerpts](docs/PROVIDERS.md).
+Whitecastle AI also supports [selected document excerpts](docs/PROVIDERS.md).
 In a registered project, try `wcai context preview --attach docs/INSTALL.md "setup"`.
 Use `wcai ask --attach docs/INSTALL.md "Explain setup"` to review the selected
 passage and approve a single request. Document sharing requires a terminal.
@@ -65,7 +64,7 @@ See the [architecture diagram in the repository](https://github.com/WhitecastleP
 
 See the [command cheat sheet](https://github.com/WhitecastlePT/whitecastle-ai/blob/main/CHEATSHEET.md) for Bash and PowerShell examples.
 
-From the [0.7.0 source](https://github.com/WhitecastlePT/whitecastle-ai/releases/tag/v0.7.0), run `.\start.cmd`
+From the [0.8.0 source](https://github.com/WhitecastlePT/whitecastle-ai/releases/tag/v0.8.0), run `.\start.cmd`
 on Windows or `bash ./start.sh` on Linux and WSL2. If Node.js 22+ is
 missing, follow the recovery instructions and repeat the same command.
 With Node.js available, first launch starts guided setup in a terminal.

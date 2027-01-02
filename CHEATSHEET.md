@@ -13,7 +13,7 @@ wcai chat --provider antigravity
 Optionally persist the preference with `wcai switch antigravity`.
 Switch back with `wcai switch codex`.
 
-### Gemini and compatible APIs in 0.8.0 development
+### Gemini and compatible APIs in 0.8.0
 
 After native Gemini sign-in or [API configuration](docs/PROVIDERS.md),
 use a one-time provider override to keep your preferred provider.
@@ -25,7 +25,7 @@ wcai ask --provider openai-compatible --no-context "Hello"
 wcai chat --provider openai-compatible
 ```
 
-### Local Ollama in 0.8.0 development
+### Local Ollama in 0.8.0
 
 Use `wcai ollama pull smollm2:135m` to request a missing model.
 Review the registry transfer and disk impact before approving.
@@ -42,9 +42,9 @@ wcai chat --provider ollama
 
 Use `/exit` to finish chat. Optionally select it with `wcai switch ollama`.
 
-Quick reference for Whitecastle AI 0.8.0 development · Linux and WSL2 (Bash) and Windows (PowerShell) · Node.js 22+
+Quick reference for Whitecastle AI 0.8.0 · Linux and WSL2 (Bash) and Windows (PowerShell) · Node.js 22+
 
-### Daily review in 0.8.0 development
+### Daily review in 0.8.0
 
 Run `wcai` after setup. At the local prompt use `/projects`, `/use demo`,
 `/all`, `/brief`, `/find export format`, or `/git` for a confirmed Git check.
@@ -80,7 +80,7 @@ wcai recall --all "authentication"
 The decision matches directly. Its shared label also retrieves the task
 in the same project. The last two commands work from any directory.
 
-### Document excerpts in 0.8.0 development
+### Document excerpts in 0.8.0
 
 Paths are relative to the registered project root. Use your own existing
 Markdown or plain text files. The examples use the installation guide in this repository.

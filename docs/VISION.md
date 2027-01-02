@@ -58,7 +58,7 @@ resume against a matching directory.
 
 ## Architecture traceability matrix
 
-The 0.8.0 development branch implements the full-text portion of SQLite
+Version 0.8.0 implements the full-text portion of SQLite
 indexing in `project-index.js`. The [offline evaluation](DEVELOPMENT.md)
 compares direct links and co-occurrence embeddings. Semantic retrieval
 remains experimental and does not feed provider context.
@@ -68,7 +68,7 @@ It uses lexical matches and explicit shared labels inside each vault.
 Explicit Markdown and text excerpts now pass through a separate review
 and consent step for each invocation. Other document formats are outside
 the current implementation.
-The released baseline remains at 0.7.0. The matrix includes work on the development branch.
+The matrix reflects the 0.8.0 release.
 
 Version 0.7.0 adds approved checks for the latest stable WCAI release
 and for package updates to selected tools. Previews show potential impact
@@ -83,7 +83,7 @@ and a context engine. Its solid boxes describe available operations. For
 example, agents and skills are templates interpreted by an assistant.
 Omission from a diagram does not retire a goal.
 
-The matrix describes **0.8.0 development**. **Implemented** means
+The matrix describes **0.8.0**. **Implemented** means
 the stated operation exists, **Partial** means only part of the goal works
 and **Planned** means there is no executable implementation of that goal.
 These are capability assessments, independent of release acceptance.
@@ -96,7 +96,7 @@ Version numbers are planning targets. A1 to A4 refer to deferred checks
 under the 0.5.0 release history. Unscheduled goals remain in scope without
 a target release.
 
-| Component or goal | Evidence in 0.8.0 development | Maturity | Debt or missing capability | Target or follow-up |
+| Component or goal | Evidence in 0.8.0 | Maturity | Debt or missing capability | Target or follow-up |
 | --- | --- | --- | --- | --- |
 | CLI, core and dashboard | `cli.js` routes both binaries, `workspace.js` renders status details | Implemented | JSON inspection covers providers only | Extend as consumers require |
 | Global identity and configuration | `setup.js` validates preferences, `cli.js` locks and saves the local profile | Implemented | Only language and integrations are portable | 1.0.0 cross-device acceptance |
