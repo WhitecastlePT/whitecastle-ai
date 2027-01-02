@@ -196,6 +196,11 @@ The source checkout includes an offline map of all 27 goals in
 
 Proposed follow-ups with no release dates or approved integrations:
 
+The Jarvis replacement study in `docs/JARVIS.md` is available in the
+source checkout. Validate an authorized, read-only inventory before
+choosing a milestone for rule inheritance. Keep personal notes separate
+and preserve the existing Obsidian library until independent parity tests pass.
+
 1. **1.2 candidate.** Offer selected project evidence to one workflow role
    with an exact preview and per-request consent. Preserve project isolation.
 2. **Research.** Measure multilingual retrieval on synthetic projects

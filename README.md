@@ -287,6 +287,11 @@ wcai memory search "architecture"
 
 ### Fullstack Agent and multiple computers
 
+For Jarvis, the source checkout includes a read-only pilot and rule
+inheritance proposal in `docs/JARVIS.md`. A migration preview identifies
+eligible files without activating their rules. Keep the existing vault
+and agent available while checking coverage and project isolation.
+
 Run discovery locally on each computer. For [Fullstack Agent](https://github.com/jaredrhod/fullstack-agent), check the agent home (often `$HOME/my-agent`) and preview the actual vault separately. Directories containing fullstack-agent.md are skipped as installer trees. Select individual user files if necessary. Review other tool repositories before applying. These imports do not transfer voice, face or automation services.
 
 For offline consolidation, copy only selected Markdown sources to separate private folders on the destination machine. Preview each folder there. There is no automatic cross-device sync.

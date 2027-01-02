@@ -158,6 +158,13 @@ the host. Keep independent backups.
 
 ## Migration trust boundary
 
+For Jarvis, select the active working file and one authorized project
+subtree separately. A broad scan can include example instructions from
+tool repositories. A vault index can mix project rules and sensitive
+personal information. Review it locally by section. File classifications
+never establish authority. A provider can load its own workspace rules
+independently of WCAI. Check that boundary before testing portability.
+
 Discovery lists local path evidence. Limit scope with --root. Preview reads
 eligible text and may reveal filenames. Filters exclude known sensitive names,
 caches, changelogs, dependencies, temporary files and generated trees.

@@ -4,8 +4,52 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import {spawnSync} from 'node:child_process';
-import {testEnv} from './fixtures.js';
+import {fixture,testEnv} from './fixtures.js';
 import {stripVTControlCharacters} from 'node:util';
+
+test('Jarvis discovery and preview separate agent, vault, native memory and project sources',t=>{
+ const {home,project,vault,run}=fixture(t);
+ run('init','demo');
+ const agent=path.join(home,'renamed-agent');
+ const library=path.join(home,'Work notes');
+ const pointer=path.join(home,'.claude','projects','example','memory','MEMORY.md');
+ const files=new Map([
+   [path.join(agent,'CLAUDE.md'),'Synthetic boot preference'],
+   [path.join(agent,'fullstack-agent','fullstack-agent.md'),'Installer marker'],
+   [path.join(agent,'fullstack-agent','CLAUDE.md'),'Installer defaults'],
+   [path.join(agent,'ai-memory-vault','templates','CLAUDE.md'),'Example only'],
+   [path.join(library,'.obsidian','plugin.md'),'Plugin data'],
+   [path.join(library,'VAULT-INDEX.md'),'Synthetic profile and conventions'],
+   [path.join(library,'01 - Daily Notes','day.md'),'Unrelated private journal'],
+   [path.join(library,'Alpha','Decision.md'),'Project fact [[Design]]'],
+   [path.join(library,'Alpha','diagram.png'),'Attachment'],
+   [path.join(library,'Beta','Decision.md'),'Other project'],
+   [path.join(project,'CLAUDE.md'),'Repository policy'],
+   [pointer,'Synthetic reference only']
+ ]);
+ for(const [file,text] of files){
+   fs.mkdirSync(path.dirname(file),{recursive:true});
+   fs.writeFileSync(file,text);
+ }
+ const discover=root=>run('migrate','--root',root);
+ const preview=root=>run('migrate','--source',root);
+ assert.match(discover(agent),/Possible Fullstack Agent home/);
+ assert.match(discover(library),/Vault marker/);
+ const broad=preview(agent);
+ assert.match(broad,/Fullstack Agent installer excluded/);
+ assert.match(broad,/ai-memory-vault.*templates.*CLAUDE\.md/);
+ const boot=preview(path.join(agent,'CLAUDE.md'));
+ assert.match(boot,/instruction "CLAUDE.md"/);
+ assert.doesNotMatch(boot,/templates|Synthetic boot/);
+ assert.match(preview(pointer),/instruction "MEMORY.md"/);
+ assert.match(preview(path.join(library,'VAULT-INDEX.md')),/note "VAULT-INDEX.md"/);
+ const selected=preview(path.join(library,'Alpha'));
+ assert.match(selected,/note "Decision.md"[\s\S]*Project: demo Files: 1/);
+ assert.doesNotMatch(selected,/diagram|Beta|day.md|Project fact/);
+ assert.match(preview(path.join(project,'CLAUDE.md')),/instruction "CLAUDE.md"/);
+ assert.ok(!fs.existsSync(path.join(vault,'Imports')));
+ for(const [file,text] of files)assert.equal(fs.readFileSync(file,'utf8'),text);
+});
 
 test('migration in a disposable home',async t=>{
  const temp=fs.mkdtempSync(path.join(os.tmpdir(),'migration-'));
