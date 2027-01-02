@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import {migrate} from './migrate.js';
 import {inside, checkProject} from './projects.js';
 import {configure, interactive, languageTag, validateProfile} from './setup.js';
 import {report,disableColor} from './diagnostics.js';
@@ -97,6 +96,8 @@ wcai index search [--imports] "terms"    Find current project passages
 wcai index export [--imports] "terms"    Print matching passages as Markdown
 wcai agents | skills | stack             Inspect catalogs or detect technologies
 wcai migrate [--help]                    Discover and review local AI workspaces
+wcai migrate --vaults PATH               Preview Obsidian vaults for this project
+wcai migrate --topics [topic]            Review topics from imported vaults
 wcai legacy plan demo                    Preview vault files`;
 function fail(msg){throw Error(msg)}
 function text(parts){
@@ -212,7 +213,10 @@ async function main(){
    return projectIndex(args,{state,id:project.id,root,notes,
      folders:[root,folder(root,'Notes','Notas'),sessions(project)]});
  }
- if(command==='migrate')return migrate(args,{home,state,vaults,inside,safe,pick,vault,language:person.language});
+ if(command==='migrate'){
+   const {migrate}=await import('./migrate.js');
+   return migrate(args,{home,state,vaults,inside,safe,pick,vault,language:person.language});
+ }
  if(command==='language'){
    if(args.length!==1)fail('Expected one language tag.');
    const language=languageTag(args[0]);

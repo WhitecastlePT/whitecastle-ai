@@ -7,6 +7,53 @@ import {spawnSync} from 'node:child_process';
 import {fixture,testEnv} from './fixtures.js';
 import {stripVTControlCharacters} from 'node:util';
 
+test('vault plans isolate sources and group verified snapshots only on explicit recall',t=>{
+ const {home,vault,invoke,run}=fixture(t);
+ run('init','demo');
+ const root=path.join(home,'Library');
+ const preview=['migrate','--vaults',root];
+ function write(name,text){
+   const file=path.join(root,name);
+   fs.mkdirSync(path.dirname(file),{recursive:true});
+   fs.writeFileSync(file,text);
+   return file;
+ }
+ write('outside.md','Outside');
+ assert.match(invoke(preview,{code:1}).stderr,/No Obsidian/);
+ const body='---\ntags: [Segurança, login]\n---\n# Autenticação\nUse [[Identity]] #login\n~~~\n# Ignored\n~~~';
+ for(const name of ['Team/A','Other/A']){
+   write(name+'/.obsidian/plugin.md','Plugin');
+   write(name+'/access.md',body);
+ }
+ write('Team/A/.trash/private.md','Private');
+ write('Team/A/control.md','\x1b[31m');
+ const extra=write('Team/A/extra.md','plain');
+ const first=run(...preview);
+ assert.match(first,/Obsidian vaults: 2/);
+ assert.match(first,/Files: 3 Unique contents: 2/);
+ assert.doesNotMatch(first,/outside.md|plugin.md|private.md|Ignored/);
+ const plan=text=>text.match(/Plan: (\w+)/)[1];
+ fs.writeFileSync(extra,'---\ntags:\n  - login\n---');
+ assert.match(invoke([...preview,'--apply',plan(first)],{code:1}).stderr,/Plan mismatch/);
+ assert.equal(fs.existsSync(path.join(vault,'Imports')),false);
+ const token=plan(run(...preview));
+ run(...preview,'--apply',token);
+ assert.match(run(...preview,'--apply',token),/Already imported/);
+ assert.equal(fs.readFileSync(path.join(root,'Team/A/access.md'),'utf8'),body);
+ const topics=(...query)=>run('migrate','--topics',...query);
+ assert.match(topics(),/Identity/);
+ assert.match(topics('login'),/login \(2\)/);
+ assert.equal(topics('autenticacao').match(/access.md":4/g).length,2);
+ assert.doesNotMatch(run('recall','autenticacao'),/access.md/);
+ invoke(['migrate','--topics','--all'],{code:1});
+ const batch=path.join(vault,'Imports',token);
+ const manifest=JSON.parse(fs.readFileSync(path.join(batch,'manifest.json')));
+ fs.writeFileSync(path.join(batch,manifest.files[0].sha256+'.md'),'# altered');
+ const result=invoke(['migrate','--topics','seguranca']);
+ assert.match(result.stderr,/Import records skipped: 2/);
+ assert.match(result.stdout,/No matches/);
+});
+
 test('Jarvis discovery and preview separate agent, vault, native memory and project sources',t=>{
  const {home,project,vault,run}=fixture(t);
  run('init','demo');

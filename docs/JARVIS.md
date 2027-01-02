@@ -4,6 +4,17 @@ Research and pilot plan · 2027-01-02 · Reviewed against WCAI v1.0.0 and 1.1 de
 
 **Decision: run a read-only inventory first. Keep Jarvis available.** The public upstream is a strong match, but the installed distribution, local customizations, active features and work policies have not been verified. This study used public documentation and synthetic files only. No private workplace content is needed to evaluate this plan.
 
+## Vault review in 1.1 development
+
+Version 1.0.0 lacks `migrate --vaults`. In a development checkout,
+use `node cli.js migrate --vaults "$Library"` from the registered WCAI
+repository only if that repository is the intended destination. For a
+different project run the CLI by absolute path from that project.
+Every eligible note in every detected vault under the selected folder
+shares one destination. Keep the selective pilot below for mixed libraries.
+After a reviewed import, `wcai migrate --topics` groups evidence by batch,
+vault and topic. Rule inheritance still requires separate human review.
+
 ## What must survive
 
 The [Fullstack Agent installer](https://github.com/jaredrhod/fullstack-agent/tree/85103081e9f6505d531b4a0f944b836f60146e3b) can reuse an existing agent and vault. The name Jarvis alone cannot identify an installation. The existing vault can remain in place. Treat three folders independently: the directory that launches the assistant, the Obsidian library and each source repository. A Claude project memory folder may add a fourth source.

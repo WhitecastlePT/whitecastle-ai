@@ -63,6 +63,11 @@ indexing in `project-index.js`. The [offline evaluation](DEVELOPMENT.md)
 compares direct links and co-occurrence embeddings. Semantic retrieval
 remains experimental and does not feed provider context.
 The daily brief and topic recall now support local review across projects.
+
+In 1.1 development, vault migration reuses project snapshots and topic
+recall. Only explicit `migrate --topics` groups imported vault notes by
+topic. This extends migration without granting imported rules authority.
+
 Recall groups evidence by project and cites decisions, tasks and sessions.
 It uses lexical matches and explicit shared labels inside each vault.
 Explicit Markdown and text excerpts now pass through a separate review

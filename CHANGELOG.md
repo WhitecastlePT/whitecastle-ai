@@ -2,6 +2,8 @@
 
 ## 1.1.0 · Unreleased
 
+- Preview Obsidian vaults with `migrate --vaults` and review approved
+  snapshots by topic with `migrate --topics` in the current project.
 - Show local edit times, source lines, separate totals and incomplete
   coverage in English and Portuguese briefs. Keep open tasks visible
   alongside decisions from recently edited notes.

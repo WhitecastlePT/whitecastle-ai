@@ -377,6 +377,10 @@ wcai migrate --root "$HOME/Projects"
 wcai migrate --guide
 wcai migrate --source "$HOME/Jarvis"
 wcai migrate --source "$HOME/Jarvis" --apply PLAN
+# 1.1 development only. Choose a separate folder dedicated to one project.
+wcai migrate --vaults "$HOME/WorkVaults"
+wcai migrate --vaults "$HOME/WorkVaults" --apply PLAN
+wcai migrate --topics authentication
 ~~~
 
 ## Open a workspace from anywhere

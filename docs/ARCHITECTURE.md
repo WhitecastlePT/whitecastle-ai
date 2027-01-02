@@ -164,7 +164,7 @@ The report remains independent of provider context and the SQLite index.
 | context.js | Compose, rank, filter and explain a bounded context snapshot |
 | documents.js | Pin project references, validate selected sources, rank passages and verify freshness after approval |
 | project-index.js | Explicit project index rebuild, FTS5 search, source verification and Markdown excerpt export |
-| recall.js | Local topic matching, within-project label associations and ranked project reports |
+| recall.js | Local topic matching, within-project label associations, ranked project reports and explicit imported topic review |
 | redaction.js | Shared sensitive names and credential checks, plus control character screening for provider context |
 | launchers.json and launchers.js | Packaged provider and npm entry metadata with validation |
 | providers.js | Passive inspection, JSON and text presentation, adapter requests and authorization by action and resource |
@@ -258,3 +258,12 @@ Update this Whitecastle AI diagram for 0.5.0. Preserve its navy background, clea
 ```
 
 </details>
+
+## Imported topics in 1.1 development
+
+`migrate.js` reuses the project Imports batches for Obsidian sources.
+The plan binds vault membership and snapshot digests. Source paths are
+display metadata only. Explicit `migrate --topics` verifies the batch ID,
+project and stored snapshot hashes before grouping labels in memory.
+Hashes detect changes but do not authenticate authors. No imported label
+becomes an active link, instruction, task or session.

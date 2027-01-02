@@ -1,10 +1,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';
-import {containsCredential,sensitiveName} from './redaction.js';
+import {blockedContext,containsCredential,sensitiveName} from './redaction.js';
+import {local} from './diagnostics.js';
+import {noteTopics,importedTopics} from './recall.js';
 
 const usage = `wcai migrate                         Discover candidates under your home directory
 wcai migrate --root PATH             Discover candidates under another directory
+wcai migrate --vaults PATH           Preview Markdown inside Obsidian vaults under PATH
+wcai migrate --vaults PATH --apply PLAN   Store the reviewed vaults in this project
+wcai migrate --topics [topic]        Review topics from imported vaults
 wcai migrate --source PATH           Preview a file or directory of Markdown notes
 wcai migrate --source PATH --apply PLAN   Import the reviewed plan into this project
 wcai migrate --guide                 Print assistant review instructions`;
@@ -42,14 +47,59 @@ const digest=data=>createHash('sha256').update(data).digest('hex');
 const printable=s=>JSON.stringify(s).replace(/[\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,'?');
 const snapshot=raw=>'# Untrusted source material\n\n'+raw.toString().split(/\r\n|\n|\r/).map(line=>'    '+line).join('\n')+'\n';
 
+function importText(file,limit,safe){
+  const st=safe(file);
+  if(!st?.isFile()||st.nlink!==1||st.size>limit)throw Error('Invalid import file');
+  return fs.readFileSync(file,'utf8');
+}
+
+// Only a digest can select a snapshot. All source paths are display metadata.
+function* vaultBatches(root,id,safe){
+  const base=path.join(root,'Imports');
+  const batches=safe(base)?.isDirectory()?fs.readdirSync(base).filter(n=>/^[a-f0-9]{16}$/.test(n)).sort():[];
+  let skipped=0;
+  for(const batch of batches){
+    const dir=path.join(base,batch);
+    let manifest;
+    try{
+      if(!safe(dir)?.isDirectory())throw Error();
+      manifest=JSON.parse(importText(path.join(dir,'manifest.json'),16*1024*1024,safe));
+      if(manifest.format!=='obsidian-v1')continue;
+      if(manifest.project!==id||digest(JSON.stringify(manifest)).slice(0,16)!==batch||
+         !Array.isArray(manifest.files)||manifest.files.length>5000)throw Error();
+    }catch{skipped++;continue;}
+    function* documents(){
+      for(const row of manifest.files){
+        try{
+          if(typeof row.sha256!=='string'||!/^[a-f0-9]{64}$/.test(row.sha256)||typeof row.relative!=='string'||typeof row.vault!=='string'||
+             blockedContext(row.relative)||blockedContext(row.vault))throw Error();
+          const stored=importText(path.join(dir,row.sha256+'.md'),1024*1024,safe);
+          if(digest(stored)!==row.snapshotHash||blockedContext(stored))throw Error();
+          const body=stored.split('\n').slice(2,-1).map(line=>line.slice(4)).join('\n');
+          yield {body,relative:row.relative,vault:row.vault};
+        }catch{skipped++;}
+      }
+    }
+    yield {batch,documents:documents()};
+  }
+  if(skipped)console.error('Import records skipped: '+skipped);
+}
+
 export function migrate(args,{home,state,vaults,inside,safe,pick,vault,language}){
  const [mode,input,flag,token]=args;
  if(mode==='--help')return console.log(usage);
+ if(mode==='--topics'){
+   const {id}=pick();
+   return importedTopics(id,args.slice(1),vaultBatches(vault(id),id,safe));
+ }
  if(mode==='--guide')return console.log('Respond in '+language+'.\n'+guide);
- const preview=mode==='--source';
+ const obsidian=mode==='--vaults';
+ const preview=mode==='--source'||obsidian;
  if(args.length && (!input||(!preview&&mode!=='--root')||
    !(args.length===2||preview&&args.length===4&&flag==='--apply'&&/^[a-f0-9]{16}$/.test(token))))throw Error(usage);
  const root=path.resolve(input||home);
+ if(obsidian && (!local(root)||input.startsWith('-')||!safe(root)?.isDirectory()))
+   throw Error('Choose a local folder containing only vaults approved for this project.');
  const excluded=p=>inside(state,p)||inside(vaults,p);
  // The profile is the scan boundary. On Windows a disposable profile may
  // itself live under AppData/Local/Temp. Still reject AppData inside it.
@@ -58,19 +108,35 @@ export function migrate(args,{home,state,vaults,inside,safe,pick,vault,language}
  const project=preview?pick():null;
  const rows=[];
  let visited=0,bytes=0,skipped=0,limited=false;
- function walk(p,depth){
+ const found=new Set();
+ function walk(p,depth,origin){
    if(++visited>100000||depth>32){limited=true;return}
    const name=path.basename(p);
    if(excluded(p)||(depth&&filtered(name))){skipped++;return}
    let st;
    try{st=safe(p)}catch{skipped++;return}
    if(st?.isDirectory()){
-     if(depth&&name.startsWith('.')&&!hidden.test(name))return;
+     if(depth&&name.startsWith('.')&&(obsidian||!hidden.test(name)))return;
      let names;
      try{names=fs.readdirSync(p).sort()}catch{skipped++;return}
      if(names.some(n=>/^fullstack-agent[.]md$/i.test(n))){
        console.log('Fullstack Agent installer excluded. Inspect parent and locate the separate user vault:',printable(path.dirname(p)));
        return;
+     }
+     if(obsidian){
+       if(names.some(n=>/^ai-memory-vault\.md$/i.test(n)) && names.includes('templates')){
+         skipped++;
+         console.log('Memory template repository excluded:',printable(p));
+         return;
+       }
+       if(names.includes('.obsidian')){
+         try{
+           if(!safe(path.join(p,'.obsidian'))?.isDirectory()){skipped++;return;}
+         }catch{skipped++;return;}
+         origin=p;
+         found.add(p);
+         console.log('Obsidian vault:',printable(p));
+       }
      }
      if(!preview){
        if(names.some(n=>/^fullstack-agent$/i.test(n)))
@@ -82,11 +148,11 @@ export function migrate(args,{home,state,vaults,inside,safe,pick,vault,language}
      }
      for(const child of names){
        if(visited>=100000){limited=true;break}
-       walk(path.join(p,child),depth+1);
+       walk(path.join(p,child),depth+1,origin);
      }
      return;
    }
-   if(!st?.isFile())return;
+   if(!st?.isFile() || (obsidian && !origin))return;
    const rule=known.test(name);
    if(!rule&&!/\.(md|markdown|mdx|mdc)$/i.test(name))return;
    if(!preview){
@@ -105,15 +171,31 @@ export function migrate(args,{home,state,vaults,inside,safe,pick,vault,language}
    const relative=path.relative(root,p)||name;
    const sha256=digest(raw);
    const kind=rule?'instruction':'note';
-   rows.push({relative,kind,sha256,raw});
-   console.log(kind,printable(relative));
+   const row={relative,kind,sha256,raw};
+   if(obsidian){
+     if(blockedContext(raw.toString())||blockedContext(relative)||/[\r\n\t\u2028\u2029]/.test(relative)){
+       skipped++;return;
+     }
+     row.vault=path.relative(root,origin)||'.';
+     row.snapshotHash=digest(snapshot(raw));
+     const topics=noteTopics(raw.toString(),name);
+     console.log(kind,printable(relative),'Topics:',printable([...topics.keys()].slice(0,12)),topics.size>12?'(first 12)':'');
+   }else console.log(kind,printable(relative));
+   rows.push(row);
  }
  walk(root,0);
  console.log('Entries inspected:',visited,'Skipped links, errors or filtered files:',skipped);
  if(limited)console.log('Scan incomplete. Select a smaller subtree.');
- if(!preview)return console.log('Discovery only. Preview a selected path from a registered project with --source.');
+ if(!preview)return console.log('Discovery only. Preview a selected path with --source or use --vaults PATH for Obsidian vaults.');
+ if(obsidian){
+   console.log('Obsidian vaults:',found.size,'| All eligible notes go to one project:',project.id);
+   if(!found.size)throw Error('No Obsidian vaults found. Select a folder containing a .obsidian directory.');
+ }
  if(limited||!rows.length)throw Error('No complete import plan available.');
  const manifest={project:project.id,source:root,files:rows.map(({raw,...meta})=>meta)};
+ if(obsidian)manifest.format='obsidian-v1';
+ const metadata=JSON.stringify(manifest,null,2);
+ if(obsidian&&Buffer.byteLength(metadata)>16*1024*1024)throw Error('Manifest too large. Select a smaller subtree.');
  const plan=digest(JSON.stringify(manifest)).slice(0,16);
  console.log('Project:',project.id,'Files:',rows.length,'Unique contents:',new Set(rows.map(r=>r.sha256)).size,'Plan:',plan);
  if(!token)return console.log('Review for sensitive data. Repeat this command with --apply '+plan);
@@ -122,7 +204,6 @@ export function migrate(args,{home,state,vaults,inside,safe,pick,vault,language}
  if(!safe(base))fs.mkdirSync(base,{mode:0o700});
  const target=path.join(base,plan);
  const unique=new Map(rows.map(({sha256,raw})=>[sha256+'.md',raw]));
- const metadata=JSON.stringify(manifest,null,2);
  const existing=safe(target);
  if(existing){
    function matches(name,expected){

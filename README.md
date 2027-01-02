@@ -285,6 +285,34 @@ wcai migrate --source "$HOME/Notes/Jarvis" --apply PLAN
 wcai memory search "architecture"
 ```
 
+### Obsidian vaults (1.1 development)
+
+From the registered destination project, select a vault or a parent folder
+whose vaults all belong to that project. Preview reads eligible files and
+displays paths and up to 12 topic labels per note. These can be private.
+
+```powershell
+wcai migrate --vaults "$HOME/Notes/Work"
+# Check the destination, sources and exclusions. Substitute the printed plan ID.
+wcai migrate --vaults "$HOME/Notes/Work" --apply PLAN
+wcai migrate --topics
+wcai migrate --topics authentication
+```
+
+WCAI recognizes directories containing a real `.obsidian` folder and reads
+notes directly without starting Obsidian or plugins. Hidden subdirectories,
+attachments and files outside detected vaults are excluded. For mixed
+libraries, use `--source` on a selected subfolder instead. Only new
+`--vaults` batches support this topic view. Split large collections into
+separate vaults or use `--source` for smaller selections (5,000 files,
+64 MB per plan, 200 KB per file).
+
+Topics come from simple front matter tags, Markdown headings, hashtags
+and simple wiki labels, with the filename as a fallback. Matching ignores
+case and accents. Results show up to 50 groups and three source lines per
+group. Use `wcai memory search` for free text. Imported instructions stay
+inactive. Ordinary recall and automatic context exclude these snapshots.
+
 ### Fullstack Agent and multiple computers
 
 For Jarvis, the source checkout includes a read-only pilot and rule

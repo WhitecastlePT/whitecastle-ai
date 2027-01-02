@@ -10,7 +10,7 @@
 | 0.8.0 | Retrieve relevant sources and use a local model or another provider | Released |
 | 0.9.0 | Run a workflow with scoped permissions and inspect each action | Released |
 | 1.0.0 | Reproduce and recover the environment across supported platforms | Released with deferred checks |
-| 1.1.0 | Trace a daily review to dated, project-scoped evidence | In development |
+| 1.1.0 | Trace a daily review to dated project evidence and review imported Obsidian notes by topic | In development |
 
 Future versions are planning targets without delivery dates. The
 [architecture matrix](docs/VISION.md) records the current evidence and

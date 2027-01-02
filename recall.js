@@ -10,6 +10,82 @@ const words=text=>fold(text).match(/[\p{L}\p{N}]+/gu) ?? [];
 const labels=text=>text.match(/\[\[[\p{L}\p{N}][\p{L}\p{M}\p{N} _-]{0,63}\]\]/gu) ?? [];
 const kinds=['Decision','Open task','Session'];
 
+// Topic labels are text. Never resolve a link, alias or imported path.
+export function noteTopics(body,name){
+  const topics=new Map();
+  const seen=new Set();
+  function add(value,line){
+    const label=value.trim().replace(/\s+/gu,' ');
+    if(label.length<=96 && words(label).length && !seen.has(fold(label))){
+      seen.add(fold(label));
+      topics.set(label,line);
+    }
+  }
+  const lines=body.split(/\r\n?|\n/);
+  let fence,front=lines[0]?.trim()==='---',tags=false;
+  for(const [index,line] of lines.entries()){
+    const text=line.trim();
+    if(front){
+      if(!index)continue;
+      if(text==='---'||text==='...'){front=false;continue;}
+      const field=text.match(/^tags?:\s*(.*)$/i);
+      if(field)tags=true;
+      else if(!/^-\s+/.test(text))tags=false;
+      if(tags){
+        const values=(field?field[1]:text.slice(1)).replace(/^\s*\[|\]\s*$/g,'');
+        for(const tag of values.split(',')){
+          const value=tag.trim().replace(/^['"]?#?|['"]$/g,'');
+          if(/^[\p{L}\p{M}\p{N}_/-]+$/u.test(value))add(value,index+1);
+        }
+      }
+      continue;
+    }
+    const marker=text.match(/^(~{3,}|\x60{3,})/)?.[0];
+    if(fence){
+      if(marker?.startsWith(fence)&&text===marker)fence=undefined;
+      continue;
+    }
+    if(marker){fence=marker;continue;}
+    const heading=text.match(/^#{1,6}\s+(.+)/);
+    if(heading)add(heading[1],index+1);
+    for(const tag of text.matchAll(/(?:^|\s)#([\p{L}\p{N}_][\p{L}\p{M}\p{N}_/-]*)/gu))add(tag[1],index+1);
+    for(const link of labels(text))add(link.slice(2,-2),index+1);
+  }
+  if(!topics.size)add(path.parse(name).name,1);
+  return topics;
+}
+
+export function importedTopics(id,query,batches){
+  if(query.some(arg=>arg.startsWith('-')))throw Error('Use wcai migrate --topics [topic]');
+  const terms=query.length?topicTerms(query.join(' ')):[];
+  let shown=0,limited=false;
+  console.log('['+id+'] Untrusted Obsidian snapshots | Topics');
+  for(const {batch,documents} of batches){
+    const groups=new Map();
+    for(const {body,relative,vault} of documents){
+      const lines=body.split('\n');
+      for(const [label,line] of noteTopics(body,relative)){
+        const tokens=words(label);
+        if(!terms.every(term=>tokens.includes(term)))continue;
+        const key=JSON.stringify([vault,fold(label)]);
+        if(!groups.has(key)){
+          if(shown+groups.size>=50){limited=true;continue;}
+          groups.set(key,{vault,label,entries:[],count:0});
+        }
+        const group=groups.get(key);
+        if(++group.count<=3)group.entries.push(JSON.stringify(relative)+':'+line+' | '+excerpt(lines[line-1].trim(),0));
+      }
+    }
+    for(const {vault,label,entries,count} of groups.values()){
+      shown++;
+      console.log('Imports/'+batch+' | Vault '+JSON.stringify(vault)+' | '+label+' ('+count+')');
+      for(const entry of entries)console.log('  '+entry);
+    }
+  }
+  if(limited)console.log('Showing the first 50 topics. Narrow the query.');
+  if(!shown)console.log('No matches.');
+}
+
 // Keep one in-memory snapshot for both passes. Never resolve a path from note text.
 function snapshot({root,files,history}) {
   const documents=[];
