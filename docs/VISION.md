@@ -132,6 +132,10 @@ a target release.
 
 ### Recovery assessment against 0.9.0
 
+The table below records the starting point. The [1.0.0 acceptance
+review](DEVELOPMENT.md) records the subsequent cross-profile and
+maintenance rehearsals and the remaining physical-device checks.
+
 The [1.0.0 milestone](../ROADMAP.md) covers reproducible setup and manual
 recovery. The matrix includes longer-term goals. Editor extensions, automatic
 sync, macOS acceptance and general third-party MCP access have no 1.0.0 gate.

@@ -9,7 +9,7 @@
 | 0.7.0 | Update WCAI and supported tools, recover from failure and reuse preferences on a second computer | Released |
 | 0.8.0 | Retrieve relevant sources and use a local model or another provider | Released |
 | 0.9.0 | Run a workflow with scoped permissions and inspect each action | Released |
-| 1.0.0 | Reproduce and recover the environment across supported platforms | Planned |
+| 1.0.0 | Reproduce and recover the environment across supported platforms | Acceptance review |
 
 Future versions are planning targets without delivery dates. The
 [architecture matrix](docs/VISION.md) records the current evidence and
@@ -162,6 +162,10 @@ Manual acceptance with real installations and separate machines
 
 ## 1.0.0 · Reproducible personal environment
 
+See the [acceptance review](docs/DEVELOPMENT.md) for evidence and limits.
+The fresh-account and second-computer trials are deferred. The unchecked
+items below track what has yet to be demonstrated or published.
+
 - [x] Rehearse selective manual transfer between disposable profiles,
   including legacy folders, a conflicting edit and simulated provider change.
 - [x] Exercise first launch, mixed installed and missing tools, approved
@@ -175,6 +179,16 @@ Manual acceptance with real installations and separate machines
   Verify offline access and separation of personal and project memory.
 - [ ] Publish installation, upgrade, compatibility and recovery instructions
   that cover earlier vaults and interrupted operations.
+
+## After 1.0.0
+
+Present the architecture against all 27 goals, then compare relevant
+external ecosystems using current primary sources. Start with daily
+project review, cross-provider continuity and permission controls.
+For each candidate, identify the gap it addresses, local and offline
+behavior, data exposure, interoperability, license, integration effort
+and ongoing maintenance. Recommend adoption, a limited trial or no change.
+This research does not authorize new dependencies or integrations.
 
 ## Work without a release target
 
