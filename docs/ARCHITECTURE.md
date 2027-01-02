@@ -39,8 +39,12 @@ Both npm binaries start cli.js under Node.js 22+. Commands resolve the
 physical working directory and load local state as needed. WCAI and named
 tool update checks bypass private state. Only the profile variant reads
 the saved selection. There is no daemon, hosted WCAI service or background index.
-[The repository diagram](https://github.com/WhitecastlePT/whitecastle-ai/blob/main/architecture.png) uses solid teal for implemented features
-and dashed gold for planned work.
+The source checkout includes a self-contained, offline 1.0.0 explorer in
+`docs/architecture-1.0.html`. Open the file in a browser to compare five
+scenarios with the [architecture matrix](VISION.md). The accompanying
+`docs/ECOSYSTEMS.md` distinguishes current data flows from proposed changes.
+The [historical diagram](https://github.com/WhitecastlePT/whitecastle-ai/blob/v0.9.0/architecture.png)
+shows the earlier 0.5.0 design.
 
 ## Manual recovery for the 1.0.0 milestone
 

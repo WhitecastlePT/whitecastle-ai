@@ -88,7 +88,10 @@ Use a separate trusted checkout for recovery.
 
 Whitecastle AI keeps your identity, project notes and reviewed handoffs on your computer. Start Codex or Claude Code from the current directory and choose what background to share. All notebook commands work offline without a provider or Obsidian.
 
-See the [architecture diagram in the repository](https://github.com/WhitecastlePT/whitecastle-ai/blob/main/architecture.png) or open `architecture.png` in your checkout for the matching revision.
+See the [architecture and data flows](docs/ARCHITECTURE.md). In the source
+checkout, open `docs/architecture-1.0.html` in a browser and read
+`docs/ECOSYSTEMS.md` for the post-release comparison. The earlier
+`architecture.png` is a historical reference.
 
 ## Install on Windows 11, Linux and WSL2
 

@@ -182,13 +182,18 @@ items below track what has yet to be demonstrated.
 
 ## After 1.0.0
 
-Present the architecture against all 27 goals, then compare relevant
-external ecosystems using current primary sources. Start with daily
-project review, cross-provider continuity and permission controls.
-For each candidate, identify the gap it addresses, local and offline
-behavior, data exposure, interoperability, license, integration effort
-and ongoing maintenance. Recommend adoption, a limited trial or no change.
-This research does not authorize new dependencies or integrations.
+The source checkout includes an offline map of all 27 goals in
+`docs/architecture-1.0.html` and an eleven-ecosystem comparison in
+`docs/ECOSYSTEMS.md`. These research files are separate from the npm package.
+
+Proposed priorities for review, with no release dates or approved integrations:
+
+1. **1.1 candidate.** Make the daily review traceable to dated local
+   evidence. Distinguish stale handoffs, missing information and open work.
+2. **1.2 candidate.** Offer selected project evidence to one workflow role
+   with an exact preview and per-request consent. Preserve project isolation.
+3. **Research.** Measure multilingual retrieval on synthetic projects
+   before considering an optional local semantic index.
 
 ## Work without a release target
 

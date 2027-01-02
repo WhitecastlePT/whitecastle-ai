@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Whitecastle AI · Architecture 1.0.0</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1825;color:#edf5f5;font:15px/1.5 system-ui,sans-serif}
+main{max-width:1450px;margin:auto;padding:3vw}header,nav,.legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between}h1{font-size:clamp(28px,4vw,50px);letter-spacing:-.05em;margin:2px 0 8px}h2{font-size:22px;margin:0 0 8px}
+small,.label{font:600 12px/1.5 monospace;letter-spacing:.08em;text-transform:uppercase;color:#92b3c9}
+p{margin:5px 0 15px;color:#cbdce6}button{font:inherit;cursor:pointer;background:#142b3e;color:inherit;border:1px solid #335164;border-radius:8px;padding:9px 14px;text-align:left}
+button:hover,button:focus-visible{outline:2px solid #f7fafb}button[aria-pressed=true]{background:#78e1cf;color:#082330;border-color:transparent}
+nav{margin:22px 0 12px}.route{background:#122c40;padding:18px;border-radius:12px;border-left:4px solid #78e1cf}
+#path{font:600 15px/1.6 monospace;color:#86e5d7;overflow-wrap:anywhere}.route p{margin:6px 0 0}
+#groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:15px;margin:24px 0}
+section .label{display:block;margin:0 0 10px}.node{display:flex;width:100%;margin:7px 0;align-items:center;gap:8px;padding:10px 8px;font-size:14px;min-height:56px;line-height:1.28}
+.node span{font:13px monospace;color:#aac0ce}.node b{margin-left:auto}.Implemented{color:#77e4c4}.Partial{color:#ffd184}.Planned{color:#c5b7ff}
+.node.active{border-color:#73cdde;background:#183c50}.node[aria-current=true]{outline:2px solid white}
+article{background:#eef5f5;color:#142d40;padding:20px;border-radius:12px}article p{color:#2b4859;margin:0}article small{color:#38576b}
+#details{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+footer{margin-top:16px;color:#a6becd;font-size:13px}
+@media print{body{background:white;color:black}button,.node,#path,p,small,.label,footer{color:black!important;background:white!important}.node{min-height:0}nav{display:none}#groups{grid-template-columns:repeat(3,1fr)}section{break-inside:avoid}}
+</style>
+<main><header><div><small>Whitecastle AI / v1.0.0 / 7b9be76</small><h1>Architecture explorer</h1></div>
+<div class="legend"><span class="Implemented">● 13 implemented</span><span class="Partial">◐ 13 partial</span><span class="Planned">○ 1 planned</span></div></header>
+<p>Choose a scenario to highlight the components involved. Select any component to inspect its evidence and limits.</p>
+<nav aria-label="Scenarios"></nav>
+<div class="route" aria-live="polite"><div id="path"></div><p id="description"></p></div>
+<div id="groups"></div>
+<article aria-live="polite"><h2 id="title"></h2><div id="details"></div></article>
+<footer>Offline snapshot of docs/VISION.md · IDs follow matrix order. Status describes scope, not percentage complete. No repository reads or model requests.</footer></main>
+<script>
+const data=[["CLI, core and dashboard","`cli.js` routes both binaries, `workspace.js` renders status details","Implemented","JSON inspection covers providers only","Extend as consumers require"],["Global identity and configuration","`setup.js` validates preferences, `cli.js` locks and saves the local profile","Implemented","Only language and integrations are portable","1.0.0 cross-device acceptance"],["Project discovery from any directory","`projects.js` and `cli.js` resolve the deepest registered root or vault. `resume ID` works elsewhere","Partial","Outside a project automatic context is global. Explicit IDs apply only to selected commands","Ongoing scoped lookup, broader selection unscheduled"],["Arbitrary programming languages","`cli.js` scans filenames using `stack.json` and local overrides. Notes work without a match","Implemented","Bounded scan and incomplete mappings","Ongoing compatibility"],["Personal and project memory","`cli.js` stores separate Markdown notes and searches by line","Implemented","Linear search, limited results, plaintext storage","1.0.0 offline recovery"],["Markdown vault and assistant instructions","`vault-core.js` creates editable files, AGENTS.md and CLAUDE.md. `cli.js` reads legacy folders","Implemented","Stale locks require review","1.0.0 restore"],["Optional Obsidian integration","`workspace.js` dispatches a vault or note URI","Implemented","Handler success cannot verify the window or focus","Deferred checks A1 and A2"],["Provider-independent continuity","`workspace.js` saves and resumes reviewed summaries. `context.js` considers the latest","Partial","Explicit save required, no transcript transfer, handoff may be filtered","1.0.0 cross-provider recovery"],["Retrieval and context","`context.js` ranks by source and word overlap with a UTF-8 budget, preview and explanation","Implemented","Limited provenance, byte count cannot predict model token use","0.8.0 provenance and token budgets"],["SQLite index and semantic memory","`project-index.js` rebuilds FTS5 with snapshot deduplication. `recall.js` groups direct and linked evidence","Partial","Semantic retrieval remains experimental","Evaluate on broader multilingual data"],["Document references and attachments","`documents.js` verifies selected passages, freshness and revocation before approved use","Implemented","Markdown and text only. Token budget is an estimate","Preserve scope and consent"],["Modular agents and reusable skills","`catalog.json` and `vault-core.js` render five roles, five procedures and a manual. `workflow.js` runs roles through Ollama","Partial","External assistants interpret skill files. Catalog IDs confer no execution rights","Extend role portability"],["Provider manager and remote access","Native Codex, Claude, Gemini and Antigravity adapters plus compatible Chat Completions","Partial","Google sign-in depends on product and account. API compatibility limited to text","Extend live acceptance"],["Local inference","`ollama.js` supports installed GGUF models, approved downloads, ask and chat","Implemented","Requires a trusted local service and compatible model","Maintain offline acceptance"],["Privacy and permissions","`projects.js`, `redaction.js`, `context.js` and `providers.js` guard paths, screen records and request consent","Partial","Heuristic filters, visible arguments on some transports, limited tool scope","Review future capabilities"],["Diagnostics and quotas","Launcher, vault and approved version checks plus native Antigravity usage","Partial","Other account quotas unknown","Only use supported interfaces"],["Assisted dependencies","`install.js` previews profile recipes, requests approval and rechecks detection","Implemented","Existing tools are skipped. Sources vary","Deferred check A3"],["Migration from assistants and vaults","`migrate.js` discovers text, previews plans and stages isolated snapshots","Partial","No automatic conversion of proprietary stores, cross-batch conflict resolution or managed rollback","Unscheduled migration improvements"],["Workflow engine","workflow.js validates ordered local steps and grants","Implemented","Fixed read-only operations","Recovery testing"],["Multi-agent orchestrator","Sequential Ollama roles with reviewed transfers and cancellation","Partial","Local model only","Provider portability"],["MCP gateway","mcp.js and mcp-server.js implement a single approved Git status call","Partial","Bundled tool only","Evaluate external tool permissions"],["Plugin architecture","workflow.js validates API 1 JSON manifests and grants","Partial","Declarative local steps only","Maintain API compatibility"],["Editor extensions","Markdown works in editors. No VS Code or IntelliJ IDEA extension","Planned","Need reusable core services and scoped access","Unscheduled"],["Update manager","`updates.js` and `tool-updates.js` compare versions. `upgrade.js` verifies supplied archives and supports WCAI recovery","Partial","Global npm upgrades only for WCAI and Codex. Manual tool recovery","1.0.0 recovery validation"],["Cross-device knowledge","`preferences.js` transfers language and integration choices","Partial","Manual copying and local registration. Independent hardware validation pending","1.0.0 manual restore, automatic sync unscheduled"],["Windows 11, Linux and WSL2","Platform branches in `diagnostics.js`, `execution.js` and `workspace.js`, Windows and Ubuntu CI definitions","Implemented","Hosted runners do not cover WSL mounts or desktop behavior","1.0.0 clean setup and recovery, deferred check A4"],["Self-development","`projects.js` allows source registration, `node cli.js` runs the checkout","Implemented","Private state stays external. Recovery depends on reviewed summaries and repository instructions","Ongoing, see [development](DEVELOPMENT.md)"]];
+const layers=[
+ ['01 / Entry & scope',[1,2,3,4,23,27]],
+ ['02 / Knowledge',[5,6,7,10,11,18]],
+ ['03 / Context & AI',[8,9,13,14,15]],
+ ['04 / Automation',[12,19,20,21,22]],
+ ['05 / Environment',[16,17,24,25,26]]
+];
+const routes=[
+ ['Morning review','wcai → /all → /git → approve → project summaries','Local only. Shows saved handoffs, open tasks, recently edited decisions and Git status. A saved commit can be compared with HEAD. No remote sync check.',[1,2,3,5,6,8,15],8],
+ ['Resume a project','/use ID → /find topic → /chat → review context → approve','Select the destination before sharing. Local search results are not automatically attached. A provider may access its working directory under its own permissions.',[1,3,5,6,8,9,13,14,15],9],
+ ['Agent review','Shell → workflow run → approve Git → inspect messages → approve Ollama','The bundled MCP tool supplies counts only. No commit history, roadmap, files or test results are included. A clean tree cannot establish release readiness.',[1,3,12,14,15,19,20,21],21],
+ ['Local plugin','Shell → plugin preview → plugin run → approve each operation','API 1 composes brief, recall and Git status in the current registered project. A refusal stops the plan before any step runs.',[1,3,5,15,19,22],22],
+ ['Recover','Export preferences → review → register local path → copy selected files → verify offline','Manual recovery keeps destination credentials separate. Preserve conflicting copies. Fresh-account and second-computer trials remain deferred.',[1,2,3,5,6,8,15,16,17,24,25,26],25]
+];
+const symbols={Implemented:'●',Partial:'◐',Planned:'○'};
+const el=id=>document.getElementById(id);
+function add(parent,tag,text){const n=document.createElement(tag);n.textContent=text;parent.append(n);return n}
+const nodes=new Map();
+function inspect(id){
+ const [name,evidence,status,limit,next]=data[id-1];
+ el('title').textContent=id+' · '+name+' / '+status;
+ el('details').replaceChildren();
+ for(const [label,value] of [['Evidence',evidence],['Boundary',limit],['Matrix follow-up',next]]){
+  const box=add(el('details'),'div','');add(box,'small',label);add(box,'p',value.replaceAll('`','').replace('[development](DEVELOPMENT.md)','development guide'));
+ }
+ for(const [key,n] of nodes)n.setAttribute('aria-current',key===id);
+}
+for(const [label,ids] of layers){
+ const group=add(el('groups'),'section','');add(group,'div',label).className='label';
+ for(const id of ids){
+  const [name,,status]=data[id-1],n=add(group,'button','');n.className='node';
+  add(n,'span',String(id).padStart(2,'0'));n.append(name);add(n,'b',symbols[status]).className=status;
+  n.setAttribute('aria-label',name+', '+status);n.onclick=()=>inspect(id);nodes.set(id,n);
+ }
+}
+const nav=document.querySelector('nav');
+for(const [name,path,description,ids,first] of routes){
+ const button=add(nav,'button',name);
+ button.onclick=()=>{
+  for(const item of nav.children)item.setAttribute('aria-pressed',item===button);
+  el('path').textContent=path;el('description').textContent=description;
+  for(const [id,n] of nodes)n.classList.toggle('active',ids.includes(id));
+  inspect(first);
+ };
+}
+nav.firstElementChild.click();
+</script></html>
