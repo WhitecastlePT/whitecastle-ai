@@ -1,4 +1,4 @@
-# Architecture · 0.7.0
+# Architecture · 0.8.0 development
 
 The [vision and traceability matrix](VISION.md) maps the original
 architecture to current modules, technical debt and planned milestones.
@@ -9,6 +9,15 @@ tool update checks bypass private state. Only the profile variant reads
 the saved selection. There is no daemon, hosted WCAI service or background index.
 [The repository diagram](https://github.com/WhitecastlePT/whitecastle-ai/blob/main/architecture.png) uses solid teal for implemented features
 and dashed gold for planned work.
+
+## Project indexing in 0.8.0 development
+
+The CLI resolves the current registered vault and legacy folders before
+loading the optional index module. A rebuild creates a private temporary
+database, commits the FTS5 documents and provenance rows, closes the file
+and replaces the previous index under a per-project writer lock.
+Search enumerates eligible vault paths and rechecks matching documents.
+The context builder remains independent of the database.
 
 ## Maintenance in 0.7.0
 
@@ -47,6 +56,7 @@ and clears it after successful verification. Codex recovery is manual.
 | vault-core.js, vault.js and catalog.json | Shared vault operations, staged registration and recovery, legacy entry point and reviewed templates |
 | workspace.js | Dashboard, session commands and desktop URI dispatch |
 | context.js | Compose, rank, filter and explain a bounded context snapshot |
+| project-index.js | Explicit project index rebuild, FTS5 search, source verification and Markdown excerpt export |
 | redaction.js | Shared sensitive names and credential checks, plus control character screening for provider context |
 | launchers.json and launchers.js | Packaged provider and npm entry metadata with validation |
 | providers.js | Passive inspection, JSON and text presentation, adapter requests and authorization by action and resource |
@@ -119,7 +129,7 @@ observes only the launcher result.
 ## Planned interfaces
 
 Further provider adapters will reuse the preparation and launch boundary.
-Rebuildable indexing, workflow execution, orchestration, MCP, plugins,
+Semantic retrieval, workflow execution, orchestration, MCP, plugins,
 editor extensions, migration rollback and upgrades through other package managers remain planned.
 Each needs scoped permissions, denial tests and an offline path.
 

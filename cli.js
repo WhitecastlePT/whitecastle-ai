@@ -74,6 +74,9 @@ wcai vault path|status|open [id]         Inspect or open a project vault
 wcai memory add "text"                   Save a project note
 wcai memory global "text"                Save a personal note
 wcai memory search "text" [--all]        Search local notes
+wcai index rebuild [--imports]           Rebuild this project's SQLite index
+wcai index search [--imports] "terms"    Find current project passages
+wcai index export [--imports] "terms"    Print matching passages as Markdown
 wcai agents | skills | stack             Inspect catalogs or detect technologies
 wcai migrate [--help]                    Discover and review local AI workspaces
 wcai legacy plan demo                    Preview vault files`;
@@ -174,6 +177,12 @@ async function main(){
  }
  const folder=(root,name,old)=>path.join(root,safe(path.join(root,old))?old:name);
  const sessions=p=>folder(vault(p.id),'Sessions','Sessoes');
+ if(command==='index'){
+   const project=pick(),root=vault(project.id);
+   const {projectIndex}=await import('./project-index.js');
+   return projectIndex(args,{state,id:project.id,root,notes,
+     folders:[root,folder(root,'Notes','Notas'),sessions(project)]});
+ }
  if(command==='migrate')return migrate(args,{home,state,vaults,inside,safe,pick,vault,language:person.language});
  if(command==='language'){
    if(args.length!==1)fail('Expected one language tag.');
@@ -272,7 +281,7 @@ async function main(){
    }
  }
  const choices=['setup','configure','providers','provider','switch','chat','ask','context','dashboard',
-   'install','update','preferences','language','init','projects','status','doctor','session','resume','vault','memory','agents',
+   'install','update','preferences','language','init','projects','status','doctor','session','resume','vault','memory','index','agents',
    'skills','stack','migrate','legacy','help'];
  const guess=choices.sort((a,b)=>distance(command,a)-distance(command,b))[0];
  fail('Unknown command or arguments. '+(distance(command,guess)<=3?'Try wcai '+guess+' or ':'Try ')+'wcai --help.');

@@ -1,6 +1,18 @@
 # wcai cheat sheet
 
-Quick reference for Whitecastle AI 0.7.0 · Linux and WSL2 (Bash) and Windows (PowerShell) · Node.js 22+
+Quick reference for Whitecastle AI 0.8.0 development · Linux and WSL2 (Bash) and Windows (PowerShell) · Node.js 22+
+
+### Optional project search
+
+Run these commands in a registered project with Node.js and built-in SQLite FTS5.
+
+- `wcai index rebuild` replaces the project index from local Markdown.
+- `wcai index search "release plan"` finds passages containing both words.
+- `wcai index export "release plan"` prints Markdown excerpts with source IDs.
+
+To include imported snapshots, add `--imports` immediately after both
+`rebuild` and the search or export action. Rebuild after edits. Use
+`wcai memory search` for the original line search.
 
 Use `wcai update --check` to compare the running WCAI version with the
 latest stable GitHub release. Review the URL and confirm once. Enter

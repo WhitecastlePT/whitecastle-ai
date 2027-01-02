@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0 · Unreleased
+
+- Add manual SQLite FTS5 indexing, local project search and Markdown
+  excerpt export. Recheck live sources before showing hits. Require
+  explicit inclusion of imported snapshots at build and query time.
+
 ## 0.7.0 · 2027-01-01
 
 - Compare the running WCAI version with the latest stable GitHub release

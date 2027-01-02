@@ -1,5 +1,13 @@
 # Security and privacy
 
+The optional 0.8.0 project index stores a plaintext copy of eligible
+Markdown under private state. Treat the cache and any exported excerpts
+as sensitive. File and credential screening is heuristic. Rebuilding
+does not guarantee secure erasure from storage or backups. Only use
+indexes created locally by WCAI. Do not import databases. Index commands
+never launch providers or execute Markdown. Imported material is untrusted
+and requires explicit inclusion during both indexing and retrieval.
+
 WCAI assumes a trusted local OS account and package. Private files are plaintext.
 Keep the home directory, state and vaults outside repositories and unapproved
 sync services. Restrict access with OS permissions. POSIX modes on new private

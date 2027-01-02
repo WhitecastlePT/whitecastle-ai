@@ -54,6 +54,92 @@ function fixture(t, prefix = 'wcai São João ') {
   return {run,invoke,env,home,project,vault,bin,provider,mock};
 }
 
+test('project index filters sensitive data, checks live sources and keeps stable IDs', async t => {
+  const {home,vault,invoke,run} = fixture(t);
+  run('init','demo');
+  run('memory','global','globallyhidden');
+  const index = (...args) => run('index',...args);
+  assert.match(invoke(['index','search','x'],{code:1}).stderr,/index rebuild/);
+  if (!await import('node:sqlite').catch(()=>null)) {
+    assert.match(invoke(['index','rebuild'],{code:1}).stderr,/memory search/);
+    return;
+  }
+  const dir = path.join(vault,'Notes');
+  fs.mkdirSync(dir,{recursive:true});
+  const note = path.join(dir,'sample.md');
+  fs.writeFileSync(note,'Café música estrela');
+  for (const [file,body] of [['private.md','hiddenword'],['.hidden.md','hiddenword'],
+    ['secret.md','hiddenword'],['unsafe.md','hiddenword password=sample'],
+    ['control.md','hiddenword\x1b[31m'],['big.md','hiddenword'+' '.repeat(65536)]]) {
+    fs.writeFileSync(path.join(dir,file),body);
+  }
+  const before = run('context','preview');
+  index('rebuild');
+  assert.equal(run('context','preview'),before);
+  assert.equal(index('search','globallyhidden'),'No matches.');
+  assert.equal(index('search','hiddenword'),'No matches.');
+  const db = path.join(home,'.whitecastle-ai','indexes','demo.sqlite');
+  assert.ok(!fs.readFileSync(db).includes('hiddenword'));
+  const result = index('search','cafe musica');
+  assert.match(result,/Notes\/sample\.md/);
+  const id = result.match(/demo \| ([a-f0-9]{64})/)[1];
+  assert.match(index('export','estrela'),/^## Project Markdown\n\n    demo/);
+  assert.equal(index('search','"cafe" OR missingword*'),'No matches.');
+  fs.writeFileSync(note,'Café estrela alterada');
+  const stale = invoke(['index','search','estrela']);
+  assert.match(stale.stderr,/Rebuild/);
+  assert.doesNotMatch(stale.stdout,/música|alterada/);
+  index('rebuild');
+  assert.ok(index('search','alterada').includes(id));
+  const snapshot = fs.readFileSync(db);
+  const link = path.join(dir,'linked.md');
+  fs.symlinkSync(dir,link,windows?'junction':'dir');
+  invoke(['index','rebuild'],{code:1});
+  assert.deepEqual(fs.readFileSync(db),snapshot);
+  if (windows) fs.rmdirSync(link);
+  else fs.unlinkSync(link);
+  fs.unlinkSync(note);
+  assert.equal(index('search','alterada'),'No matches.');
+  invoke(['index','search','--all','estrela'],{code:1});
+  invoke(['index','rebuild'],{cwd:home,code:1});
+  assert.match(run('memory','search','globallyhidden'),/globallyhidden/);
+});
+
+test('index imports require two opt-ins, preserve batch origins and stay project-local', async t => {
+  if (!await import('node:sqlite').catch(()=>null)) return t.skip('SQLite unavailable');
+  const {home,vault,invoke,run} = fixture(t);
+  run('init','demo');
+  const batches = ['a'.repeat(16),'b'.repeat(16)];
+  const files = batches.map(batch=>{
+    const dir = path.join(vault,'Imports',batch);
+    fs.mkdirSync(dir,{recursive:true});
+    fs.writeFileSync(path.join(dir,'Review.md'),'hiddenreview');
+    const file = path.join(dir,'c'.repeat(64)+'.md');
+    fs.writeFileSync(file,'# Untrusted source material\n\n    importedphrase <script>\n');
+    return file;
+  });
+  const result = () => run('index','export','--imports','importedphrase');
+  run('index','rebuild');
+  assert.equal(result(),'No matches.');
+  assert.match(run('index','rebuild','--imports'),/duplicate snapshots 1/);
+  assert.equal(run('index','search','importedphrase'),'No matches.');
+  assert.equal(run('index','search','--imports','hiddenreview'),'No matches.');
+  const output = result();
+  assert.equal(output.match(/## Untrusted snapshot/g).length,1);
+  for (const batch of batches) assert.ok(output.includes('Imports/'+batch+'/'));
+  assert.match(output,/\n    .*importedphrase/);
+  assert.doesNotMatch(run('context','preview'),/importedphrase/);
+  fs.unlinkSync(files[0]);
+  assert.ok(!result().includes(batches[0]));
+  const other = path.join(home,'other');
+  fs.mkdirSync(other);
+  invoke(['init','second'],{cwd:other});
+  invoke(['index','rebuild','--imports'],{cwd:other});
+  assert.match(invoke(['index','search','--imports','importedphrase'],{cwd:other}).stdout,/No matches/);
+  run('index','rebuild');
+  assert.equal(result(),'No matches.');
+});
+
 test('packaged launcher metadata cannot add arbitrary scripts or remap a provider', () => {
   for (const change of [
     c => c.providers.push(c.providers[0]),

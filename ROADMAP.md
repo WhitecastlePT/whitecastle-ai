@@ -9,7 +9,7 @@ The next milestone covers knowledge retrieval and local models.
 | 0.5.0 | Start an assistant, review context and resume work with another provider | Released |
 | 0.6.0 | Set up a new computer and install only the tools selected for it | Released |
 | 0.7.0 | Update WCAI and supported tools, recover from failure and reuse preferences on a second computer | Released |
-| 0.8.0 | Retrieve relevant sources and use a local model or another provider | Planned |
+| 0.8.0 | Retrieve relevant sources and use a local model or another provider | In development |
 | 0.9.0 | Run a workflow with scoped permissions and inspect each action | Planned |
 | 1.0.0 | Reproduce and recover the environment across supported platforms | Planned |
 
@@ -121,9 +121,10 @@ Manual acceptance with real installations and separate machines
 
 ## 0.8.0 · Knowledge and local models
 
-- [ ] Rebuild a project-scoped SQLite full-text index from Markdown. Preserve
-  stable source IDs, provenance, filtering, cross-snapshot deduplication
-  and Markdown export. Evaluate semantic retrieval, embeddings and graphs.
+- [x] Rebuild a project-scoped SQLite full-text index from Markdown. Preserve
+  stable source IDs, provenance, filtering and cross-snapshot deduplication.
+  Export matched passages as Markdown.
+- [ ] Evaluate semantic retrieval, embeddings and graphs.
 - [ ] Retrieve passages from references and manage per-request attachments.
   Demonstrate preview, removal, byte and token limits, revoked or changed
   sources and per-invocation consent.

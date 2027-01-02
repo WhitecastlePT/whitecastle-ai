@@ -1,6 +1,6 @@
 {
   "name": "whitecastle-ai",
-  "version": "0.7.0",
+  "version": "0.8.0-dev.0",
   "private": true,
   "repository": {
     "type": "git",
@@ -25,6 +25,7 @@
     "launchers.json",
     "execution.js",
     "context.js",
+    "project-index.js",
     "redaction.js",
     "workspace.js",
     "install.js",

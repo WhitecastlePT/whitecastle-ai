@@ -5,6 +5,7 @@
 | .whitecastle-ai/profile.json | Name, language and optional profile, integrations and provider |
 | .whitecastle-ai/projects.json | Array of project IDs and canonical source roots |
 | .whitecastle-ai/Knowledge | Global notes |
+| .whitecastle-ai/indexes/ID.sqlite | Optional plaintext project search cache in 0.8.0 development |
 | .whitecastle-ai/stack.json | Optional local overrides for stack.json |
 | WhitecastleWorkspaces/ID | Obsidian-compatible project vault and assistant templates |
 | WhitecastleWorkspaces/ID/Notes | Project notes and reviewed decisions |
@@ -28,6 +29,34 @@ Link and permission errors still stop the search.
 Back up both private roots together. Registry paths are machine-specific.
 No background synchronization or indexing runs. See the roadmap for proposed
 retrieval and synchronization work.
+
+## Optional SQLite project search
+
+Use a Node.js build exposing `node:sqlite` and FTS5. Run `wcai index rebuild`
+inside a registered project or its vault. The command indexes direct
+Markdown files in the vault root, notes and sessions, respecting legacy
+folders. Personal knowledge, hidden and sensitive files, hard links and
+files over 64 KiB are excluded. Link errors stop the operation.
+
+Run `wcai index search "release checklist"` to match both words. Queries
+accept up to 32 literal terms and 512 characters. FTS5 ranks by relevance.
+Search checks up to 100 candidates and prints up to 25 verified excerpts
+of at most 600 characters. `wcai index export "release checklist"` prints
+the excerpts as indented Markdown with source IDs and relative paths.
+Review the output before saving it in private storage.
+
+Project IDs and vault-relative paths determine source IDs. Edits preserve
+the ID, renames change it. Imported snapshots use their indexed content
+instead of the path. Identical copies share one hit with all matching batch
+paths. To include them, run `wcai index rebuild --imports` and then
+`wcai index search --imports "terms"` or `wcai index export --imports "terms"`.
+Only digest-named Markdown files in migration batches are considered.
+Neither global notes nor imports are added to assistant context by indexing.
+
+Changed or missing results are skipped. Rebuild after editing, moving or
+removing notes to refresh results and remove stale indexed text. Rebuild
+without `--imports` to replace an index that included snapshots. The original
+`wcai memory search` works without SQLite and follows its existing scope.
 
 ## Context and explicit handoffs
 

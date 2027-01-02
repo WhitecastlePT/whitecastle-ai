@@ -84,6 +84,13 @@ line interactively with `node cli.js session save` and verify it with
 a summary never save a WCAI session. Saving grants no permission to share.
 See [memory](MEMORY.md) for selection rules and legacy storage.
 
+## 0.8.0 development checks
+
+Run `node --test --test-name-pattern="project index|index imports" assistant.test.js`.
+Use disposable vaults with duplicate snapshots, stale documents, blocked
+content and links. Confirm a failed rebuild preserves the prior database,
+the original search remains available and context output stays unchanged.
+
 ## 0.7.0 acceptance
 
 Run `node --test updates.test.js` with synthetic HTTP responses. Verify

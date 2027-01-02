@@ -1,6 +1,10 @@
 # Whitecastle AI
 
 The latest stable release is [0.7.0](https://github.com/WhitecastlePT/whitecastle-ai/releases/tag/v0.7.0).
+The 0.8.0 development branch adds optional [project indexing](docs/MEMORY.md).
+In a registered project run `wcai index rebuild`, then `wcai index search "terms"`.
+This local search requires a Node.js build with SQLite FTS5. It never starts a provider.
+
 Version 0.7.0 adds [update checks](docs/INSTALL.md).
 `wcai update --check` compares WCAI with the latest stable GitHub release.
 Use `wcai update --check git` for one package or `wcai update --check --profile`

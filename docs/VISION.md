@@ -58,6 +58,10 @@ resume against a matching directory.
 
 ## Architecture traceability matrix
 
+The 0.8.0 development branch implements the full-text portion of SQLite
+indexing in `project-index.js`. Semantic retrieval remains planned.
+The released baseline below remains at 0.7.0.
+
 Version 0.7.0 adds approved checks for the latest stable WCAI release
 and for package updates to selected tools. Previews show potential impact
 and manual recovery guidance. The CLI supports verified archives for global
