@@ -140,8 +140,8 @@ Manual acceptance with real installations and separate machines
   per-request attachments. Require preview and consent. Support removal,
   changed and revoked sources, a byte limit and a conservative token estimate.
 - [x] Support installed local GGUF models through Ollama inventory, ask and chat.
-- [ ] Add adapters for Gemini and OpenAI-compatible endpoints.
-  Demonstrate an approved model download and network-disconnected inference.
+- [x] Add adapters for Gemini and OpenAI-compatible Chat Completions endpoints.
+- [ ] Demonstrate an approved model download and network-disconnected inference.
   Report quotas only through supported interfaces and leave login stores private.
 
 ## 0.9.0 · Automation under user control

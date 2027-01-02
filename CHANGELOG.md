@@ -2,6 +2,9 @@
 
 ## 0.8.0 · Unreleased
 
+- Add Gemini CLI and OpenAI-compatible Chat Completions adapters for
+  reviewed chat and single requests. Keep API credentials outside profiles.
+
 - Add loopback Ollama inventory, model selection, ask and multi-turn chat.
   Keep model selection separate from the provider preference.
 

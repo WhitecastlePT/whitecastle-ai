@@ -2,9 +2,9 @@
   "providers": [
     {"id":"claude","name":"Claude Code","tool":"claude","adapter":"claude"},
     {"id":"codex","name":"OpenAI Codex CLI","tool":"codex","adapter":"codex"},
-    {"id":"gemini","name":"Gemini CLI","tool":"gemini"},
+    {"id":"gemini","name":"Gemini CLI","tool":"gemini","adapter":"gemini"},
     {"id":"ollama","name":"Ollama","tool":"ollama","adapter":"ollama"},
-    {"id":"openai-compatible","name":"OpenAI-compatible API"},
+    {"id":"openai-compatible","name":"OpenAI-compatible API","adapter":"openai-compatible"},
     {"id":"local","name":"Local model"}
   ],
   "npmEntries": {

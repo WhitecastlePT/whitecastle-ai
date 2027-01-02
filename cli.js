@@ -43,9 +43,9 @@ wcai providers | provider list           List provider IDs
 wcai provider detect | status            Check CLI presence or preference
   --json                                 Inspect list, detect or status as JSON
 wcai provider use <id>                   Save a local preference
-wcai switch codex|claude|ollama          Set the preferred provider
+wcai switch ID                           Set the preferred provider
 wcai ollama list | use NAME              List or select installed local models
-  --model NAME                           Override the Ollama model for ask or chat
+  --model NAME                           Choose an Ollama or compatible API model
 wcai chat [--provider ID]                Start a native interactive session
 wcai ask [--provider ID] [--] question   Send one question
   --share-context | --no-context         Approve once or omit local context

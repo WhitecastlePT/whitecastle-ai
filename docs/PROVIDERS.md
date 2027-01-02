@@ -16,7 +16,34 @@ through the provider's own CLI before using WCAI.
 | codex | codex with optional initial prompt | codex exec - |
 | claude | claude with optional initial prompt | claude --print |
 | ollama | Local chat over loopback HTTP | Local chat API with one user turn |
-| gemini | CLI discovery only | Planned |
+| gemini | gemini with optional --prompt-interactive | gemini --prompt with fixed suffix and user text on stdin |
+| openai-compatible | In-memory API chat | Single Chat Completions request |
+
+### Gemini and OpenAI-compatible endpoints
+
+Gemini CLI 0.74.1 help was checked locally. Sign in through Gemini first.
+Use `wcai ask --provider gemini --no-context "Hello"` for a single request.
+For interactive use, `wcai chat --provider gemini` retains native approvals.
+The fixed prompt suffix asks Gemini to answer the preceding stdin request.
+
+For a compatible service set WCAI_COMPAT_BASE_URL to its trusted base,
+including the API prefix. WCAI appends /chat/completions. Use HTTPS
+or HTTP on 127.0.0.1. Set WCAI_COMPAT_MODEL or supply `--model NAME`.
+For authentication supply WCAI_COMPAT_API_KEY through the environment.
+Never put credentials in the URL or in shell history. The following
+PowerShell example assumes a compatible local server and no API key.
+
+```powershell
+$env:WCAI_COMPAT_BASE_URL = 'http://127.0.0.1:11434/v1'
+$env:WCAI_COMPAT_MODEL = 'installed-model-name'
+wcai ask --provider openai-compatible --no-context "Hello"
+```
+
+Replace the example model name. Compatible endpoints accept non-streaming
+text messages only and share the Ollama chat limits below. No automatic
+model discovery, retry, tool execution or redirection is supported.
+Use `wcai switch gemini` or `wcai switch openai-compatible` to persist a
+preference. API configuration remains external to the profile.
 
 ### Local Ollama
 
@@ -181,15 +208,15 @@ Each command writes one JSON object. No paths or credentials are included.
 | providers[].id | Provider ID string |
 | providers[].name | Display name string |
 | providers[].discovery | `unchecked`, `unsupported`, `missing`, `unsupported-launcher` or `available` |
-| providers[].ask | `stdin`, `loopback` or null for unsupported requests |
-| providers[].chat | Shared background transport `argument`, `stdin`, `loopback` or null for unsupported chat |
+| providers[].ask | `stdin`, `http`, `loopback` or null for unsupported requests |
+| providers[].chat | Shared background transport `argument`, `stdin`, `http`, `loopback` or null for unsupported chat |
 
 ### Internal request contract
 
 `request(mode, args, profile, context, options)` returns a promise. It
 resolves with provider, mode, status, exitCode, transport, inputBytes and
 contextBytes. Status is completed, failed, cancelled, denied or timeout.
-Transport is terminal, argument, stdin, loopback or none. Counts measure UTF-8 bytes
+Transport is terminal, argument, stdin, http, loopback or none. Counts measure UTF-8 bytes
 of the initial payload and the included context. They exclude later terminal
 input, native output and service traffic. Invalid requests, unavailable
 launchers and startup errors throw. The CLI passes native output through.

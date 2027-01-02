@@ -1,5 +1,14 @@
 # Security and privacy
 
+Set WCAI_COMPAT_API_KEY only in a trusted process environment. Check
+WCAI_COMPAT_BASE_URL before each use. The key goes to the configured
+service as a bearer token. Clear it before switching services. WCAI
+omits these settings when launching native provider CLIs. Other local
+processes may inherit environment variables. Redirects are rejected.
+Compatible servers receive the question and any approved context, with
+history repeated on subsequent chat turns. Gemini CLI keeps its native
+workspace permissions. Its initial chat background is visible in arguments.
+
 Ollama requires a trusted local server and installed model. WCAI connects
 only to 127.0.0.1:11434 without following redirects or using OLLAMA_HOST.
 It checks model metadata before every turn and excludes known cloud names

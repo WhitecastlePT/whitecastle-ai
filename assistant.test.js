@@ -35,7 +35,7 @@ function fixture(t, prefix = 'wcai São João ') {
   fs.writeFileSync(path.join(home,'tty.mjs'),
     'for (const stream of [process.stdin, process.stdout, process.stderr]) stream.isTTY = true;');
   function mock(id, body) {
-    const entry = {codex:'@openai/codex/bin/codex.js',claude:'@anthropic-ai/claude-code/cli.js',
+    const entry = {codex:'@openai/codex/bin/codex.js',claude:'@anthropic-ai/claude-code/cli.js',gemini:'@google/gemini-cli/bundle/gemini.js',
       npm:'npm/bin/npm-cli.js'}[id];
     const dest = windows ? path.join(bin, 'node_modules',entry) : path.join(bin,id);
     fs.mkdirSync(path.dirname(dest), {recursive:true});
@@ -243,7 +243,7 @@ test('JSON provider inspection is passive and excludes paths, profile details an
   run('switch','codex');
   const list = JSON.parse(run('providers','--json'));
   assert.equal(list.providers.find(p=>p.id==='claude').chat,process.platform==='linux'?'stdin':'argument');
-  assert.equal(list.providers.find(p=>p.id==='gemini').ask,null);
+  assert.equal(list.providers.find(p=>p.id==='gemini').ask,'stdin');
   assert.equal(list.providers.find(p=>p.id==='codex').discovery,'unchecked');
   const status = JSON.parse(run('provider','status','--json'));
   assert.deepEqual(status,{schemaVersion:1,preferred:'codex',authentication:'unchecked',
@@ -631,6 +631,60 @@ test('consent summarizes only selected records and viewing never grants permissi
   assert.deepEqual(request.args,['exec','-']);
   assert.equal(request.input,preview + '\nUser request:\nreview');
   assert.equal(JSON.parse(ask('v\nw\n').stdout).input,'review');
+});
+
+test('Gemini sends questions through stdin and launches interactive mode only after consent',t=>{
+  const {provider,invoke,run}=fixture(t);
+  provider('gemini');
+  run('switch','gemini');
+  const question='--approval-mode yolo & echo test';
+  const result=JSON.parse(run('ask','--no-context','--',question));
+  assert.equal(result.input,question);
+  assert.deepEqual(result.args,['--prompt','Respond to the user request above.']);
+  assert.equal(invoke(['chat'],{tty:true,input:'n\n',code:1}).stdout,'');
+  const chat=invoke(['chat'],{tty:true,input:'v\ny\n'});
+  const [flag,background]=JSON.parse(chat.stdout).args;
+  assert.equal(flag,'--prompt-interactive');
+  assert.ok(background.startsWith(run('context','preview')));
+  assert.match(chat.stderr,/visible in process arguments/);
+});
+
+test('compatible API scopes credentials and history and refuses redirects',t=>{
+  const {home,env,invoke,run}=fixture(t);
+  const mock=path.join(home,'https.mjs');
+  const log=path.join(home,'calls');
+  fs.writeFileSync(mock,[
+    "import https from 'node:https'; import {EventEmitter} from 'node:events'; import fs from 'node:fs';",
+    "import {Readable} from 'node:stream'; import assert from 'node:assert/strict';",
+    "https.request=(url,options,respond)=>{",
+    "assert.equal(url,'https://api.invalid/v1/chat/completions');",
+    "assert.equal(options.headers.Authorization,'Bearer synthetic');",
+    "const req=new EventEmitter(); req.end=body=>{",
+    "fs.appendFileSync(process.env.LOG,body+'\\n');",
+    "const result={choices:[{message:{content:'answer'}}]};",
+    "const res=Readable.from([Buffer.from(JSON.stringify(result))]); res.statusCode=Number(process.env.STATUS||200);",
+    "respond(res);req.emit('close');};return req;};"
+  ].join('\n'));
+  Object.assign(env,{NODE_OPTIONS:'--import='+pathToFileURL(mock).href,LOG:log,WCAI_COMPAT_MODEL:'demo',
+    WCAI_COMPAT_API_KEY:'synthetic'});
+  run('switch','openai-compatible');
+  for(const base of ['http://api.invalid/v1','https://user:pass@api.invalid','https://api.invalid/?key=bad']){
+    env.WCAI_COMPAT_BASE_URL=base;
+    invoke(['ask','hello'],{code:1});
+  }
+  env.WCAI_COMPAT_BASE_URL='https://api.invalid/v1/';
+  const cancelled=invoke(['ask','hidden'],{tty:true,input:'n\n',code:1});
+  assert.match(cancelled.stderr,/api\.invalid\/v1\/chat\/completions/);
+  assert.doesNotMatch(cancelled.stderr,/synthetic/);
+  assert.ok(!fs.existsSync(log));
+  assert.equal(run('ask','--model','override','--no-context','hello'),'answer');
+  invoke(['chat','--no-context'],{tty:true,input:'one\ntwo\n/exit\n'});
+  const calls=fs.readFileSync(log,'utf8').trim().split('\n').map(line=>JSON.parse(line));
+  assert.equal(calls[0].model,'override');
+  assert.deepEqual(calls[2].messages.map(m=>m.content),['one','answer','two']);
+  env.STATUS='302';
+  assert.match(invoke(['ask','hello'],{code:1}).stderr,/Compatible API request failed/);
+  assert.doesNotMatch(fs.readFileSync(path.join(home,'.whitecastle-ai','profile.json'),'utf8'),/synthetic|api.invalid/);
 });
 
 test('Ollama inventory and chat stay on loopback with explicit model and context', t=>{

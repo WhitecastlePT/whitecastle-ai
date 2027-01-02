@@ -52,6 +52,11 @@ and clears it after successful verification. Codex recovery is manual.
 
 ## Implemented boundaries
 
+Gemini uses the native CLI adapter. Ollama and OpenAI-compatible endpoints
+share the bounded HTTP transport and in-memory dialogue in `chat-api.js`.
+Only the latter reads the dedicated API configuration. Neither adapter
+chooses a fallback provider.
+
 The Ollama adapter in `ollama.js` uses Node HTTP directly. The provider
 layer retains launch and context authorization, including attachment
 review. Model selection stays in the machine profile. No CLI process,

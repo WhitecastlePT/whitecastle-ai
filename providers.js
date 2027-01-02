@@ -3,9 +3,12 @@ import { withPrompt, executable, runProcess } from './execution.js';
 import { interactive } from './setup.js';
 import { launchers } from './launchers.js';
 import { documentOption } from './documents.js';
-import {endpoint,valid as validModel,localRequest} from './ollama.js';
+import {ollamaConfig} from './ollama.js';
+import {apiChat,compatibleConfig} from './chat-api.js';
 
 const adapters = {
+  gemini: {askArgs:['--prompt','Respond to the user request above.'],chat:'argument',chatArgs:['--prompt-interactive']},
+  'openai-compatible': {ask:'http',chat:'http'},
   ollama: {ask:'loopback',chat:'loopback'},
   claude: {
     askArgs:['--print'], chat:process.platform === 'linux' ? 'stdin' : 'argument',
@@ -73,15 +76,15 @@ export function providerCommand(args, profile, persist, {authorize} = {}) {
 
 const argumentWarning = 'Shared chat context is visible in process arguments.';
 
-function consent(provider, snapshot, usesArguments, signal, items, rebuild,model) {
+function consent(provider, snapshot, usesArguments, signal, items, rebuild,api) {
   console.error([
     'Share project context?',
     'Project: ' + snapshot.project + '  |  Provider: ' + provider,
     'Context: ' + snapshot.size,
     'Sources: ' + snapshot.sources.join(', '),
     'Privacy: Background may contain private data. The provider may retain it.',
-    model ? 'Local model: '+model+' | '+endpoint : usesArguments ? argumentWarning : 'Approved context goes to the provider via stdin.',
-    model ? 'Approved background is included throughout this local session.' : 'The provider keeps its normal workspace access even without context.'
+    api ? 'Model: '+api.model+' | '+api.target : usesArguments ? argumentWarning : 'Approved context goes to the provider via stdin.',
+    api ? 'Approved background is included throughout this session.' : 'The provider keeps its normal workspace access even without context.'
   ].join('\n'));
   return withPrompt(async ask => {
     function show() {
@@ -115,7 +118,7 @@ function consent(provider, snapshot, usesArguments, signal, items, rebuild,model
 
 export async function request(mode, args, profile, context, {signal,authorize} = {}) {
   if (!['ask','chat'].includes(mode)) throw Error('Unsupported provider action.');
-  const usage = 'Use wcai ' + mode + ' [--provider codex|claude|ollama] [--model NAME] [--share-context|--no-context|--ref ID|--attach FILE]' +
+  const usage = 'Use wcai ' + mode + ' [--provider codex|claude|gemini|ollama|openai-compatible] [--model NAME] [--share-context|--no-context|--ref ID|--attach FILE]' +
     (mode === 'ask' ? ' "question"' : '');
   let provider, sharing, topic, model, verifyLocal;
   const items = [];
@@ -124,7 +127,7 @@ export async function request(mode, args, profile, context, {signal,authorize} =
     const option = args[i++];
     if (option === '--') break;
     if (option === '--no-color') disableColor();
-    else if (option === '--model' && !model && validModel(args[i])) model=args[i++];
+    else if (option === '--model' && !model && args[i] && !args[i].startsWith('-')) model=args[i++];
     else if (documentOption(args,i-1,items)) i++;
     else if (option === '--topic' && mode === 'chat' && !topic && args[i]?.trim() &&
         !args[i].startsWith('--') && args[i].length <= 512) topic = args[i++];
@@ -147,14 +150,11 @@ export async function request(mode, args, profile, context, {signal,authorize} =
   const adapter = adapters[entry.adapter];
   const stopped = (status,exitCode) => ({provider:id,mode,status,exitCode,transport:'none',inputBytes:0,contextBytes:0});
   if (signal?.aborted) return stopped('cancelled',130);
-  const local=id==='ollama';
-  if(model && !local)throw Error(usage);
-  if(local){
-    model??=profile.ollamaModel;
-    if(!validModel(model))throw Error('Use wcai ollama list, then wcai ollama use NAME or --model NAME.');
-    if(mode==='chat' && (!interactive() || !process.stderr.isTTY))throw Error('Local chat requires an interactive terminal.');
-  }
-  const command = local?[endpoint]:executable(entry.tool);
+  const api=id==='ollama'?ollamaConfig(model??profile.ollamaModel):
+    id==='openai-compatible'?compatibleConfig(model):undefined;
+  if(model && !api)throw Error(usage);
+  if(api && mode==='chat' && (!interactive() || !process.stderr.isTTY))throw Error('API chat requires an interactive terminal.');
+  const command = api?[api.target]:executable(entry.tool);
   if (!command) throw Error(entry.name + ' unavailable. Check PATH or run wcai install ' + entry.tool +
     ' --dry-run. Windows requires a native executable or supported npm installation.');
 
@@ -168,7 +168,7 @@ export async function request(mode, args, profile, context, {signal,authorize} =
     const snapshot = rebuild();
     if (signal?.aborted) return stopped('cancelled',130);
     const decision = sharing ? {choice:'share',snapshot} :
-      await consent(entry.name,snapshot,usesArguments,signal,items,rebuild,model);
+      await consent(entry.name,snapshot,usesArguments,signal,items,rebuild,api);
     if (signal?.aborted || !decision) return stopped('cancelled',signal?.aborted || process.exitCode === 130 ? 130 : 1);
     if (decision.choice === 'share') {
       const {preview,resource,verifyDocuments} = decision.snapshot;
@@ -181,11 +181,11 @@ export async function request(mode, args, profile, context, {signal,authorize} =
   }
   if (signal?.aborted) return stopped('cancelled',130);
   const oneShot = mode === 'ask';
-  if(local){
+  if(api){
     try{
-      const inputBytes=await localRequest(mode,model,background,question,signal,verifyLocal);
+      const inputBytes=await apiChat(mode,api,background,question,signal,verifyLocal);
       if(signal?.aborted || process.exitCode===130)return stopped('cancelled',130);
-      return {provider:id,mode,status:'completed',exitCode:0,transport:'loopback',inputBytes,contextBytes:Buffer.byteLength(background)};
+      return {provider:id,mode,status:'completed',exitCode:0,transport:adapter.chat,inputBytes,contextBytes:Buffer.byteLength(background)};
     }catch(error){
       if(signal?.aborted || process.exitCode===130)return stopped('cancelled',130);
       throw error;
@@ -194,8 +194,9 @@ export async function request(mode, args, profile, context, {signal,authorize} =
   const transport = oneShot ? 'stdin' : background ? adapter.chat : 'terminal';
   const input = oneShot ? (background ? background + '\nUser request:\n' : '') + question :
     background ? background + '\nAcknowledge this background and wait for the user request.' : '';
-  const argv = oneShot ? [...command,...adapter.askArgs] : transport === 'argument' ? [...command,input] : command;
-  const {status,exitCode} = await runProcess(argv,transport === 'stdin' ? input : undefined,{oneShot,signal});
+  const argv = oneShot ? [...command,...adapter.askArgs] : transport === 'argument' ? [...command,...(adapter.chatArgs??[]),input] : command;
+  const env=Object.fromEntries(Object.entries(process.env).filter(([key])=>!/^WCAI_COMPAT_/i.test(key)));
+  const {status,exitCode} = await runProcess(argv,transport === 'stdin' ? input : undefined,{oneShot,signal,env});
   return {provider:id,mode,status,exitCode,transport,inputBytes:Buffer.byteLength(input),contextBytes:Buffer.byteLength(background)};
 }
 

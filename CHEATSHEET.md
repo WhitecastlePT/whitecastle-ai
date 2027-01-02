@@ -1,5 +1,17 @@
 # wcai cheat sheet
 
+### Gemini and compatible APIs in 0.8.0 development
+
+After native Gemini sign-in or [API configuration](docs/PROVIDERS.md),
+use a one-time provider override to keep your preferred provider.
+
+```sh
+wcai ask --provider gemini --no-context "Hello"
+wcai chat --provider gemini
+wcai ask --provider openai-compatible --no-context "Hello"
+wcai chat --provider openai-compatible
+```
+
 ### Local Ollama in 0.8.0 development
 
 Replace NAME with a model listed by the first command.

@@ -22,6 +22,7 @@
     "setup.js",
     "providers.js",
     "ollama.js",
+    "chat-api.js",
     "launchers.js",
     "launchers.json",
     "execution.js",
