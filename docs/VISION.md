@@ -68,7 +68,7 @@ It uses lexical matches and explicit shared labels inside each vault.
 Explicit Markdown and text excerpts now pass through a separate review
 and consent step for each invocation. Other document formats are outside
 the current implementation.
-The matrix reflects the 0.8.0 release. The 0.9.0 development branch now
+Whitecastle AI 0.9.0
 implements ordered local steps and reviewed sequential Ollama role
 handoffs in `workflow.js`. Scoped MCP access covers one bundled Git status
 tool. API 1 plugins compose built-in local steps from JSON manifests.
@@ -87,7 +87,7 @@ and a context engine. Its solid boxes describe available operations. For
 example, agents and skills are templates interpreted by an assistant.
 Omission from a diagram does not retire a goal.
 
-The matrix describes **0.8.0**. **Implemented** means
+The matrix describes **0.9.0**. **Implemented** means
 the stated operation exists, **Partial** means only part of the goal works
 and **Planned** means there is no executable implementation of that goal.
 These are capability assessments, independent of release acceptance.
@@ -100,7 +100,7 @@ Version numbers are planning targets. A1 to A4 refer to deferred checks
 under the 0.5.0 release history. Unscheduled goals remain in scope without
 a target release.
 
-| Component or goal | Evidence in 0.8.0 | Maturity | Debt or missing capability | Target or follow-up |
+| Component or goal | Evidence in 0.9.0 | Maturity | Debt or missing capability | Target or follow-up |
 | --- | --- | --- | --- | --- |
 | CLI, core and dashboard | `cli.js` routes both binaries, `workspace.js` renders status details | Implemented | JSON inspection covers providers only | Extend as consumers require |
 | Global identity and configuration | `setup.js` validates preferences, `cli.js` locks and saves the local profile | Implemented | Only language and integrations are portable | 1.0.0 cross-device acceptance |
@@ -109,21 +109,21 @@ a target release.
 | Personal and project memory | `cli.js` stores separate Markdown notes and searches by line | Implemented | Linear search, limited results, plaintext storage | 0.8.0 indexing, 1.0.0 offline recovery |
 | Markdown vault and assistant instructions | `vault-core.js` creates editable files, AGENTS.md and CLAUDE.md. `cli.js` reads legacy folders | Implemented | Stale locks require review | 1.0.0 restore |
 | Optional Obsidian integration | `workspace.js` dispatches a vault or note URI | Implemented | Handler success cannot verify the window or focus | Deferred checks A1 and A2 |
-| Provider-independent continuity | `workspace.js` saves and resumes reviewed summaries. `context.js` considers the latest | Partial | Explicit save required, no transcript transfer, handoff may be filtered | 0.9.0 orchestration, 1.0.0 cross-provider recovery |
+| Provider-independent continuity | `workspace.js` saves and resumes reviewed summaries. `context.js` considers the latest | Partial | Explicit save required, no transcript transfer, handoff may be filtered | 1.0.0 cross-provider recovery |
 | Retrieval and context | `context.js` ranks by source and word overlap with a UTF-8 budget, preview and explanation | Implemented | Limited provenance, byte count cannot predict model token use | 0.8.0 provenance and token budgets |
 | SQLite index and semantic memory | `project-index.js` rebuilds FTS5 with snapshot deduplication. `recall.js` groups direct and linked evidence | Partial | Semantic retrieval remains experimental | Evaluate on broader multilingual data |
 | Document references and attachments | `documents.js` verifies selected passages, freshness and revocation before approved use | Implemented | Markdown and text only. Token budget is an estimate | Preserve scope and consent |
-| Modular agents and reusable skills | `catalog.json` and `vault-core.js` render five roles, five procedures and a manual | Partial | External assistants interpret files. Catalog IDs confer no execution rights | 0.9.0 workflow integration |
+| Modular agents and reusable skills | `catalog.json` and `vault-core.js` render five roles, five procedures and a manual | Partial | External assistants interpret files. Catalog IDs confer no execution rights | Extend role portability |
 | Provider manager and remote access | Native Codex, Claude, Gemini and Antigravity adapters plus compatible Chat Completions | Partial | Google sign-in depends on product and account. API compatibility limited to text | Extend live acceptance |
 | Local inference | `ollama.js` supports installed GGUF models, approved downloads, ask and chat | Implemented | Requires a trusted local service and compatible model | Maintain offline acceptance |
-| Privacy and permissions | `projects.js`, `redaction.js`, `context.js` and `providers.js` guard paths, screen records and request consent | Partial | Heuristic filters, visible arguments on some transports, action policy limited to providers | 0.9.0 scoped automation |
+| Privacy and permissions | `projects.js`, `redaction.js`, `context.js` and `providers.js` guard paths, screen records and request consent | Partial | Heuristic filters, visible arguments on some transports, limited tool scope | Review future capabilities |
 | Diagnostics and quotas | Launcher, vault and approved version checks plus native Antigravity usage | Partial | Other account quotas unknown | Only use supported interfaces |
 | Assisted dependencies | `install.js` previews profile recipes, requests approval and rechecks detection | Implemented | Existing tools are skipped. Sources vary | Deferred check A3 |
 | Migration from assistants and vaults | `migrate.js` discovers text, previews plans and stages isolated snapshots | Partial | No automatic conversion of proprietary stores, cross-batch conflict resolution or managed rollback | Unscheduled migration improvements |
-| Workflow engine | No workflow planner | Planned | Validate ordered steps and required grants before execution | 0.9.0 ordered execution |
-| Multi-agent orchestrator | Manual handoffs only | Planned | Route approved steps, cancel work and trace handoffs | 0.9.0 coordination and cancellation |
-| MCP gateway | No server or tool execution | Planned | Scope GitHub, Bitbucket, Docker, database and other external tool access | 0.9.0 scoped tool access |
-| Plugin architecture | Built-in modules and fixed registries only | Planned | Manifest compatibility, capability grants and loading | 0.9.0 manifests and permission checks |
+| Workflow engine | workflow.js validates ordered local steps and grants | Implemented | Fixed read-only operations | Recovery testing |
+| Multi-agent orchestrator | Sequential Ollama roles with reviewed transfers and cancellation | Partial | Local model only | Provider portability |
+| MCP gateway | mcp.js and mcp-server.js implement a single approved Git status call | Partial | Bundled tool only | Evaluate external tool permissions |
+| Plugin architecture | workflow.js validates API 1 JSON manifests and grants | Partial | Declarative local steps only | Maintain API compatibility |
 | Editor extensions | Markdown works in editors. No VS Code or IntelliJ IDEA extension | Planned | Need reusable core services and scoped access | Unscheduled |
 | Update manager | `updates.js` and `tool-updates.js` compare versions. `upgrade.js` verifies supplied archives and supports WCAI recovery | Partial | Global npm upgrades only for WCAI and Codex. Manual tool recovery | 1.0.0 recovery validation |
 | Cross-device knowledge | `preferences.js` transfers language and integration choices | Partial | Manual copying and local registration. Independent hardware validation pending | 1.0.0 manual restore, automatic sync unscheduled |

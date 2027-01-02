@@ -2,7 +2,7 @@
 
 ### Local workflow plugins
 
-In 0.9.0 development, create the `plugins` directory under
+In 0.9.0, create the `plugins` directory under
 `~/.whitecastle-ai` in your home directory. Save this UTF-8 JSON as
 `morning.json` there after reviewing the steps.
 
@@ -23,7 +23,7 @@ Use each step at most once in any order. Remove `git` for a non-Git project.
 Supply `--topic` exactly when using `recall`. To disable the plugin, move
 its JSON file out of the plugins directory.
 
-### Local agent handoffs in 0.9.0 development
+### Local agent handoffs in 0.9.0
 
 ```sh
 wcai agents
@@ -43,7 +43,7 @@ Replace `preview` with `run` to approve one local status check. At the
 second prompt, W removes the counts, Y sends the displayed messages to
 Ollama and N stops before sending. No filenames or diffs are included.
 
-### Local workflows in 0.9.0 development
+### Local workflows in 0.9.0
 
 Inside a registered project, choose any order of brief, git and recall.
 Use each at most once. Include a topic only for recall.
@@ -69,7 +69,7 @@ wcai chat --provider antigravity
 Optionally persist the preference with `wcai switch antigravity`.
 Switch back with `wcai switch codex`.
 
-### Gemini and compatible APIs in 0.8.0
+### Gemini and compatible APIs in 0.9.0
 
 After native Gemini sign-in or [API configuration](docs/PROVIDERS.md),
 use a one-time provider override to keep your preferred provider.
@@ -81,7 +81,7 @@ wcai ask --provider openai-compatible --no-context "Hello"
 wcai chat --provider openai-compatible
 ```
 
-### Local Ollama in 0.8.0
+### Local Ollama in 0.9.0
 
 Use `wcai ollama pull smollm2:135m` to request a missing model.
 Review the registry transfer and disk impact before approving.
@@ -98,9 +98,9 @@ wcai chat --provider ollama
 
 Use `/exit` to finish chat. Optionally select it with `wcai switch ollama`.
 
-Quick reference for Whitecastle AI 0.8.0 · Linux and WSL2 (Bash) and Windows (PowerShell) · Node.js 22+
+Quick reference for Whitecastle AI 0.9.0 · Linux and WSL2 (Bash) and Windows (PowerShell) · Node.js 22+
 
-### Daily review in 0.8.0
+### Daily review in 0.9.0
 
 Run `wcai` after setup. At the local prompt use `/projects`, `/use demo`,
 `/all`, `/brief`, `/find export format`, or `/git` for a confirmed Git check.
@@ -136,7 +136,7 @@ wcai recall --all "authentication"
 The decision matches directly. Its shared label also retrieves the task
 in the same project. The last two commands work from any directory.
 
-### Document excerpts in 0.8.0
+### Document excerpts in 0.9.0
 
 Paths are relative to the registered project root. Use your own existing
 Markdown or plain text files. The examples use the installation guide in this repository.

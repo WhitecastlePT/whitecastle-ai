@@ -1,4 +1,4 @@
-# Architecture · 0.9.0 development
+# Architecture · 0.9.0
 
 ## Ordered local workflows
 

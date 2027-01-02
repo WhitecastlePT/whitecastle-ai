@@ -1,6 +1,6 @@
 # Roadmap
 
-**Whitecastle AI 0.8.0** adds cross-project recall, reviewed documents and local inference. The next milestone covers controlled automation.
+**Whitecastle AI 0.9.0** adds controlled local automation. The next milestone is a reproducible personal environment.
 
 | Version | What a user can demonstrate | Status |
 | --- | --- | --- |
@@ -8,7 +8,7 @@
 | 0.6.0 | Set up a new computer and install only the tools selected for it | Released |
 | 0.7.0 | Update WCAI and supported tools, recover from failure and reuse preferences on a second computer | Released |
 | 0.8.0 | Retrieve relevant sources and use a local model or another provider | Released |
-| 0.9.0 | Run a workflow with scoped permissions and inspect each action | In development |
+| 0.9.0 | Run a workflow with scoped permissions and inspect each action | Released |
 | 1.0.0 | Reproduce and recover the environment across supported platforms | Planned |
 
 Future versions are planning targets without delivery dates. The

@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.9.0 · Unreleased
+## 0.9.0 · 2027-01-02
 
 - Load local API 1 JSON plugins for ordered brief, recall and Git status
   operations. Validate each plan and collect all grants before execution.
