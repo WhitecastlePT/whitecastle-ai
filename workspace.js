@@ -71,7 +71,31 @@ export function dashboard({version, person, project, ready, catalog, stack, late
   row('Recall','wcai recall --all "topic"');
 }
 
-export function gitSummary(root,command,runGit=spawnSync) {
+function continuity(invoke,session,state){
+  const head=invoke(['log','-1','--no-show-signature','--format=%H %ct','HEAD','--']);
+  const match=!head.error && head.status===0 && /^([a-f0-9]{40}|[a-f0-9]{64}) (\d{1,12})$/.exec(head.stdout.trim());
+  if(!match)return state+'\nHEAD unavailable. Handoff freshness unchecked.';
+  const [,hash,seconds]=match;
+  const saved=session?.body.match(/\bcommit ([a-f0-9]{7,64})\b/i)?.[1].toLowerCase();
+  const timestamp=session?.name.match(/^(\d{4}-\d\d-\d\dT\d\d)-(\d\d)-(\d\d\.\d{3}Z)-/);
+  const date=timestamp && Date.parse(timestamp[1]+':'+timestamp[2]+':'+timestamp[3]);
+  let status='No comparable handoff.';
+  if(saved)status=hash.startsWith(saved)?'Handoff matches HEAD.':'HEAD differs from saved commit '+saved+'. Review the handoff.';
+  else if(Number.isFinite(date) && Number(seconds)*1000>date)status='HEAD is newer than the handoff. Review the handoff.';
+  const tag=invoke(['describe','--tags','--abbrev=0','--match','v[0-9]*','HEAD']);
+  const version=!tag.error && tag.status===0 && /^v\d{1,9}\.\d{1,9}\.\d{1,9}$/.test(tag.stdout.trim())?
+    ' Nearest version tag '+tag.stdout.trim()+'.':'';
+  return {state,hash:hash.slice(0,12),version,status};
+}
+
+export function gitSummary(root,command,runGit=spawnSync,review){
+  const result=gitReport(root,command,runGit,review);
+  if(typeof result==='string')return result;
+  const {state,hash,version,status}=result;
+  return state+'\nHEAD '+hash+'.'+version+' '+status;
+}
+
+function gitReport(root,command,runGit,review) {
   const unavailable='Git: unavailable';
   try {
     if(!local(root) || !safe(root)?.isDirectory())return unavailable;
@@ -98,7 +122,8 @@ export function gitSummary(root,command,runGit=spawnSync) {
     }
     const result=invoke(['status','--porcelain=v1','-z','--no-renames','--untracked-files=all','--ignore-submodules=all']);
     if(result.error || result.status!==0)return unavailable;
-    if(!result.stdout)return 'Git: clean';
+    const report=state=>review?continuity(invoke,review.session,state):state;
+    if(!result.stdout)return report('Git: clean');
     if(!result.stdout.endsWith('\0'))return unavailable;
     let staged=0,unstaged=0,untracked=0,conflicts=0;
     for(const record of result.stdout.slice(0,-1).split('\0')){
@@ -111,7 +136,7 @@ export function gitSummary(root,command,runGit=spawnSync) {
         if(xy[1]!==' ')unstaged++;
       }else return unavailable;
     }
-    return 'Git: staged '+staged+' | unstaged '+unstaged+' | untracked '+untracked+' | conflicts '+conflicts;
+    return report('Git: staged '+staged+' | unstaged '+unstaged+' | untracked '+untracked+' | conflicts '+conflicts);
   } catch { return unavailable; }
 }
 
@@ -127,7 +152,6 @@ export function brief(projects,sources,{git=false,now=new Date()}={}) {
     try { data=sources(project); }
     catch { console.log('Project unavailable.'); continue; }
     console.log('\n'+project.id+' | wcai resume '+project.id);
-    if(git)console.log(gitSummary(project.root,command));
     let skipped=0;
     function inspect(file){
       try {
@@ -141,8 +165,10 @@ export function brief(projects,sources,{git=false,now=new Date()}={}) {
       skipped++;
     }
     const session=data.latest && inspect(data.latest);
-    if(session)console.log('Latest session ('+session.name+'): '+session.body.trim().replace(/\s+/g,' ').slice(0,300));
+    if(git)console.log(gitSummary(project.root,command,spawnSync,{session}));
+    if(session)console.log('Latest session ('+session.name+'): '+session.body.replace(/^# Handoff · \[\[Project\]\]\s*/, '').trim().replace(/\s+/g,' ').slice(0,300));
     else console.log(data.latest?'Latest session withheld.':'No saved sessions.');
+    if(!git && session)console.log('Saved text only. Check for changes with wcai brief '+project.id+' --git');
     let count=0;
     for(const file of data.files.slice(0,200)){
       const note=inspect(file);
@@ -162,6 +188,15 @@ export function brief(projects,sources,{git=false,now=new Date()}={}) {
 
 export async function sessionCommand(args, {pick, sessions, note, notes, text, read}) {
   const [action, ...rest] = args;
+  if(action==='draft' && rest[0]==='--git'){
+    if(rest.length!==1)throw Error('Use wcai session draft --git');
+    const project=pick();
+    const report=gitReport(project.root,executable('git'),spawnSync,{});
+    if(!report.hash)throw Error('No verified Git HEAD. Review the repository before drafting.');
+    console.log('Draft only. Review and edit before using wcai session save.');
+    return console.log(project.id+' commit '+report.hash+'.'+report.version+' '+report.state+
+      '. Validation unverified. Add decisions, blockers, next approved task and pending approvals.');
+  }
   const usage = 'Use wcai session list | show [filename] | resume [project] | save "summary"';
   if (!['list','show','resume'].includes(action)) {
     const folder = sessions(pick());

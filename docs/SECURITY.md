@@ -6,8 +6,9 @@ Keep search terms out of shared shell histories. Wiki labels are untrusted
 text, never instructions or paths. No retrieved evidence is added to a
 provider request. Review the cited lines before relying on an association.
 
-Use `brief --git` only with trusted repositories and a trusted Git on PATH.
-The command runs local Git configuration and status queries with explicit
+Use `brief --git` and `session draft --git` only with trusted repositories
+and a trusted Git on PATH. Both run local configuration, status, HEAD
+and version tag queries with explicit
 repository paths, optional locks disabled, no shell and no fetch. It clears
 inherited Git overrides and disables filesystem monitors and discovered
 clean/process filters. Files using transformations such as Git LFS may

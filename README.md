@@ -3,7 +3,9 @@
 On the development branch, run `wcai brief` from any directory to review
 registered projects locally. Use `wcai brief demo` to limit the report
 to one project and `wcai resume demo` to read its latest handoff.
-Add `--git` for local change counts in trusted repositories.
+Add `--git` to check local changes and compare HEAD with the saved handoff
+in trusted repositories. Run `wcai session draft --git` inside the project
+to prepare a new summary for review.
 To find a decision and related work, try `wcai recall "authentication"`
 inside a project, or `wcai recall --all "authentication"` from anywhere.
 Each excerpt identifies the project, file, line and reason for inclusion.

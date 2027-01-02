@@ -2,6 +2,9 @@
 
 ## 0.8.0 · Unreleased
 
+- Check saved session freshness with `brief --git` and prepare a local
+  summary with `session draft --git`. Saving remains explicit.
+
 - Find decisions, open tasks and session excerpts by topic with `wcai recall`.
   Support explicit cross-project lookup, local wiki labels and file citations.
 

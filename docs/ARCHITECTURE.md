@@ -58,7 +58,9 @@ provider context. The dashboard advertises the command without processing
 other projects' notes.
 
 Only the explicit `--git` option enables the local Git adapter in
-`workspace.js`. It reduces NUL-delimited porcelain records to counts.
+`workspace.js`. It reduces NUL-delimited porcelain records to counts
+and checks HEAD and the nearest version tag for briefs and session drafts.
+Git history and approved Markdown remain separate. Drafts are never saved automatically.
 The report remains independent of provider context and the SQLite index.
 
 | Module | Responsibility |

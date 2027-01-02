@@ -13,7 +13,11 @@ wcai brief
 wcai brief demo
 wcai brief demo --git
 wcai resume demo
+wcai session draft --git
 ```
+
+Run the draft command in the project. Verify the commit, add test evidence
+and decisions, then enter the reviewed line with `wcai session save`.
 
 ### Recall by topic
 

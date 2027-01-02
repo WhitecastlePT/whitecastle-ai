@@ -75,6 +75,20 @@ test('persistent memory',async t=>{
    assert.equal(simulate('MM private\0 D another\0?? new\nname\0UU conflict\0'),'Git: staged 1 | unstaged 2 | untracked 1 | conflicts 1');
    assert.equal(simulate('partial'),'Git: unavailable');
    assert.equal(simulate('private',128),'Git: unavailable');
+   const check=(body,name)=>gitSummary(b,command,(_file,args)=>{
+     if(args.includes('log'))return {status:0,stdout:'a'.repeat(40)+' 1700000000\n'};
+     if(args.includes('describe'))return {status:0,stdout:'v1.2.3\n'};
+     return {status:0,stdout:''};
+   },{session:{body,name}});
+   assert.match(check('commit aaaaaaa','old.md'),/Git: clean[\s\S]*v1.2.3.*matches HEAD/);
+   assert.match(check('commit bbbbbbb','old.md'),/HEAD differs from saved commit bbbbbbb/);
+   assert.match(check('Earlier work','2022-01-01T10-00-00.000Z-abcd.md'),/HEAD is newer/);
+   assert.match(check('Uncertain','old.md'),/No comparable/);
+   const before=run(b,'session','list');
+   const draft=spawnSync(process.execPath,[cli,'session','draft','--git'],{cwd:b,env:testEnv(base),encoding:'utf8'});
+   assert.equal(draft.status,1);
+   assert.match(draft.stderr,/No verified Git HEAD/);
+   assert.equal(run(b,'session','list'),before);
    fs.rmdirSync(metadata);
  });
  await t.test('nested project',()=>{run(sub,'init','child');assert.match(run(sub),/child/);assert.doesNotMatch(run(sub,'resume'),/validate CSV/)});

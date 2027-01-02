@@ -26,6 +26,20 @@ excluded. Clean refers only to these checks, with no remote comparison.
 Linked worktrees and projects below a repository root are unsupported.
 Unavailable means the check could not establish status. See [security](SECURITY.md).
 
+Plain briefs show historical text. In a trusted project, `wcai brief --git`
+also checks HEAD against the first `commit abc1234` marker in the latest
+handoff (7 to 64 hexadecimal digits). Put the baseline commit first.
+A different prefix can indicate new commits or a branch switch. A match
+does not cover uncommitted changes. Without a marker, a newer commit time
+than the UTC session filename is a warning only. Clock skew and rebases
+can affect this comparison.
+
+`wcai session draft --git` uses the current project and prints a draft
+without writing it. Both commands can show the nearest reachable version
+tag matching the simple vX.Y.Z format. This tag cannot establish the latest
+published release. Verify validation results separately, add the outcome
+and next steps, then use `wcai session save` to store the reviewed text.
+
 | Location under the OS home | Purpose |
 | --- | --- |
 | .whitecastle-ai/profile.json | Name, language and optional profile, integrations and provider |

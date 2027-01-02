@@ -123,6 +123,7 @@ Manual acceptance with real installations and separate machines
 
 - [x] Offer an explicit local daily brief across registered project vaults.
 - [x] Include optional read-only Git change counts in the daily brief.
+- [x] Compare saved handoffs with HEAD and draft a local summary for review.
 - [x] Recall decisions, tasks and session evidence by topic across explicitly
   selected vaults. Keep links within a project and cite the source lines.
 

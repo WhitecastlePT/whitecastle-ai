@@ -73,6 +73,7 @@ wcai doctor --versions [tool]            Check profile or tool versions
   --min X.Y.Z                            Compare a named tool to your minimum
 wcai session "summary"                   Save a handoff
 wcai session save "summary"              Save a reviewed handoff
+wcai session draft --git                 Preview a local handoff for review
 wcai session list | show [filename]      Inspect project handoffs
 wcai session resume [short-name]         Read the latest session
 wcai resume [short-name]                 Read the latest session
