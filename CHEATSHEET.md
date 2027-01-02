@@ -1,5 +1,18 @@
 # wcai cheat sheet
 
+### Google Antigravity CLI
+
+```sh
+wcai antigravity login
+wcai antigravity status
+wcai antigravity usage
+wcai ask --provider antigravity --no-context "Reply only WCAI_OK"
+wcai chat --provider antigravity
+```
+
+Optionally persist the preference with `wcai switch antigravity`.
+Switch back with `wcai switch codex`.
+
 ### Gemini and compatible APIs in 0.8.0 development
 
 After native Gemini sign-in or [API configuration](docs/PROVIDERS.md),

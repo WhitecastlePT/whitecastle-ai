@@ -9,7 +9,7 @@ import {checkToolUpdates} from './tool-updates.js';
 import {upgrade} from './upgrade.js';
 import {preferences} from './preferences.js';
 import {isDeepStrictEqual} from 'node:util';
-import {providerCommand, execute} from './providers.js';
+import {providerCommand, execute, antigravityAccount} from './providers.js';
 import {buildContext} from './context.js';
 import {referenceCommand,documentOption,selectDocuments} from './documents.js';
 import {brief, dashboard, sessionCommand, vaultCommand} from './workspace.js';
@@ -44,6 +44,7 @@ wcai provider detect | status            Check CLI presence or preference
   --json                                 Inspect list, detect or status as JSON
 wcai provider use <id>                   Save a local preference
 wcai switch ID                           Set the preferred provider
+wcai antigravity login|status|usage      Open native Google CLI account actions
 wcai ollama list | use NAME              List or select installed local models
 wcai ollama pull model:tag               Approve a missing local model download
   --model NAME                           Choose an Ollama or compatible API model
@@ -158,6 +159,7 @@ async function main(){
      if(!isDeepStrictEqual(original,value))save(profile,value);
    });
  }
+ if(command==='antigravity')return antigravityAccount(args);
  if(command==='ollama')return (await import('./ollama.js')).ollamaCommand(args,person,persist);
  if(command==='provider'||command==='providers')return providerCommand(args,person,persist);
  if(command==='switch')return providerCommand(['use',...args],person,persist);

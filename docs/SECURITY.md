@@ -1,5 +1,12 @@
 # Security and privacy
 
+Antigravity CLI uses its own Google sign-in and native permissions.
+Only run it in trusted directories. Plan mode and disabled slash expansion
+limit one-shot requests but do not isolate the working tree. Interactive
+context can be visible in process arguments. Native login, status, usage
+and diagnostics may show private information. Never paste authorization
+codes into WCAI chat. WCAI never requests a permission bypass.
+
 Set WCAI_COMPAT_API_KEY only in a trusted process environment. Check
 WCAI_COMPAT_BASE_URL before each use. The key goes to the configured
 service as a bearer token. Clear it before switching services. WCAI

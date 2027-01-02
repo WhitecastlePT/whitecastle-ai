@@ -2,6 +2,9 @@
 
 ## 0.8.0 · Unreleased
 
+- Integrate Google Antigravity CLI as a separate provider. Support native
+  account actions, structured single requests and reviewed interactive chat.
+
 - Add interactive Ollama library downloads with explicit tags, duplicate
   checks and verification against the local model inventory.
 

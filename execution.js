@@ -48,10 +48,10 @@ export async function run(...args) {
   return (await runProcess(...args)).exitCode;
 }
 
-export function runProcess([file, ...args], input, {oneShot = false, signal, ...options} = {}) {
+export function runProcess([file, ...args], input, {oneShot = false, signal, capture=false, ...options} = {}) {
   if (signal?.aborted) return Promise.resolve({status:'cancelled',exitCode:130});
   const timeout = oneShot ? askTimeout() : 0;
-  const stdio = input === undefined ? 'inherit' : ['pipe', 'inherit', 'inherit'];
+  const stdio = input === undefined ? 'inherit' : ['pipe', capture?'pipe':'inherit', 'inherit'];
   return new Promise((resolve, reject) => {
     const controller = new AbortController();
     const child = spawn(file, args, {...options, shell:false, stdio});
@@ -84,6 +84,15 @@ export function runProcess([file, ...args], input, {oneShot = false, signal, ...
     process.on('SIGINT', interrupt);
     process.on('SIGTERM', terminate);
     let error;
+    const chunks=[];
+    let bytes=0;
+    if(capture)child.stdout.on('data',chunk=>{
+      bytes+=chunk.length;
+      if(bytes>8*1024*1024){
+        error=Error('Provider event stream exceeded 8 MiB.');
+        child.kill('SIGKILL');
+      }else chunks.push(chunk);
+    });
     child.on('error', e => { error = e; });
     child.once('close', (code, childSignal) => {
       clearTimeout(timer);
@@ -92,11 +101,13 @@ export function runProcess([file, ...args], input, {oneShot = false, signal, ...
       process.off('SIGINT', interrupt);
       process.off('SIGTERM', terminate);
       if (cancelled) return resolve({status:cancelled === 124 ? 'timeout' : 'cancelled',exitCode:cancelled});
+      if (bytes>8*1024*1024)return reject(error);
       if (error) return reject(Error('Could not launch ' + path.basename(file) + ' (' + error.code + '). Check PATH and permissions.'));
       // Windows reports STATUS_CONTROL_C_EXIT as a numeric status.
       const exitCode = process.platform === 'win32' && (code >>> 0) === 0xc000013a ?
         130 : code ?? 128 + (os.constants.signals[childSignal] ?? 1);
-      resolve({status:exitCode === 0 ? 'completed' : [130,143].includes(exitCode) ? 'cancelled' : 'failed',exitCode});
+      resolve({status:exitCode === 0 ? 'completed' : [130,143].includes(exitCode) ? 'cancelled' : 'failed',exitCode,
+        ...(capture?{output:Buffer.concat(chunks).toString('utf8')}:{})});
     });
     if (child.stdin) {
       child.stdin.on('error', e => { if (e.code !== 'EPIPE') error = e; });

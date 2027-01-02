@@ -1,5 +1,10 @@
 # Whitecastle AI
 
+Google Antigravity CLI is available as `antigravity` in 0.8.0 development.
+Install the official `agy` executable, then run `wcai antigravity login`
+and `wcai antigravity status`. Try `wcai chat --provider antigravity`.
+See [provider setup and permissions](docs/PROVIDERS.md) before sharing context.
+
 For missing Ollama models, run `wcai ollama pull model:tag` in a terminal.
 Use an explicit library model and tag. Review the download before approving.
 

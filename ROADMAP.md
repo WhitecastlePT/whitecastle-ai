@@ -144,8 +144,10 @@ Manual acceptance with real installations and separate machines
 - [x] Add an approved model download with duplicate detection and verification.
 - [x] Demonstrate a real model download and network-disconnected inference.
   See the [isolated acceptance evidence](docs/DEVELOPMENT.md).
-- [ ] Validate an authenticated Gemini request. CLI 0.74.1 returned code 41
-  before inference because no authentication method was selected.
+- [x] Add Google Antigravity CLI as a separate provider for personal accounts.
+- [ ] Validate a signed-in Antigravity request. Gemini CLI returned code 41
+  and consumer Google sign-in has been retired. Keep Gemini available
+  for supported configurations.
 - [x] Review quota support. Leave account usage unknown without a verified
   interface and keep login stores private.
 

@@ -7,6 +7,10 @@ import {ollamaConfig} from './ollama.js';
 import {apiChat,compatibleConfig} from './chat-api.js';
 
 const adapters = {
+  antigravity: {
+    askArgs:['--mode','plan','--disable-slash-commands','--input-format','stream-json','--output-format','stream-json'],
+    chat:'argument',chatArgs:['--prompt-interactive']
+  },
   gemini: {askArgs:['--prompt','Respond to the user request above.'],chat:'argument',chatArgs:['--prompt-interactive']},
   'openai-compatible': {ask:'http',chat:'http'},
   ollama: {ask:'loopback',chat:'loopback'},
@@ -18,6 +22,19 @@ const adapters = {
 };
 
 const providers = new Map(launchers.providers.map(entry => [entry.id,entry]));
+
+const providerEnv=()=>Object.fromEntries(Object.entries(process.env).filter(([key])=>!/^WCAI_COMPAT_/i.test(key)));
+
+export async function antigravityAccount(args){
+  if(args.length!==1 || !['login','status','usage'].includes(args[0]))
+    throw Error('Use wcai antigravity login | status | usage');
+  if(!interactive() || !process.stderr.isTTY)throw Error('Use an interactive terminal for Antigravity account commands.');
+  const command=executable('antigravity');
+  if(!command)throw Error('Install Google Antigravity CLI (agy). See docs/PROVIDERS.md.');
+  const action=args[0]==='status'?['login','--status']:args;
+  const result=await runProcess([...command,...action],undefined,{env:providerEnv()});
+  process.exitCode=result.exitCode;
+}
 
 export function inspectProviders(action, preferred) {
   const entries = launchers.providers.filter(entry => action !== 'status' || entry.id === preferred);
@@ -118,7 +135,7 @@ function consent(provider, snapshot, usesArguments, signal, items, rebuild,api) 
 
 export async function request(mode, args, profile, context, {signal,authorize} = {}) {
   if (!['ask','chat'].includes(mode)) throw Error('Unsupported provider action.');
-  const usage = 'Use wcai ' + mode + ' [--provider codex|claude|gemini|ollama|openai-compatible] [--model NAME] [--share-context|--no-context|--ref ID|--attach FILE]' +
+  const usage = 'Use wcai ' + mode + ' [--provider codex|claude|gemini|antigravity|ollama|openai-compatible] [--model NAME] [--share-context|--no-context|--ref ID|--attach FILE]' +
     (mode === 'ask' ? ' "question"' : '');
   let provider, sharing, topic, model, verifyLocal;
   const items = [];
@@ -155,6 +172,7 @@ export async function request(mode, args, profile, context, {signal,authorize} =
   if(model && !api)throw Error(usage);
   if(api && mode==='chat' && (!interactive() || !process.stderr.isTTY))throw Error('API chat requires an interactive terminal.');
   const command = api?[api.target]:executable(entry.tool);
+  if(!command && id==='antigravity')throw Error('Install Google Antigravity CLI (agy) and sign in with agy login. See docs/PROVIDERS.md.');
   if (!command) throw Error(entry.name + ' unavailable. Check PATH or run wcai install ' + entry.tool +
     ' --dry-run. Windows requires a native executable or supported npm installation.');
 
@@ -195,8 +213,19 @@ export async function request(mode, args, profile, context, {signal,authorize} =
   const input = oneShot ? (background ? background + '\nUser request:\n' : '') + question :
     background ? background + '\nAcknowledge this background and wait for the user request.' : '';
   const argv = oneShot ? [...command,...adapter.askArgs] : transport === 'argument' ? [...command,...(adapter.chatArgs??[]),input] : command;
-  const env=Object.fromEntries(Object.entries(process.env).filter(([key])=>!/^WCAI_COMPAT_/i.test(key)));
-  const {status,exitCode} = await runProcess(argv,transport === 'stdin' ? input : undefined,{oneShot,signal,env});
+  const env=providerEnv();
+  const capture=id==='antigravity' && oneShot;
+  const payload=capture?JSON.stringify({event:'user',message:{content:input}})+'\n':input;
+  const {status,exitCode,output} = await runProcess(argv,transport === 'stdin' ? payload : undefined,{oneShot,signal,env,capture});
+  if(capture && exitCode===0){
+    let results;
+    try { results=output.trim().split(/\r?\n/).map(line=>JSON.parse(line)).filter(e=>e.event==='result'); }
+    catch { throw Error('Invalid Antigravity event stream.'); }
+    const result=results[0]?.result;
+    if(results.length!==1 || result?.status!=='SUCCESS' || typeof result.response!=='string' || !result.response.trim())
+      throw Error('Antigravity returned no successful answer. Check agy login --status.');
+    console.log(result.response.replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/g,'').trimEnd());
+  }
   return {provider:id,mode,status,exitCode,transport,inputBytes:Buffer.byteLength(input),contextBytes:Buffer.byteLength(background)};
 }
 

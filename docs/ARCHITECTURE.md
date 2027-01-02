@@ -52,6 +52,11 @@ and clears it after successful verification. Codex recovery is manual.
 
 ## Implemented boundaries
 
+The Antigravity adapter invokes the native agy executable. For one-shot
+requests it writes a single user event to stdin, bounds the event stream
+and prints only the successful response. Interactive chat uses the native
+terminal. Account actions are separate from discovery and model requests.
+
 Gemini uses the native CLI adapter. Ollama and OpenAI-compatible endpoints
 share the bounded HTTP transport and in-memory dialogue in `chat-api.js`.
 Only the latter reads the dedicated API configuration. Neither adapter

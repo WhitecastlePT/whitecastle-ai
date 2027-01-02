@@ -17,7 +17,32 @@ through the provider's own CLI before using WCAI.
 | claude | claude with optional initial prompt | claude --print |
 | ollama | Local chat over loopback HTTP | Local chat API with one user turn |
 | gemini | gemini with optional --prompt-interactive | gemini --prompt with fixed suffix and user text on stdin |
+| antigravity | agy with optional --prompt-interactive | agy with stream-json input and output |
 | openai-compatible | In-memory API chat | Single Chat Completions request |
+| local | Preference only | Planned |
+
+### Google Antigravity CLI
+
+Google [retired consumer Google sign-in for Gemini CLI](https://developers.google.com/gemini-code-assist/docs/deprecations/code-assist-individuals).
+Use the [official CLI installation guide](https://antigravity.google/docs/getting-started/?tab=cli)
+for the separate Antigravity CLI. WCAI discovers `agy` on PATH and also
+checks `%LOCALAPPDATA%\agy\bin\agy.exe` on Windows. The desktop editor
+alone is insufficient. Use a Linux-native installation in WSL.
+
+Run `wcai antigravity login` in a terminal and sign in with Google.
+`wcai antigravity status` runs `agy login --status`. Use
+`wcai antigravity usage` to see the CLI's own quota report. These explicit
+actions inherit the terminal and never attach WCAI background. Ordinary
+provider discovery remains passive.
+
+Version 1.6.7 help was checked on Windows. Start with
+`wcai ask --provider antigravity --no-context "Reply only WCAI_OK"`.
+The [headless protocol](https://antigravity.google/docs/cli/headless/)
+receives one user event on stdin with plan mode and slash command expansion
+disabled. WCAI accepts one successful result within 8 MiB of event output.
+Native stderr remains visible. For `wcai chat --provider antigravity`,
+approve a reviewed initial prompt or choose W to open a bare terminal.
+Use `wcai switch antigravity` only to make the selection persistent.
 
 ### Gemini and OpenAI-compatible endpoints
 
@@ -59,8 +84,8 @@ Selection and provider preferences remain separate.
 ### Quotas
 
 WCAI does not infer account quotas from model lists, token estimates or
-failed requests. No supported remaining-account-quota query has been
-verified for these adapters. Check usage with the provider directly.
+failed requests. Antigravity offers an explicit native usage command.
+Check other providers directly.
 WCAI never reads native authentication stores to obtain usage.
 
 ### Local requests
@@ -78,7 +103,6 @@ has a three-minute timeout and a 4 MiB limit. Chat accepts up to 30 turns,
 16,000 characters per input and 128 KiB of message text before a request.
 The CLI discovery field reports executable presence independently of
 service availability. Ollama uses the `loopback` transport for both modes.
-| openai-compatible, local | Preference only | Planned |
 
 For 0.6.0, local help was verified on Windows 11 on 2027-01-01 with
 Codex CLI 0.180.0 and Claude Code 2.1.358. Recheck
@@ -202,7 +226,6 @@ drive-relative entries. PATHEXT controls filename discovery. An unsupported
 script can be detected while a later native launcher remains available.
 Windows execution accepts .exe and .com files and known adjacent npm entry
 points for Codex, Claude, Gemini CLI and npm. It never evaluates shim scripts.
-Gemini CLI supports discovery and approved version checks only.
 On WSL use Linux-native tools inside the distribution. GUI-only installs
 may be missed. Empty WindowsApps Python aliases are ignored.
 

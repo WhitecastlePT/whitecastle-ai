@@ -633,6 +633,55 @@ test('consent summarizes only selected records and viewing never grants permissi
   assert.equal(JSON.parse(ask('v\nw\n').stdout).input,'review');
 });
 
+test('Antigravity isolates native login, interactive chat and structured ask events',t=>{
+  const {home,bin,env,invoke,run}=fixture(t);
+  const folder=windows?path.join(home,'agy','bin'):bin;
+  fs.mkdirSync(folder,{recursive:true});
+  const file=path.join(folder,windows?'agy.exe':'agy');
+  fs.writeFileSync(file,'fixture',{mode:0o700});
+  const hook=path.join(home,'native.mjs');
+  const child=path.join(home,'mock.cjs');
+  fs.writeFileSync(child,[
+    "const args=process.argv.slice(2);",
+    "if(!args.includes('--input-format'))console.log(JSON.stringify(args));",
+    "else {const raw=require('fs').readFileSync(0,'utf8');",
+    "console.log(JSON.stringify({event:'step_update',private:'intermediate'}));",
+    "console.log(JSON.stringify({event:'result',result:{status:process.env.RESULT||'SUCCESS',response:JSON.stringify({args,request:JSON.parse(raw)})}}));}"
+  ].join('\n'));
+  fs.writeFileSync(hook,[
+    "import cp from 'node:child_process';import {syncBuiltinESMExports} from 'node:module';",
+    "const spawn=cp.spawn;cp.spawn=(file,args,opts)=>{",
+    "if(file!==process.env.AGY_BIN || opts.shell)throw Error('wrong executable');",
+    "return spawn(process.execPath,[process.env.AGY_FIXTURE,...args],opts);};syncBuiltinESMExports();"
+  ].join('\n'));
+  Object.assign(env,{NODE_OPTIONS:'--import='+pathToFileURL(hook).href,AGY_BIN:file,AGY_FIXTURE:child});
+  run('switch','codex');
+  const query='/model\n--dangerously-skip-permissions';
+  const result=JSON.parse(run('ask','--provider','antigravity','--no-context',query));
+  assert.deepEqual(result.args,['--mode','plan','--disable-slash-commands','--input-format','stream-json','--output-format','stream-json']);
+  assert.deepEqual(result.request,{event:'user',message:{content:query}});
+  assert.match(run('provider','status'),/Preferred provider: codex/);
+  run('switch','antigravity');
+  const preview=run('context','preview','topic');
+  const ask=invoke(['ask','topic'],{tty:true,input:'v\ny\n'});
+  assert.equal(JSON.parse(ask.stdout).request.message.content,preview+'\nUser request:\ntopic');
+  assert.ok(ask.stderr.includes(preview));
+  assert.equal(invoke(['chat'],{tty:true,input:'n\n',code:1}).stdout,'');
+  assert.deepEqual(JSON.parse(invoke(['chat'],{tty:true,input:'w\n'}).stdout),[]);
+  const chat=invoke(['chat'],{tty:true,input:'y\n'});
+  assert.match(chat.stderr,/visible in process arguments/);
+  assert.equal(JSON.parse(chat.stdout)[0],'--prompt-interactive');
+  for(const action of ['login','status','usage']){
+    const args=['antigravity',action];
+    invoke(args,{code:1});
+    assert.deepEqual(JSON.parse(invoke(args,{tty:true}).stdout),action==='status'?['login','--status']:[action]);
+  }
+  env.RESULT='ERROR';
+  const failed=invoke(['ask','hidden'],{code:1});
+  assert.equal(failed.stdout,'');
+  assert.doesNotMatch(failed.stderr,/hidden|intermediate/);
+});
+
 test('Gemini sends questions through stdin and launches interactive mode only after consent',t=>{
   const {provider,invoke,run}=fixture(t);
   provider('gemini');
