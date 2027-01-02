@@ -1,6 +1,6 @@
 # Roadmap
 
-**Whitecastle AI 0.9.0** adds controlled local automation. The next milestone is a reproducible personal environment.
+**Whitecastle AI 1.0.0** documents setup, maintenance and selective manual recovery across environments.
 
 | Version | What a user can demonstrate | Status |
 | --- | --- | --- |
@@ -9,7 +9,7 @@
 | 0.7.0 | Update WCAI and supported tools, recover from failure and reuse preferences on a second computer | Released |
 | 0.8.0 | Retrieve relevant sources and use a local model or another provider | Released |
 | 0.9.0 | Run a workflow with scoped permissions and inspect each action | Released |
-| 1.0.0 | Reproduce and recover the environment across supported platforms | Acceptance review |
+| 1.0.0 | Reproduce and recover the environment across supported platforms | Released with deferred checks |
 
 Future versions are planning targets without delivery dates. The
 [architecture matrix](docs/VISION.md) records the current evidence and
@@ -164,7 +164,7 @@ Manual acceptance with real installations and separate machines
 
 See the [acceptance review](docs/DEVELOPMENT.md) for evidence and limits.
 The fresh-account and second-computer trials are deferred. The unchecked
-items below track what has yet to be demonstrated or published.
+items below track what has yet to be demonstrated.
 
 - [x] Rehearse selective manual transfer between disposable profiles,
   including legacy folders, a conflicting edit and simulated provider change.
@@ -177,7 +177,7 @@ items below track what has yet to be demonstrated or published.
 - [ ] Restore backed-up Markdown and preferences on a second computer,
   register local paths and resume a reviewed project with another provider.
   Verify offline access and separation of personal and project memory.
-- [ ] Publish installation, upgrade, compatibility and recovery instructions
+- [x] Publish installation, upgrade, compatibility and recovery instructions
   that cover earlier vaults and interrupted operations.
 
 ## After 1.0.0

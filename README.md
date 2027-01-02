@@ -1,12 +1,16 @@
 # Whitecastle AI
 
+Version 1.0.0 supports manual recovery of selected project notes, handoffs
+and preferences. The [acceptance review](docs/DEVELOPMENT.md) details
+platform coverage and deferred fresh-account and second-computer trials.
+
 For first launch, tool detection, installation and maintenance, follow
 the [installation guide](docs/INSTALL.md).
 
 Moving to another machine? Follow the [manual recovery guide](docs/INSTALL.md)
 to transfer selected preferences, notes and handoffs without replacing local edits.
 
-Whitecastle AI 0.9.0 supports local JSON workflow plugins.
+Whitecastle AI 1.0.0 supports local JSON workflow plugins.
 See the [morning plugin example](CHEATSHEET.md)
 to combine project brief, topic recall and Git status with separate grants.
 
@@ -22,11 +26,11 @@ For project progress, use `/git` in the local conversation to see the
 latest handoff and pending work alongside Git status. A clean working
 tree alone cannot establish completion or remote synchronization.
 
-Whitecastle AI 0.9.0 adds ordered, local workflows. From a registered
+Whitecastle AI 1.0.0 supports ordered, local workflows. From a registered
 project run `wcai workflow preview brief recall --topic "exports"`.
 Replace `preview` with `run` in a terminal to approve each step once.
 
-Google Antigravity CLI is available as `antigravity` in 0.9.0.
+Google Antigravity CLI is available as `antigravity` in 1.0.0.
 Install the official `agy` executable, then run `wcai antigravity login`
 and `wcai antigravity status`. Try `wcai chat --provider antigravity`.
 See [provider setup and permissions](docs/PROVIDERS.md) before sharing context.
@@ -38,7 +42,7 @@ Whitecastle AI also supports Gemini CLI and OpenAI-compatible
 Chat Completions services. See [provider configuration](docs/PROVIDERS.md)
 before sending a request. Selecting a provider does not authenticate it.
 
-Version 0.9.0 supports local Ollama inference. Start a trusted
+Version 1.0.0 supports local Ollama inference. Start a trusted
 local service, run `wcai ollama list` and use an exact installed model name
 with `wcai ask --provider ollama --model NAME --no-context "Hello"`.
 See [provider setup](docs/PROVIDERS.md) for chat and privacy boundaries.
@@ -60,8 +64,8 @@ inside a project, or `wcai recall --all "authentication"` from anywhere.
 Each excerpt identifies the project, file, line and reason for inclusion.
 See [memory](docs/MEMORY.md) for selection rules.
 
-The latest stable release is [0.9.0](https://github.com/WhitecastlePT/whitecastle-ai/releases/tag/v0.9.0).
-Version 0.9.0 includes optional [project indexing](docs/MEMORY.md).
+The latest stable release is [1.0.0](https://github.com/WhitecastlePT/whitecastle-ai/releases/tag/v1.0.0).
+Version 1.0.0 includes optional [project indexing](docs/MEMORY.md).
 In a registered project run `wcai index rebuild`, then `wcai index search "terms"`.
 This local search requires a Node.js build with SQLite FTS5. It never starts a provider.
 
@@ -90,7 +94,7 @@ See the [architecture diagram in the repository](https://github.com/WhitecastleP
 
 See the [command cheat sheet](https://github.com/WhitecastlePT/whitecastle-ai/blob/main/CHEATSHEET.md) for Bash and PowerShell examples.
 
-From the [0.9.0 source](https://github.com/WhitecastlePT/whitecastle-ai/releases/tag/v0.9.0), run `.\start.cmd`
+From the [1.0.0 source](https://github.com/WhitecastlePT/whitecastle-ai/releases/tag/v1.0.0), run `.\start.cmd`
 on Windows or `bash ./start.sh` on Linux and WSL2. If Node.js 22+ is
 missing, follow the recovery instructions and repeat the same command.
 With Node.js available, first launch starts guided setup in a terminal.

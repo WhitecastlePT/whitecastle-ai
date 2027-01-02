@@ -87,9 +87,9 @@ See [memory](MEMORY.md) for selection rules and legacy storage.
 ## 1.0.0 acceptance review
 
 Reviewed on 2027-01-02 at commit `3e16b9f`, relative to `v0.9.0`.
-The evidence supports preparing a release candidate. The published package
-is still 0.9.0. The remaining platform and device checks below are deferred.
-Retain them as open checks if a release proceeds with limited coverage.
+Version 1.0.0 ships with the following limitations. Live upgrades from a
+fresh OS account on each platform and recovery on a second physical computer
+remain open in the [roadmap](../ROADMAP.md).
 
 | Area | Evidence | Limit |
 | --- | --- | --- |
@@ -104,10 +104,9 @@ The workflow prompt change limits conclusions from aggregate Git status.
 The local conversation explains where to run workflow commands. Neither
 change grants new access to repository contents or providers.
 
-Before tagging, record whether the deferred checks remain accepted as
-limitations or have been completed. Review the final version metadata,
-release notes, installation links and packaged files. Verify CI for that
-revision and the downloaded release artifacts after publication.
+The [release page](https://github.com/WhitecastlePT/whitecastle-ai/releases/tag/v1.0.0)
+contains the archive and SHA-256 checksum. Review the installation method
+and backup requirements before changing an existing environment.
 
 ## 1.0.0 environment rehearsal
 

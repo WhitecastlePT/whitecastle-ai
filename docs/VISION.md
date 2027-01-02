@@ -30,7 +30,7 @@ A person should be able to choose a language and tools, review changes,
 start a project and later restore that environment on another computer.
 A minimal installation must keep working without an AI account.
 
-| User decision | What works in 0.9.0 | Planned outcome |
+| User decision | What works in 1.0.0 | Planned outcome |
 | --- | --- | --- |
 | What should I install? | Profile plans include missing selections and show required managers. | Expand verification for additional managers. |
 | Can I start working? | Approved checks distinguish CLI response from unchecked service or login status. | Verify model readiness as adapters become available. |
@@ -68,7 +68,7 @@ It uses lexical matches and explicit shared labels inside each vault.
 Explicit Markdown and text excerpts now pass through a separate review
 and consent step for each invocation. Other document formats are outside
 the current implementation.
-Whitecastle AI 0.9.0
+Whitecastle AI 1.0.0
 implements ordered local steps and reviewed sequential Ollama role
 handoffs in `workflow.js`. Scoped MCP access covers one bundled Git status
 tool. API 1 plugins compose built-in local steps from JSON manifests.
@@ -87,7 +87,7 @@ and a context engine. Its solid boxes describe available operations. For
 example, agents and skills are templates interpreted by an assistant.
 Omission from a diagram does not retire a goal.
 
-The matrix describes **0.9.0**. **Implemented** means
+The matrix describes **1.0.0**. **Implemented** means
 the stated operation exists, **Partial** means only part of the goal works
 and **Planned** means there is no executable implementation of that goal.
 These are capability assessments, independent of release acceptance.
@@ -100,7 +100,7 @@ Version numbers are planning targets. A1 to A4 refer to deferred checks
 under the 0.5.0 release history. Unscheduled goals remain in scope without
 a target release.
 
-| Component or goal | Evidence in 0.9.0 | Maturity | Debt or missing capability | Target or follow-up |
+| Component or goal | Evidence in 1.0.0 | Maturity | Debt or missing capability | Target or follow-up |
 | --- | --- | --- | --- | --- |
 | CLI, core and dashboard | `cli.js` routes both binaries, `workspace.js` renders status details | Implemented | JSON inspection covers providers only | Extend as consumers require |
 | Global identity and configuration | `setup.js` validates preferences, `cli.js` locks and saves the local profile | Implemented | Only language and integrations are portable | 1.0.0 cross-device acceptance |

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.0 · 2027-01-02
 
 - Explain how to run a workflow when a shell command is pasted into local
   conversation. Clarify the limits of Git counts in the first role preview.
@@ -11,6 +11,15 @@
 - Document selective project recovery across computers and rehearse
   legacy Markdown transfer, collision handling and provider continuity
   with isolated profiles.
+
+### Known limitations
+
+- Fresh-account upgrades on each target and recovery on independent
+  hardware remain unverified. WSL2 coverage is limited to targeted checks.
+- Recovery is manual. MCP supplies aggregate Git status only. Plugins
+  compose approved local steps. Ollama coordinates agent roles locally.
+- Gemini CLI sign-in depends on the account. Ollama passed on retry.
+  See the [acceptance review](docs/DEVELOPMENT.md) for platform evidence.
 
 ## 0.9.0 · 2027-01-02
 
