@@ -124,7 +124,9 @@ Manual acceptance with real installations and separate machines
 - [x] Rebuild a project-scoped SQLite full-text index from Markdown. Preserve
   stable source IDs, provenance, filtering and cross-snapshot deduplication.
   Export matched passages as Markdown.
-- [ ] Evaluate semantic retrieval, embeddings and graphs.
+- [x] Compare lexical search, local co-occurrence embeddings and one-hop
+  links on synthetic notes. Keep FTS5 as the default. See the
+  [retrieval evaluation](docs/DEVELOPMENT.md) for limitations.
 - [ ] Retrieve passages from references and manage per-request attachments.
   Demonstrate preview, removal, byte and token limits, revoked or changed
   sources and per-invocation consent.

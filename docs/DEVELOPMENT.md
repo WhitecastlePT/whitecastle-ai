@@ -91,6 +91,50 @@ Use disposable vaults with duplicate snapshots, stale documents, blocked
 content and links. Confirm a failed rebuild preserves the prior database,
 the original search remains available and context output stays unchanged.
 
+### Retrieval evaluation
+
+From the source checkout, run `node experiments/retrieval.js --details`
+with built-in SQLite FTS5. The experiment creates a disposable project,
+uses the real CLI for lexical queries and removes the project afterwards.
+It uses no network, external model, existing profile or imported text.
+The experiment is outside the runtime package.
+
+The fixture has 12 English Markdown notes and 25 queries. Nineteen queries
+have one expected answer each. Three target a note reached through an
+overview. Six have no answer. The first two metrics count queries where
+the expected note appears first or within the first three results. The
+last column counts unanswered queries that returned any result.
+
+| Method | First | First three | False positives |
+| --- | --- | --- | --- |
+| SQLite FTS5 | 6/19 | 6/19 | 0/6 |
+| FTS5 plus direct links | 6/19 | 9/19 | 0/6 |
+| FTS5 with vector fallback | 13/19 | 14/19 | 5/6 |
+| Fallback plus direct links | 13/19 | 17/19 | 5/6 |
+| Same, requiring every query word in the vector vocabulary | 11/19 | 15/19 | 2/6 |
+
+The graph follows one outgoing wiki link hop from the initial results,
+keeps their order and appends unique in-project targets. The experiment
+uses only fixture note IDs. The vector fallback runs only on empty lexical
+results. It sums word co-occurrence counts learned from 20 short English
+sentences, normalizes each vector and retains cosine similarities of at
+least 0.5. The last variant disables fallback for incomplete vocabulary.
+
+For example, the fallback matched “recover database” to a note about
+restoring a database. It also suggested that same note for “database
+licensing”, which the project never discusses. The vocabulary check
+removed that false positive but still matched “database authentication”.
+Neither Portuguese query found the corresponding English note.
+
+Keep FTS5 as the default and leave automated context unchanged. Direct
+links are worth evaluating as explicitly requested navigation. They
+improved coverage on the three link cases without improving first place.
+The tiny handcrafted corpus and deliberately related training vocabulary
+cannot establish performance on real vaults or pretrained multilingual
+models. Before considering automatic vector retrieval, repeat on held-out
+multilingual queries, include ambiguous and absent answers, and verify
+scope, source revocation and filtering before any result is shared.
+
 ## 0.7.0 acceptance
 
 Run `node --test updates.test.js` with synthetic HTTP responses. Verify
